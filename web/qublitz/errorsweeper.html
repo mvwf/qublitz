@@ -43,6 +43,13 @@
   #board{display:block;width:100%;touch-action:manipulation;cursor:pointer}
   .hud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;color:#c7d3e6;font-size:13px;border-bottom:1px solid rgba(160,190,230,.15)}
   .hud b{color:#fff} .hud .sp{flex:1} .hud .lives{color:#ff7a9a;letter-spacing:2px}
+  .hud .syn{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;color:#7f8bb0;word-break:break-all}
+  .hud .syn .on{color:#5fb4ff} .hud .syn .onx{color:#f5b73c} .hud .syn .sep{color:#55607f;margin:0 3px}
+  .hud [title]{cursor:help}
+  .stab{margin:8px 0 0;font-size:12.5px;line-height:1.45}
+  /* the challenge tracker never grows past the screen (it lists seven steps when all are done) */
+  .ql-ch{max-height:calc(100vh - 28px);overflow-y:auto}
+  .start{font-size:14px;margin:0 0 10px;padding:6px 10px;border-left:3px solid var(--green);background:var(--panel);border-radius:0 8px 8px 0;max-width:960px}
   .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .seg button{border:0;border-radius:0;border-right:1px solid var(--line);min-width:46px;font-weight:700}
@@ -221,6 +228,7 @@ don't stretch your fix across the code.</p>
 so check qubits measure the parity of a few neighbours instead. When every lamp is off, the truth is revealed: if your correction
 and the errors form a closed loop, the logical qubit survived; if they stretch across the code, you just flipped the logical qubit.
 The physics is real: these are the rotated surface code, the toric code, and the Steane and Shor codes, under code-capacity noise.</p></details></div>
+<p class="start" id="startHere"><b>Start here.</b> New to error correction? Read 📘 Learn from chapter 1. Know parity checks already? Open “4 🧹 Codes on a grid” and play the lessons, with the 🎯 Challenges panel as your guide from lamps to stabilizers, syndromes and code distance.</p>
 <details class="fold learnFold" id="learnFold"><summary>📖 What you’ll learn · how to play · debrief</summary><div id="learnPanel"></div></details>
 
 <div class="tabs" role="tablist" id="modeTabs">
@@ -419,6 +427,8 @@ The physics is real: these are the rotated surface code, the toric code, and the
     for each step in distance, d → d + 2. Λ &gt; 1 means the device is below threshold; the curves above give Λ ≈ (p<sub>th</sub>/p) for codes like these.</p>
   <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px">
     <span data-qv-real="qubit.F2Q"></span><span data-qv-real="qubit.F1Q"></span><span data-qv-real="qubit.readout"></span><span data-qv-real="qec.Lambda"></span></div>
+  <p class="hint" style="margin:8px 0 0">Where does p come from? While a qubit waits or is driven for a time t it relaxes (a bit-flip-like error) with probability about t/T<sub>1</sub>, and dephases (a Z flip) at a rate set by T<sub>2</sub>.
+    <a id="esLab" href="qubit-simulator.html">Watch both happen in the Virtual Qubit Lab ▸</a></p>
 </div>
 </section>
 
@@ -484,6 +494,7 @@ The physics is real: these are the rotated surface code, the toric code, and the
 </div>
 </div>
 
+<script src="../shared/fx.js"></script>
 <script src="qec-engine.js"></script>
 <script src="qcirc-engine.js"></script>
 <script>
@@ -515,6 +526,9 @@ const CODE_NAMES = { rep3: 'Repetition, 3 qubits', rep5: 'Repetition, 5 qubits',
 // ───────── game state ─────────
 const G = { mode: 'learn', code: null, e: null, c: null, history: [], tool: 'X', revealed: null, hint: null, lesson: 0,
   done: new Set(), sweep: null, customSpec: null, lampPos: {}, hover: -1 };
+// progress the guided challenges read (this page load only): clean wins on the d = 5 surface code in Sweep, edits to
+// the lab code since the last “Start from…” preset, and which threshold runs finished
+const CHS = { d5wins: 0, labTaps: 0, thr: {} };
 function setCode(code) { G.code = code; G.layout = layoutFor(code); }
 function newRound(e) {
   $('tip').hidden = true; G.e = e; G.c = Q.pauli(G.code.n); G.history = []; G.revealed = null; G.hint = null; draw(); updateUI();
@@ -696,7 +710,7 @@ addEventListener('resize', () => { draw(); if (G.mode === 'lab') drawLab(); });
 function updateUI() {
   const code = G.code, synd = shown(), nOn = synd.filter(Boolean).length;
   const sw = G.sweep;
-  $('hud').innerHTML = `<span><b>${code.name}</b></span><span>n = ${code.n}, k = ${code.k}</span><span>lamps lit: <b>${nOn}</b></span>` +
+  $('hud').innerHTML = `<span><b>${code.name}</b></span>${codeTag(code)}<span>lamps lit: <b>${nOn}</b></span>${synTag(code, synd)}<span title="Your correction C: the number of qubits you have flipped. A minimum-weight decoder looks for the lightest C that turns every lamp off.">your flips: <b>${flips()}</b></span>` +
     (sw ? `<span class="sp"></span><span>round <b>${sw.round}</b></span><span>score <b>${sw.score}</b></span><span class="lives" title="logical qubits left">${'◆'.repeat(sw.lives)}${'◇'.repeat(3 - sw.lives)}</span>` : '');
   $('commit').disabled = !!G.revealed || nOn > 0;
   $('commit').textContent = G.revealed ? 'Committed' : nOn ? `Turn off ${nOn} lamp${nOn > 1 ? 's' : ''}` : 'Commit correction ✓';
@@ -705,6 +719,19 @@ function updateUI() {
   // every tool stays selectable; on a code with no phase-flip alarms, a Z or Y tap is explained instead of applied
   for (const b of $('toolSeg').querySelectorAll('button')) { b.disabled = false; b.classList.toggle('dim', !code.X.length && b.dataset.t !== 'X'); }
   $('key').innerHTML = keyHTML(code) + `<span class="wide">Cyan letters on tiles are your corrections${G.revealed ? '; red ⚡ marks the actual errors; green rings are harmless loops, red rings a logical error' : ''}.</span>`;
+}
+// The physics behind the board, in the HUD: [[n, k, d]] and how many errors that guarantees to fix, the syndrome
+// (one bit per check qubit, 1 = lamp lit = the check measured −1; blue Z-type checks first, then gold X-type), and the
+// weight of the player's correction. t = ⌊(d − 1)/2⌋: any error of weight ≤ t is corrected by a minimum-weight decoder.
+const flips = () => G.c ? Q.weight(G.c.x.map((v, i) => v | G.c.z[i])) : 0;
+function codeTag(code) {
+  const d = code.d, t = d ? Math.floor((d - 1) / 2) : 0, kind = code.errors === 'X' ? 'bit flip' : 'error';
+  const fix = !d ? '' : t >= 1 ? ` · fixes any ${t === 1 ? '1 ' + kind : t + ' ' + kind + 's'}` : d === 2 ? ' · detects 1 error' : '';
+  return `<span title="[[n, k, d]]: n data qubits store k logical qubits. The distance d is the weight of the lightest error that no check can see (a logical operator), so any ⌊(d − 1)/2⌋ errors can be corrected.">[[${code.n}, ${code.k}${d ? ', ' + d : ''}]]${fix}</span>`;
+}
+function synTag(code, synd) {
+  const bits = (list, cls) => list.map(c => synd[c.id] ? `<span class="${cls}">1</span>` : '0').join('');
+  return `<span title="The syndrome: one bit per check qubit, 1 where the lamp is lit (that check measured −1 because it anticommutes with the error). Blue bit-flip alarms first, then gold phase-flip alarms. It is all the decoder ever sees.">syndrome <span class="syn">${bits(code.Z, 'on')}${code.X.length ? '<span class="sep">|</span>' + bits(code.X, 'onx') : ''}</span></span>`;
 }
 // the lamp key: which lamp catches which error, and which tool fixes it
 const ico = t => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none;margin:0 9px 0 1px">` +
@@ -741,12 +768,14 @@ $('commit').addEventListener('click', () => {
   if (lit()) return;
   const r = Q.combine(G.e, G.c), cls = Q.classify(G.code, r);
   const dec = Q.decode(G.code, Q.syndrome(G.code, G.e)), dcls = Q.classify(G.code, Q.combine(G.e, dec));
+  const hinted = !!G.hint;   // read before it is cleared: the score penalty and the Sweep challenge need it
   G.revealed = { r, cls, dec, dcls }; G.hint = null;
   const nErr = Q.weight(G.e.x.map((v, i) => v | G.e.z[i])), nCor = Q.weight(G.c.x.map((v, i) => v | G.c.z[i]));
   const same = nCor === nErr && G.e.x.every((v, i) => v === G.c.x[i]) && G.e.z.every((v, i) => v === G.c.z[i]);
   let html;
   if (cls.trivial) html = `<h3>✓ The logical qubit survived</h3>${same ? 'You found exactly the errors.' : `Your correction is not the same as the errors (${plural(nErr, 'error')}, ${plural(nCor, 'flip')}), but together they make only <b>closed loops</b> (green rings), or chains that leave and come back to the same edge, which are products of checks and do nothing to the encoded qubit. That freedom is called degeneracy.`}`;
   else html = `<h3>✗ Logical ${cls.logicalX && cls.logicalZ ? 'X and Z' : cls.logicalX ? 'X' : 'Z'} error</h3>Every lamp is off, but errors plus corrections form a chain (red rings) that ${G.code.family === 'toric' ? 'wraps all the way around the torus' : 'stretches from one edge of the code to the opposite edge'}. That chain is a logical operator: it flipped the encoded qubit and no check can see it.`;
+  html += stabLine(r, cls, same);
   html += `<br><span class="lbl">The decoder ${dcls.trivial ? 'would have succeeded' : 'would have failed too'}${dcls.trivial === cls.trivial ? '' : dcls.trivial ? ', so this one was solvable' : ', so you beat it'}.</span>`;
   const wc = whyCase(G.revealed);
   html += `<p style="margin:8px 0 0"><button id="whyBtn">🎬 ${wc === 'logical' ? 'Why did it fail?' : 'Why did it survive?'} Show me</button></p>`;
@@ -754,8 +783,20 @@ $('commit').addEventListener('click', () => {
   draw(); updateUI();
   $('whyBtn').onclick = () => whyOpen(false);
   if (!whySeen().includes(wc)) setTimeout(() => { if (G.revealed && !document.querySelector('.whyVeil')) whyOpen(true); }, 900);
-  if (G.mode === 'learn') lessonDone(cls); else sweepScore(cls, dcls, nErr);
+  if (G.mode === 'learn') lessonDone(cls); else sweepScore(cls, dcls, nErr, hinted);
+  try { window.QL && QL.challengesRecheck && QL.challengesRecheck(); } catch (e) { /* optional */ }
 });
+// What the reveal means in stabilizer language. r = E·C (errors times correction) always has an all-zero syndrome
+// here, since Commit needs every lamp off. Then either r is in the stabilizer group (a product of checks: acts as +1 on
+// every code state) or it is a logical operator, whose weight is at least the code distance d.
+function stabLine(r, cls, same) {
+  const w = Q.weight(r.x.map((v, i) => v | r.z[i])), d = G.code.d, of = t => G.code.checks.filter(ch => ch.type === t);
+  const nProd = cls.trivial && !same ? (Q.weight(r.x) ? (solveRows(of('X').map(ch => ch.vec), r.x) || []).length : 0) + (Q.weight(r.z) ? (solveRows(of('Z').map(ch => ch.vec), r.z) || []).length : 0) : 0;
+  const op = cls.logicalX && cls.logicalZ ? 'logical X and Z' : cls.logicalX ? 'logical X' : 'logical Z';
+  return `<p class="stab"><b>In stabilizer terms.</b> ` + (same ? 'Errors × correction = identity: every flip undid an error.'
+    : cls.trivial ? `Errors × correction has weight ${w} and syndrome all 0, and it is a <b>product of ${nProd ? plural(nProd, 'check') : 'checks'}</b>, a stabilizer. A stabilizer acts as +1 on every code state, so the stored qubit is untouched.`
+    : `Errors × correction has weight ${w} and syndrome all 0, but it is <b>not</b> a product of checks. It is a <b>${op}</b> operator${d ? `, and none on this code is lighter than the distance d = ${d}` : ''}. It commutes with every check, so no lamp sees it, yet it changes the stored qubit.`) + '</p>';
+}
 
 // ───────── "Why?" explainer ─────────
 // An animated replay of the player's own round: errors, corrections, what cancels (X·X = 1), and what is left (the
@@ -835,7 +876,7 @@ function whyOpen(auto) {
     <canvas id="whyCv" aria-label="Animated replay of this round"></canvas><div class="whyCap" id="whyCap" aria-live="polite"></div>
     <div class="whyRow"><button id="whyBack">◀ Back</button><span class="whyDots" id="whyDots">${steps.map(() => '<i></i>').join('')}</span><button id="whyClose">Close</button><button class="go" id="whyNext">Next ▶</button></div></div>`;
   document.body.append(veil);
-  const close = () => { cancelAnimationFrame(WHY.raf); veil.remove(); document.removeEventListener('keydown', key); WHY = null; $('whyBtn') && $('whyBtn').focus(); };
+  const close = () => { loopOff(WHY); veil.remove(); document.removeEventListener('keydown', key); WHY = null; $('whyBtn') && $('whyBtn').focus(); };
   const go = d => { const n = WHY.i + d; if (n < 0) return; if (n >= steps.length) { ev('why_done', { level: kind }); close(); return; } WHY.i = n; WHY.t0 = performance.now(); whyStep(); };
   const key = ev2 => { if (ev2.key === 'Escape') close(); else if (ev2.key === 'ArrowRight') go(1); else if (ev2.key === 'ArrowLeft') go(-1); };
   document.addEventListener('keydown', key);
@@ -851,13 +892,12 @@ function whyStep() {
   $('whyBack').disabled = W0.i === 0; $('whyNext').textContent = W0.i === W0.steps.length - 1 ? 'Done ✓' : 'Next ▶';
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, DUR = 1700;
   const frame = now => {
-    if (WHY !== W0) return;
+    if (WHY !== W0 || !document.body.contains($('whyCv'))) return false;
     const t = reduce ? 1 : Math.min(1, (now - W0.t0) / DUR);
     st.draw(whyScene(), t, now);
     $('whyNext').classList.toggle('pulse', t >= 1);
-    W0.raf = requestAnimationFrame(frame);
   };
-  cancelAnimationFrame(W0.raf); W0.raf = requestAnimationFrame(frame);
+  loopOn(W0, $('whyCv'), frame);
 }
 // drawing helpers for the explainer canvas, using the board's own geometry
 function whyScene() {
@@ -1024,9 +1064,10 @@ function nextRound() {
   }
   newRound(Q.pauli(G.code.n));
 }
-function sweepScore(cls, dcls, nErr) {
+function sweepScore(cls, dcls, nErr, hinted) {
   const sw = G.sweep; sw.you.n++; sw.dec.n++; if (!cls.trivial) sw.you.fail++; if (!dcls.trivial) sw.dec.fail++;
-  if (cls.trivial) { sw.streak++; sw.score += 10 * nErr * (G.code.d || 3) + 5 * Math.min(sw.streak, 10) - (G.hint ? 15 : 0); }
+  if (cls.trivial) { sw.streak++; sw.score += 10 * nErr * (G.code.d || 3) + 5 * Math.min(sw.streak, 10) - (hinted ? 15 : 0); }
+  if (cls.trivial && !hinted && G.code.key === 'surf5') CHS.d5wins++;
   else { sw.streak = 0; sw.lives--; }
   ev(cls.trivial ? 'win' : 'lose', { level: G.code.key || 'custom', value: nErr, beat: !dcls.trivial && cls.trivial });
   drawStats();
@@ -1176,7 +1217,7 @@ function pointSets(pt) {
   for (const [X, Y] of symImages(pt.X, pt.Y)) { const m = g.pts.find(v => Math.hypot(v.X - X, v.Y - Y) < 0.05); if (m && !seen.has(m)) { seen.add(m); out.push([m.x, m.y]); } }
   return out;
 }
-function labCommit(next) { pushUndo(); lab.qubits = next.qubits; lab.checks = next.checks; lab.sel.clear(); edited(); drawLab(); }
+function labCommit(next) { pushUndo(); lab.qubits = next.qubits; lab.checks = next.checks; lab.sel.clear(); CHS.labTaps++; edited(); drawLab(); }
 function cycleCand(c) {
   const sets = candSets(c), next = (stateAt(sets[0], lab.checks, lab.qubits) + 1) % 4;
   labCommit(withStates(sets, next, lab));
@@ -1472,7 +1513,7 @@ $('labRandom').addEventListener('click', () => { const code = labCode(); if (!co
   lab.dec = null; $('labMsg').hidden = true; drawLab(); });
 $('labClearErr').addEventListener('click', () => { lab.err = null; lab.dec = null; $('labMsg').hidden = true; drawLab(); });
 $('runDec').addEventListener('click', () => { if (!lab.err) { $('labMsg').hidden = false; $('labMsg').className = 'msg'; $('labMsg').innerHTML = 'Put some errors on the qubits first: tap a qubit, or roll 🎲 random errors.'; return; } labDecode(); });
-$('labUndo').addEventListener('click', () => { const sn = lab.undo.pop(); if (!sn) return; const o = JSON.parse(sn); lab.qubits = o.q; lab.checks = o.c; lab.sel.clear(); setGeom(o.g || 'square', true); });
+$('labUndo').addEventListener('click', () => { const sn = lab.undo.pop(); if (!sn) return; if (CHS.labTaps > 0) CHS.labTaps--; const o = JSON.parse(sn); lab.qubits = o.q; lab.checks = o.c; lab.sel.clear(); setGeom(o.g || 'square', true); });
 $('labReset').addEventListener('click', () => { pushUndo(); lab.qubits = []; lab.checks = []; lab.sel.clear(); $('preset').value = ''; edited(); drawLab(); });
 $('preset').addEventListener('change', e => { loadPreset(e.target.value); e.target.value = ''; });
 function loadPreset(k) {
@@ -1488,7 +1529,7 @@ function loadPreset(k) {
     lab.checks = a.checks.map(c => ({ type: c.type, q: c.q.slice() })).concat(a.checks.map(c => ({ type: c.type, q: c.q.map(i => i + 9) }))); }
   if (k === 'four') { lab.qubits = [{ x: 3, y: 3 }, { x: 4, y: 3 }, { x: 4, y: 4 }, { x: 3, y: 4 }]; lab.checks = [{ type: 'Z', q: [0, 1, 2, 3] }, { type: 'X', q: [0, 1, 2, 3] }]; }
   if (k === 'steane') { const st = Q.steane(); lab.qubits = [{ x: 1, y: 5 }, { x: 3, y: 5 }, { x: 5, y: 5 }, { x: 2, y: 3 }, { x: 4, y: 3 }, { x: 3, y: 4 }, { x: 3, y: 1 }]; lab.checks = st.checks.map(c => ({ type: c.type, q: c.q.slice() })); }
-  lab.sel.clear(); edited(); drawLab(); ev('lab', { level: 'preset_' + k });
+  lab.sel.clear(); CHS.labTaps = 0; edited(); drawLab(); ev('lab', { level: 'preset_' + k });
 }
 $('playLab').addEventListener('click', () => {
   G.customSpec = { qubits: lab.qubits.map(q => ({ x: q.x, y: q.y })), checks: lab.checks.map(c => ({ type: c.type, q: c.q.slice() })), geom: lab.geom };
@@ -1670,7 +1711,7 @@ $('thrRun').addEventListener('click', () => {
     const done = res.reduce((a, r) => a + r.length, 0);
     $('thrProg').textContent = di < codes.length ? `running… ${Math.round(100 * done / (ps.length * codes.length))}%` : `done${res.some(r => r.some(q => q.v === 0)) ? ` · gaps: no failures at all in ${shots} rounds (rate below ${(1 / shots).toExponential(0)})` : ''}`;
     plotThr(labels, res, ps);
-    if (di < codes.length) setTimeout(step, 0); else { thrBusy = false; $('thrRun').disabled = false; ev('threshold', { level: mode, value: shots }); }
+    if (di < codes.length) setTimeout(step, 0); else { thrBusy = false; $('thrRun').disabled = false; CHS.thr[mode] = true; ev('threshold', { level: mode, value: shots }); try { window.QL && QL.challengesRecheck && QL.challengesRecheck(); } catch (e) { /* optional */ } }
   };
   step();
 });
@@ -2102,7 +2143,16 @@ function primerMount(box) {
   $('prNext').onclick = () => go(1); $('prBack').onclick = () => go(-1);
   primerStep();
 }
-function primerUnmount() { if (!PR) return; cancelAnimationFrame(PR.raf); PR.box.innerHTML = ''; PR = null; }
+function primerUnmount() { if (!PR) return; loopOff(PR); PR.box.innerHTML = ''; PR = null; }
+// One animation per owner (the Why dialog, the chapter 2 tour) on the shared loop in fx.js, which pauses it while the
+// canvas is off screen or the tab is hidden (ENGS 23 feedback G8). fn(now) returns false to stop. Plain rAF without fx.js.
+function loopOff(o) { if (o.anim) { o.anim.stop(); o.anim = null; } cancelAnimationFrame(o.raf); }
+function loopOn(o, el, fn) {
+  loopOff(o);
+  if (window.QFX && QFX.animate) { o.anim = QFX.animate(el, (dt, t, now) => fn(now)); return; }
+  const f = now => { if (fn(now) !== false) o.raf = requestAnimationFrame(f); };
+  o.raf = requestAnimationFrame(f);
+}
 function primerStep() {
   const P0 = PR, st = P0.steps[P0.i], last = P0.i === P0.steps.length - 1;
   $('prTitle').textContent = st.t; $('prCap').innerHTML = st.cap; $('prN').textContent = P0.i + 1;
@@ -2110,9 +2160,9 @@ function primerStep() {
   [...$('prDots').children].forEach((d, k) => d.classList.toggle('on', k <= P0.i));
   $('prBack').disabled = P0.i === 0; $('prNext').textContent = last ? 'Chapter 3: circuits ▶' : 'Next ▶';
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const frame = now => { if (PR !== P0) return; if (!document.body.contains($('prCv'))) return; const t = reduce ? 1 : Math.min(1, (now - P0.t0) / 1400);
-    st.draw(prScene(), t); $('prNext').classList.toggle('pulse', t >= 1 && !st.interactive); P0.raf = requestAnimationFrame(frame); };
-  cancelAnimationFrame(P0.raf); P0.raf = requestAnimationFrame(frame);
+  const frame = now => { if (PR !== P0 || !document.body.contains($('prCv'))) return false; const t = reduce ? 1 : Math.min(1, (now - P0.t0) / 1400);
+    st.draw(prScene(), t); $('prNext').classList.toggle('pulse', t >= 1 && !st.interactive); };
+  loopOn(P0, $('prCv'), frame);
 }
 
 // ───────── Learn: a four-chapter course after Girvin's lecture notes ─────────
@@ -2317,10 +2367,81 @@ $('circAll').onclick = () => { CIRC.k = CIRC.run.snaps.length - 1; circShow(); }
 $('circAgain').onclick = () => { CIRC.seed++; circShow(); };
 
 
+// ───────── guided challenges (QL.challenges, web/shared/outreach.js) ─────────
+// A path through the module that names the physics behind each game move: lamps are stabilizer measurements, the lit
+// pattern is the syndrome, a harmless fix is a stabilizer, a fatal one a logical operator, and the code distance sets
+// how many errors are fixed. Numbers were checked with qec-engine.js (rotatedSurface(3): an X on the centre qubit 4
+// lights checks Z3 and Z4; X on 4 and 5 lights Z4 and Z6 only; the lesson-9 fix X4 plus errors X1, X7 is the logical
+// X̄ on the middle column; logicalRate on d = 3, 5, 7 at p = 4% bit flips: 2.5%, 1.3%, 0.78%).
+// Show me points at the tab or chapter to open first, then at the control itself.
+function lessonTarget(k) {
+  if (G.mode !== 'learn') return '#modeTabs [data-m="learn"]';
+  if (CH !== 4) return '#courseBar [data-ch="4"]';
+  return `#lessons [data-k="${k}"]`;
+}
+const lessonOK = k => G.done.has(k);
+if (window.QL && QL.challenges) QL.challenges([
+  { id: 'syndrome', get target() { return lessonTarget(3); },
+    text: 'In 📘 Learn, open “4 🧹 Codes on a grid” and play lesson “4. Into 2D: the surface code”. Each lamp measures a stabilizer. Watch “syndrome” above the board as you fix the error.',
+    predict: { q: 'One X (bit-flip) error hits the centre qubit of the d = 3 surface code. How many blue lamps light?', choices: ['0', '1', '2', '4'], answer: 2,
+      explain: 'The centre qubit sits in four faces, two blue (Z-type) and two gold (X-type). Only the two blue ones can see an X.' },
+    hint: 'Pick the <b>X</b> tool and tap the tile where the two lit blue discs meet, then press “Commit correction ✓”. A Z-type check Z⊗Z⊗Z⊗Z anticommutes with an X on any one of its qubits, so it reads −1 and lights.',
+    takeaway: 'A check S = Z⊗Z⊗Z⊗Z and an error X on one of its qubits anticommute, SX = −XS, so on the damaged state the check measures −1 and its lamp lights. The list of lit lamps is the <b>syndrome</b>, here two 1s. It says where the error is without ever measuring the stored α and β.',
+    check: () => lessonOK(3) },
+  { id: 'mod2', get target() { return lessonTarget(4); },
+    text: 'Play lesson “5. Two flips cancel”. Two bit flips sit on neighbouring qubits. Look at the face they share before you fix them.',
+    predict: { q: 'Each of the two errors alone would light two blue lamps. Together, how many blue lamps light?', choices: ['4', '3', '2', '0'], answer: 2,
+      explain: 'The face they share sees two errors, an even number, so it stays dark. Only the lamp at each end of the pair lights.' },
+    hint: 'Each syndrome bit is a parity. Fix it with two <b>X</b> flips, one on each qubit next to a lit lamp, then “Commit correction ✓”.',
+    takeaway: 'Each syndrome bit is a sum mod 2, s = Σ e<sub>q</sub> over the check’s qubits. The shared face counts 1 + 1 = 0, so lamps mark only the <b>ends</b> of a chain of errors. A decoder has to guess the chain from its ends, which is why the shortest guess can be wrong.',
+    check: () => lessonOK(4) },
+  { id: 'stabilizer', get target() { return lessonTarget(7); },
+    text: 'Play lesson “8. Many right answers”. After you commit, read the “In stabilizer terms” line under the result.',
+    predict: { q: 'Your two flips are not where the errors were, yet every lamp is off and errors × correction is a closed loop. What does the loop do to the stored qubit?',
+      choices: ['Nothing, a loop is a product of checks', 'It flips it', 'It measures it', 'It leaves it half flipped'], answer: 0,
+      explain: 'A closed loop of flips is a product of the checks it encloses, a stabilizer, and every code state is a +1 eigenstate of every stabilizer.' },
+    hint: 'Turn both lit lamps off with two <b>X</b> flips. Any pair that does it works, and “🎬 Why did it survive? Show me” animates the loop.',
+    takeaway: 'Errors × correction had zero syndrome and was a product of checks, a <b>stabilizer</b>. Since S|ψ⟩ = |ψ⟩ for every code state, the stored qubit is untouched. Many corrections are equally right, and a decoder only needs the right class, not the exact errors (degeneracy).',
+    check: () => lessonOK(7) },
+  { id: 'distance', get target() { return lessonTarget(8); },
+    text: 'Play lesson “9. A string across the code” and commit the fix that looks cheapest. How many flips does it take to run from the top edge to the bottom edge?',
+    predict: { q: 'What is the fewest flips that make an edge-to-edge chain on this d = 3 surface code (a logical operator that no lamp can see)?', answer: 3, tol: 0.4,
+      explain: 'Three, one per row. The distance d is exactly the weight of the lightest logical operator.' },
+    hint: 'Two lamps are lit and one <b>X</b> on the centre tile turns both off. Commit it and look at the red rings: a column of three flips from edge to edge.',
+    takeaway: 'The cheapest fix, one flip on the centre tile, plus the two errors makes X on a whole column, the logical operator X̄. It has weight 3 = d, commutes with every check (zero syndrome) and flips the stored qubit. A distance-d code fixes any ⌊(d − 1)/2⌋ errors, here 1, and two well-placed errors can fool it.',
+    check: () => lessonOK(8) },
+  { id: 'sweep-d5', get target() { return G.mode !== 'sweep' ? '#modeTabs [data-m="sweep"]' : $('codeSel').value !== 'surf5' ? '#codeSel' : '#board'; },
+    text: 'In 🎯 Sweep, set “Code” to “Surface code d = 5 (49 qubits)” and win 3 rounds without “💡 Decoder hint”. Compare “Your logical failures” with “Bare qubit fails with”.',
+    predict: { q: 'How many errors in one round is a distance-5 code guaranteed to correct?', answer: 2, tol: 0.4,
+      explain: '⌊(d − 1)/2⌋ = ⌊4/2⌋ = 2. Three errors can already line up to fool it.' },
+    hint: 'Read each lamp kind separately. Blue discs are fixed with <b>X</b>, gold diamonds with <b>Z</b>. Join lit lamps in pairs (or to the nearest edge of the same colour) with the shortest chains of flips.',
+    near: () => (G.mode === 'sweep' && G.code && G.code.key === 'surf5' && CHS.d5wins < 3) ? { closeness: CHS.d5wins / 3, note: `Clean wins on d = 5: ${CHS.d5wins} of 3.` } : null,
+    takeaway: 'With d = 5 a round is lost only when at least 3 errors line up, so the failure rate falls roughly as p<sup>3</sup>. At p = 5% with bit and phase flips the decoder loses about 5.0% of rounds on d = 5, against 7.2% on d = 3 and 9.8% for a bare qubit, 1 − (1 − p)<sup>2</sup>.',
+    check: () => CHS.d5wins >= 3 },
+  { id: 'lab-d3', get target() { return G.mode !== 'lab' ? '#modeTabs [data-m="lab"]' : '#labBoard'; },
+    text: 'In 🧪 Code lab, build a code with your own taps until “Your code” says it corrects any single error. A “Start from…” preset alone does not count.',
+    predict: { q: 'What code distance d does a code need to correct any single error?', answer: 3, tol: 0.4,
+      explain: 'd = 3, since ⌊(3 − 1)/2⌋ = 1. With d = 2 a single error is detected but cannot be located.' },
+    hint: 'One route is Steane’s code. Pick “⬡ Honeycomb”, tap three hexagons that meet at one point three times each (both alarms), then use “✂ Carve” on the outer corners until n = 7. “Your code” shows [[n, k, d]] after every tap and names a qubit whose single error goes unseen.',
+    near: () => { if (G.mode !== 'lab') return null; const c = labCode(), i = labCache && labCache.code === c ? labCache.info : null;
+      if (!c || !i) return null; if (!c.commuteOK || c.k <= 0) return { closeness: 0, note: c.commuteOK ? 'No logical qubit yet (k = 0).' : 'Some blue and gold checks share an odd number of qubits.' };
+      return { closeness: Math.min(CHS.labTaps ? 1 : 0.9, (i.d || 0) / 3), note: `Now [[${c.n}, ${c.k}, ${i.d || '?'}]], needs d ≥ 3${CHS.labTaps ? '' : ' and a tap of your own'}.` }; },
+    takeaway: 'Distance 3 means the lightest operator that no check sees has weight 3. One error plus a one-flip correction weighs at most 2, so together they can never make a logical operator, and the decoder always gets a single error right.',
+    check: () => { const c = labCode(), i = labCache && labCache.code === c ? labCache.info : null; return !!(c && i && c.commuteOK && c.k > 0 && i.d >= 3 && CHS.labTaps > 0); } },
+  { id: 'threshold', depth: 'student+', get target() { return G.mode !== 'thr' ? '#modeTabs [data-m="thr"]' : '#thrRun'; },
+    text: 'In 📈 Threshold, keep “Noise” on “Bit flips (X)” and press “Run the simulation”. Where do the d = 3, 5 and 7 curves cross?',
+    predict: { q: 'At p = 4% per qubit, which surface code loses its qubit least often?', choices: ['d = 3', 'd = 5', 'd = 7', 'All the same'], answer: 2,
+      explain: 'Below the threshold every step up in distance helps. The simulation gives about 2.5%, 1.3% and 0.8% for d = 3, 5 and 7.' },
+    hint: 'The run takes a few seconds. Read the curves at the left (small p) and at the right (large p). They cross near 10%.',
+    takeaway: 'Below the threshold, about 10% for bit flips with this decoder, a failure needs ⌈d/2⌉ errors, so each step in distance multiplies the failure rate by roughly p/p<sub>th</sub>. Above it the order flips and bigger codes collect errors faster than they fix them. When the checks themselves are noisy the threshold drops to about 1%, near today’s best hardware.',
+    check: () => !!CHS.thr.X },
+], { title: 'Challenges: lamps to stabilizers' });
+
 // ───────── boot ─────────
 $('codeSel').innerHTML = Object.keys(CODES).map(k => `<option value="${k}" ${k === 'surf3' ? 'selected' : ''}>${CODE_NAMES[k]}</option>`).join('');
 $('pTxt').textContent = (+$('pSlider').value).toFixed(1) + '%';
 if (window.QL) QL.panel('#learnPanel');
+if (window.QL && QL.toLab) QL.toLab($('esLab'));
 let startMode = 'learn';
 try {
   const sp = new URLSearchParams(location.search);

@@ -22,7 +22,7 @@ if (window.QL) QL.learning({
   howTo: [
     '<b>Learn</b> is a four-chapter course after Steve Girvin’s lecture notes: <b>1 Classical codes</b> (a parity bit, repeat-and-vote, parity checks that point at the culprit, the Hamming code as sample pooling), <b>2 Why qubits are harder</b> (no copying, no looking, continuous errors, phase flips), <b>3 Circuits</b> (step through the real gates that encode, find and fix an error, with your choice of error), and <b>4 Codes on a grid</b>.',
     'Chapter 4 has eleven short lessons, from a 3-qubit repetition code to the surface code, the torus and Steane’s code.',
-    'Read the lamps: a <b>blue disc marked X</b> lights for X (bit-flip) errors, a <b>gold diamond marked Z</b> for Z (phase-flip) errors. Each tool is marked with the lamp it fixes.',
+    'Read the lamps: a <b>blue disc marked X</b> lights for X (bit-flip) errors, a <b>gold diamond marked Z</b> for Z (phase-flip) errors. Each tool is marked with the lamp it fixes. The bar above the board shows the code as [[n, k, d]], the <b>syndrome</b> (one bit per lamp, 1 when lit) and how many flips you have made.',
     'Tap a qubit tile to apply the selected correction (<b>X</b>, <b>Z</b> or <b>Y</b>); tap again to undo it. With a mouse, hovering shows which lamps a flip would switch.',
     'When every lamp is off, press <b>Commit</b>: the real errors appear, and green rings (closed loops) or red rings (a logical error) show the result.',
     'In <b>Sweep</b>, pick a code, a noise type and an error rate, and play rounds until all three logical qubits ◆◆◆ are lost. Your failure rate is compared with the decoder and with a bare qubit.',
