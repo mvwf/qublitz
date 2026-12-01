@@ -197,10 +197,13 @@
       learn: 'Two π pulses about x make a 2π rotation, which returns the Bloch vector to where it started. (The state picks up an overall sign, −|0⟩, which no single-qubit measurement can see.)' },
     { id: 'order', title: 'Order matters', w: 7, h: 5,
       lasers: [{ x: 0, y: 2, dir: 0 }], qubits: [{ x: 3, y: 2, start: '|0⟩', target: { v: [0.5, -Math.SQRT1_2, 0.5] } }],
-      inv: { mirror: 3, phase: 1, atten: 2 }, par: { pieces: 6, fires: 2 },
-      solution: [{ x: 1, y: 2, type: 'atten' }, { x: 2, y: 2, type: 'atten' }, { x: 4, y: 2, type: 'phase' },
-        { x: 5, y: 2, type: 'mirror', o: '/' }, { x: 5, y: 0, type: 'mirror', o: '\\' }, { x: 3, y: 0, type: 'mirror', o: '/' }],
-      brief: 'The gold mark is off every axis: no turn about x alone or y alone gets there. Send the beam through the qubit twice: a π/4 turn about x, then a π/4 turn about y.',
+      // The three mirrors that loop the beam back through the qubit are fixed (ENGS 23 class feedback: level 9 was a
+      // jump, six pieces of three kinds after levels of one to three). Routing a loop was taught in level 8, so this
+      // level is now only about where the attenuators and the phase plate go, before or after the qubit.
+      fixed: [{ x: 5, y: 2, type: 'mirror', o: '/' }, { x: 5, y: 0, type: 'mirror', o: '\\' }, { x: 3, y: 0, type: 'mirror', o: '/' }],
+      inv: { phase: 1, atten: 2 }, par: { pieces: 3, fires: 2 },
+      solution: [{ x: 1, y: 2, type: 'atten' }, { x: 2, y: 2, type: 'atten' }, { x: 4, y: 2, type: 'phase' }],
+      brief: 'The gold mark is off every axis, so no turn about x alone or y alone gets there. The fixed mirrors already send the beam back down through the qubit, so it gets two pulses. Make the first a π/4 turn about x and the second a π/4 turn about y. Which pieces go before the qubit, and which after it?',
       learn: 'x then y ended at the gold mark. y then x would end somewhere else, at (0.71, −0.5, 0.5) instead of (0.5, −0.71, 0.5). Rotations about different axes do not commute, which is why gate order in a circuit matters.' },
     { id: 'pair', title: 'Two lasers', w: 7, h: 5,
       lasers: [{ x: 0, y: 1, dir: 0, order: 0 }, { x: 3, y: 4, dir: 3, order: 1, phase: 1, area: 0.5 }],

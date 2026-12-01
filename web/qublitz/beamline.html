@@ -29,6 +29,12 @@
   h1{font-size:24px;margin:4px 0 2px;color:var(--green);font-weight:700}
   h1 span{font-weight:400;color:var(--muted);font-size:17px}
   .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:940px}
+  .q101{max-width:940px;margin:-6px 0 14px;font-size:13.5px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .q101 summary{cursor:pointer;color:var(--green)}
+  .q101body{display:flex;gap:14px;align-items:flex-start;margin-top:8px}
+  .q101body svg{flex:none}
+  .q101body p{margin:0 0 8px}
+  @media(max-width:560px){.q101body{flex-direction:column}}
   button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:6px 11px;cursor:pointer}
   button:disabled{opacity:.35;cursor:not-allowed}
 
@@ -133,12 +139,41 @@
 <script src="../shared/outreach-config.js"></script>
 <script src="../learning/manifest.js"></script>
 <script src="../shared/outreach.js"></script>
+<script src="../shared/fx.js"></script>
 <script src="../learning/beamline.js"></script>
 <a class="back" href="../index.html#labs">&larr; All demos</a>
 <h1>🔦 Beamline <span>route a laser pulse to set each qubit</span></h1>
 <p class="sub">A puzzle about pulses. The laser is a resonant drive: a pulse turns every qubit it passes through, about an axis set by its
   <b>drive phase</b> and by an angle equal to its <b>pulse area</b>. Place mirrors to route it, phase plates to change the axis and attenuators
   to change the angle, then fire and bring every qubit to its gold target. Nothing turns unless the beam crosses it.</p>
+<!-- For players with no quantum background (ENGS 23 class feedback, Beamline P1). Physics as in beamline-engine.js:
+     |0⟩ at +z, P(1) = sin²(θ/2), a pulse of area θ turns the Bloch vector by θ about an axis set by its drive phase. -->
+<details class="q101" id="qubit101">
+  <summary>New to quantum? <b>What is a qubit</b> (one minute)</summary>
+  <div class="q101body">
+    <svg viewBox="0 0 150 150" width="130" height="130" role="img" aria-label="A Bloch sphere: |0⟩ at the top, |1⟩ at the bottom, an arrow tilted by the angle θ from the top">
+      <circle cx="75" cy="75" r="52" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"/>
+      <ellipse cx="75" cy="75" rx="52" ry="14" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>
+      <line x1="75" y1="75" x2="75" y2="23" stroke="currentColor" stroke-opacity=".35"/>
+      <path d="M75 45 A30 30 0 0 1 96 54" fill="none" stroke="#d6a400" stroke-width="1.5"/>
+      <text x="90" y="44" font-size="12" fill="#d6a400">θ</text>
+      <line x1="75" y1="75" x2="113" y2="40" stroke="#00a86b" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="113" cy="40" r="4" fill="#00a86b"/>
+      <text x="75" y="15" font-size="12" text-anchor="middle" fill="currentColor">|0⟩</text>
+      <text x="75" y="144" font-size="12" text-anchor="middle" fill="currentColor">|1⟩</text>
+    </svg>
+    <div>
+      <p>A bit is 0 or 1. A <b>qubit</b> can also be in a <b>superposition</b> of the two. When you measure it you always get 0 or 1,
+        and the state sets the chance of each.</p>
+      <p>Picture the state as an arrow on a sphere, the <b>Bloch sphere</b>. |0⟩ points straight up and |1⟩ straight down. The further
+        the arrow tips down, by an angle θ from the top, the more likely a 1 is: P(1) = sin²(θ/2). On the equator (|+⟩, |−i⟩ and the rest)
+        it is 50 %. Where the arrow points around the equator is its <b>phase</b>, which you cannot see in P(1) but the next pulse can.</p>
+      <p>A <b>pulse</b> of the drive, here the laser beam, turns the arrow. Its <b>area</b> sets how far: a π pulse is half a turn, |0⟩ to
+        |1⟩, the quantum NOT. Its <b>drive phase</b> sets the axis it turns about. Each qubit on the board shows its own small sphere, and the
+        gold ring is where its arrow has to end up.</p>
+    </div>
+  </div>
+</details>
 
 <div class="game">
   <div class="stage" id="stage">
@@ -151,6 +186,7 @@
     <div class="overlay" id="menu">
       <h2>Beamline<small>ROUTE THE PULSE · SET THE PHASE · CHOOSE THE AREA</small></h2>
       <button class="go startbig" id="startNext">▶ Start: Flip the bit</button>
+      <p class="intro"><a href="#qubit101" id="q101Link">New to qubits? What is a qubit ↑</a></p>
       <p class="intro">Each level teaches one idea about driving qubits. Earn <b>★★</b> by using no more than par pieces and <b>★★★</b> by also firing no more than par times. <b>Sandbox</b> has no targets and as many pieces as you like.</p>
       <div class="levels" id="levelGrid"></div>
       <div class="row"><button class="go" id="sandbox">Sandbox ▶</button><button id="menuQuiz" title="A few questions on what the levels teach, and two ratings">Debrief</button></div>
@@ -593,7 +629,6 @@ function draw(now) {
     g.strokeStyle = '#ffd166'; g.lineWidth = 2.5; g.setLineDash([6, 4]);
     g.strokeRect(OX + kx * CELL + 3, OY + ky * CELL + 3, CELL - 6, CELL - 6); g.setLineDash([]);
   }
-  requestAnimationFrame(draw);
 }
 // Draw a beam path up to k cells (fractional). Width by area, colour by phase.
 function drawPath(p, k, ghost) {
@@ -771,7 +806,10 @@ if (window.QL) QL.panel('#learnPanel');
 // Start on the menu, with the first unsolved level loaded behind it.
 load(Math.max(0, nextLevelIndex()));
 showMenu();
-requestAnimationFrame(draw);
+// One shared animation loop (web/shared/fx.js, G8): the board is redrawn only while it is on screen and the tab is visible.
+if (window.QFX && QFX.animate) QFX.animate($('#stage'), (dt, t, now) => { draw(now); });
+else (function loop(now) { draw(now); requestAnimationFrame(loop); })(performance.now());
+$('#q101Link').addEventListener('click', e => { e.preventDefault(); const d = $('#qubit101'); d.open = true; d.scrollIntoView({ block: 'start' }); d.querySelector('summary').focus(); });
 // Test hooks (used by the browser checks; harmless in play).
 window.BEAMLINE = { get level() { return level; }, get placed() { return placed; }, get result() { return result; }, get anim() { return anim; },
   get fires() { return fires; }, clickCell, fire, load: showBrief, start: () => $('#briefGo').click() };
