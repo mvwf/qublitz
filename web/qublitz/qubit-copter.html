@@ -408,17 +408,13 @@ function syncPad() {
 }
 
 /* ---------------- sound ---------------- */
-// Sound effects go through the shared output chain (QFX.audioOut in fx.js), whose limiter keeps overlapping
-// effects from clipping, at +6 dB so they are heard on laptop speakers (ENGS 23 class feedback, G9).
-let actx = null, sfxOut = null;
-const SFX_GAIN = 2;
+let actx = null;
 function tone(f0, f1, dur, type = 'sine', vol = 0.1, when = 0) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
-    if (!sfxOut && window.QFX && QFX.audioOut) { sfxOut = QFX.audioOut(actx); sfxOut.norm.gain.value = SFX_GAIN; }
     const t = actx.currentTime + when, o = actx.createOscillator(), a = actx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(a).connect(sfxOut ? sfxOut.input : actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(a).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch (e) { /* audio unavailable */ }
 }
 const SND = {
