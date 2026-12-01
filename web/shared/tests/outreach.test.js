@@ -314,5 +314,23 @@ check('the published site is not a test host', !kit.isTestHost('mvwf.github.io',
   check('summary counts design submissions per mission (versioned only)', SD.designs['grid-5x5'] === 46 && SD.designs.other === 1, JSON.stringify(SD.designs));
 }
 
+// ---- shared effects (web/shared/fx.js): frame pacing and blank-canvas detection ----
+{
+  const fx = require(path.join(root, 'web/shared/fx.js'));
+  check('fx: first frame is always due, a 30 fps cap skips a 60 Hz frame and takes the next', fx.frameDue(1000, null, 30) && !fx.frameDue(1016.7, 1000, 30) && fx.frameDue(1033.4, 1000, 30) && fx.frameDue(1001, 1000, 0));
+  check('fx: dt is seconds, starts at 0 and is capped after a pause', fx.frameDt(5000, null) === 0 && Math.abs(fx.frameDt(1016, 1000) - 0.016) < 1e-12 && fx.frameDt(9000, 1000) === 0.1 && fx.frameDt(9000, 1000, 0.5) === 0.5 && fx.frameDt(900, 1000) === 0);
+  const img = (w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(f(x, y), 4 * (y * w + x)); return d; };
+  const black = img(100, 60, () => [0, 0, 0, 255]);
+  const playhead = img(100, 60, x => (x === 40 ? [255, 255, 255, 255] : [0, 0, 0, 255]));
+  const noisy = img(100, 60, (x, y) => [(x * 7 + y * 3) % 5, (x + y) % 6, 0, 255]);              // fingerprint-style ±few levels
+  const plot = img(100, 60, (x, y) => [(x * 2.5) | 0, (y * 4) | 0, 128, 255]);
+  const empty = img(100, 60, () => [0, 0, 0, 0]);
+  check('fx: an all-black plot is blank, even with a playhead line', fx.isBlankPixels(black) && fx.isBlankPixels(playhead));
+  check('fx: faint noise over black is still blank', fx.isBlankPixels(noisy));
+  check('fx: a real picture is not blank', !fx.isBlankPixels(plot) && fx.dominantColor(plot).fraction < 0.2);
+  check('fx: a transparent canvas is blank, and no pixels at all is blank', fx.isBlankPixels(empty) && fx.isBlankPixels(new Uint8ClampedArray(0)));
+  check('fx: dominantColor reports the colour and samples with a step', fx.dominantColor(black).rgba.join() === '0,0,0,255' && fx.dominantColor(black, 10).n === 600);
+}
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');
 process.exit(fails ? 1 : 0);
