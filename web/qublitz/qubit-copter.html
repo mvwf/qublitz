@@ -105,6 +105,9 @@
   .read .num{font-variant-numeric:tabular-nums;text-align:right}
   .read .move{margin:8px 0 0;padding:6px 8px;background:var(--panel);border-radius:7px;min-height:2.6em}
   .read .move b{color:var(--green)}
+  .read .clock{margin:6px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
+  .read .clock b{font-size:15px;color:var(--ink)}
+  .read .clock small{display:block;color:var(--muted);font-size:12px}
   .goal{margin-top:8px;padding:5px 8px;border-left:3px solid #e0b040;background:#fffaf0;border-radius:0 6px 6px 0}
   .goal b{color:#8a6a10}
   .lesson{margin-top:10px}
@@ -145,6 +148,7 @@
 <script src="../shared/outreach-config.js"></script>
 <script src="../learning/manifest.js"></script>
 <script src="../shared/outreach.js"></script>
+<script src="../shared/fx.js"></script>
 <script src="../learning/copter.js"></script>
 <a class="back" id="back" href="../index.html#labs">&larr; All demos</a>
 <h1>🚁 Qubit Copter <span>turn a qubit about x, y and z</span></h1>
@@ -162,7 +166,7 @@
     <button class="go startbig" id="play">Start ▶</button>
     <div class="modes" role="group" aria-label="Mode">
       <button data-mode="learn" aria-pressed="true"><b>📘 Learn</b><span>Goal: finish six short lessons by resting in the gold ring</span></button>
-      <button data-mode="free" aria-pressed="false"><b>🧪 Free flight</b><span>No goal or clock: try any rotation, then replay it in the lab</span></button>
+      <button data-mode="free" aria-pressed="false"><b>🧪 Free flight</b><span>No goal or time limit: try any rotation, time it, then replay it in the lab</span></button>
       <button data-mode="targets" aria-pressed="false"><b>🎯 Play</b><span>Goal: hit as many targets as you can before 3 hearts run out</span></button>
     </div>
     <label id="circuitOpt" style="font-size:13px;color:#c7d3e6"><input type="checkbox" id="optCircuit"> targets from a real gate circuit (H, S, T, √X…)</label>
@@ -223,6 +227,7 @@
       <span>P(1)</span><div class="bar"><i id="bP1"></i></div><span class="num" id="nP1"></span>
     </div>
     <div class="move" id="move">Press a control to see what it does.</div>
+    <div class="clock" id="driveClock" hidden aria-live="off"></div>
     <div class="goal" id="goalLine"></div>
     <div class="lesson" id="lessonBox" hidden><span class="title" id="lessonTitle"></span> · <span id="lessonBrief"></span></div>
     <div class="labrow" id="freeRow" hidden><span class="chips" id="chips"><span style="font-size:12px;color:var(--muted)">Start from</span></span></div>
@@ -806,7 +811,7 @@ function drawSphere(t) {
       showHint(h); } else showHint(null);
   } else {
     sg.fillStyle = '#ffd166'; sg.font = '700 13px Helvetica,Arial';
-    sg.fillText(w.lesson ? `Lesson ${C.LESSONS.indexOf(w.lesson) + 1} · use ${w.lesson.axes.map(a => a.toUpperCase()).join(' ')}` : 'Free flight · no clock', 14, 12);
+    sg.fillText(w.lesson ? `Lesson ${C.LESSONS.indexOf(w.lesson) + 1} · use ${w.lesson.axes.map(a => a.toUpperCase()).join(' ')}` : `Free flight · drive time ${(d => (d.xy + d.z).toFixed(2))(driveTotals())} s`, 14, 12);
     if (!w.driving) { sg.fillStyle = 'rgba(190,210,240,.75)'; sg.font = '12px Helvetica,Arial'; sg.fillText('not driving: the state stays put', 14, 30); }
     if (w.goal) { const a = RE.angle(w.r, w.goal), inside = a <= C.P.WIN, h = inside ? null : bestControl(w.r, w.goal, w.lesson && w.lesson.axes);
       sg.textBaseline = 'bottom'; sg.font = '700 13px Helvetica,Arial';
@@ -895,6 +900,30 @@ function drawReadout() {
   });
 }
 
+/* ---------------- drive clock (Learn and Free flight) ----------------
+ * The total time the drive has been on since the start (or the last "Start from" chip), from the same move log the
+ * lab link is built from, so a pulse length suggested elsewhere (a π pulse is π/Ω = 1.75 s here) can be matched by
+ * eye. X/Y time turns the state off the z axis; Z time only turns its phase. The turned angle is Ω·|amplitude|·t
+ * summed over the moves, and the lab time is what the Virtual Qubit Lab plays for the X/Y part at Ω_R/2π = 50 MHz
+ * (π in 10 ns), as in copter-engine.js labSequence(). ENGS 23 class feedback (Qubit Copter P1). */
+function driveTotals() {
+  let xy = 0, z = 0, ang = 0;
+  for (const s of world ? world.log : []) {
+    if (Math.hypot(s.x, s.y) > 1e-9) xy += s.dur; else if (Math.abs(s.z) > 1e-9) z += s.dur;
+    ang += C.P.OMEGA * Math.hypot(s.x, s.y, s.z) * s.dur;
+  }
+  return { xy, z, ang };
+}
+function drawClock() {
+  const el = $('#driveClock'), on = !!world && !isGame();
+  el.hidden = !on; if (!on) return;
+  const { xy, z, ang } = driveTotals();
+  const lab = xy * C.P.OMEGA / (2 * Math.PI * 0.05), piT = Math.PI / C.P.OMEGA;
+  el.innerHTML = `⏱ Total drive time <b>${(xy + z).toFixed(2)} s</b> · X/Y ${xy.toFixed(2)} s · Z ${z.toFixed(2)} s · turned ${(ang / D2R).toFixed(0)}°`
+    + `<small>At full drive a π pulse (180°) takes ${piT.toFixed(2)} s and a π/2 pulse ${(piT / 2).toFixed(2)} s. The X/Y part is ${lab.toFixed(1)} ns in the lab (π = 10 ns).`
+    + `${S.mode === 'free' ? ' A "Start from" chip resets the clock.' : ''}</small>`;
+}
+
 /* ---------------- main loop ---------------- */
 let acc = 0, last = performance.now();
 function frame(now) {
@@ -916,8 +945,8 @@ function frame(now) {
   }
   if (noteT > 0 && phase === 'play') { noteT -= dt; if (noteT <= 0) $('#note').classList.add('fade'); }
   if (flash > 0) flash -= dt;
-  drawSphere(now / 1000); drawStrips(now / 1000); drawReadout();
-  requestAnimationFrame(frame);
+  if (window.QFX && QFX.reducedMotion) flash = 0;   // no full-stage flashes under prefers-reduced-motion
+  drawSphere(now / 1000); drawStrips(now / 1000); drawReadout(); drawClock();
 }
 // every lab link goes through the kit (?from=copter, and a to_lab count on click); hrefs are refreshed as the moves change
 const PI_PULSE = 'free=5,50,10000,20000&tab=time&pulses=x:1.0000:5.000:10.000';   // one 10 ns π pulse at Ω_R/2π = 50 MHz
@@ -926,7 +955,11 @@ else $('#overLab').href = LAB + '?' + PI_PULSE + '&from=copter';
 where();
 if (window.QL) QL.panel('#learnPanel');
 $('#goalLine').innerHTML = goalText();
-resize(); syncMenu(); syncPad(); requestAnimationFrame(frame);
+resize(); syncMenu(); syncPad();
+// One shared animation loop (web/shared/fx.js, G8): it sleeps while the stage is off screen or the tab is hidden, and
+// frame() caps its own step at 0.1 s, so nothing jumps when it wakes.
+if (window.QFX && QFX.animate) QFX.animate($('#stage'), (dt, t, now) => { frame(now); });
+else (function loop(now) { frame(now); requestAnimationFrame(loop); })(performance.now());
 </script>
 </body>
 </html>

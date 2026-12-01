@@ -88,6 +88,25 @@
   .overlay .labtry{color:#ffd166;font-weight:700}
 
   .side{display:flex;flex-direction:column;gap:10px}
+  .maincol{min-width:0}
+  .legend{margin-top:10px}
+  .legend h3 span{text-transform:none;letter-spacing:0;font-weight:400}
+  .legend ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px 12px}
+  .legend li{padding:2px 6px 2px 34px;text-indent:-28px;border-radius:6px;font-size:12.5px;line-height:1.35;color:var(--muted);transition:background-color .25s}
+  .legend li b{color:var(--ink);font-weight:600}
+  .legend li b::after{content:' ·'}
+  .legend li.lit{background:rgba(255,209,102,.28);color:var(--ink)}
+  .legend li.lit b{color:var(--ink)}
+  .legend .sw{display:inline-grid;place-items:center;text-indent:0;vertical-align:-3px;margin-right:6px;width:22px;height:16px;border-radius:4px;font:700 10.5px Helvetica,Arial,sans-serif;font-style:normal;background:#0b1220;color:#e8eef7}
+  .sw-ring{border:2.5px solid #ffd166;border-radius:50% !important;width:12px !important;height:16px !important;background:transparent !important}
+  .sw-ghost{background:radial-gradient(circle,#fff 3px,rgba(220,240,255,.35) 4px,transparent 5px),#0b1220 !important}
+  .sw-photon{color:#fff36b !important}
+  .sw-chip{color:#5ff2ff !important;box-shadow:inset 0 0 0 1.5px #5ff2ff}
+  .sw-cloud{background:repeating-linear-gradient(135deg,#ff5a72 0 3px,#3a0b16 3px 6px) !important}
+  .sw-measure{background:linear-gradient(90deg,transparent 9px,rgba(120,180,255,.95) 9px 12px,transparent 12px),rgba(80,150,255,.25) !important}
+  .sw-reset{background:linear-gradient(90deg,transparent 9px,rgba(120,240,170,.95) 9px 12px,transparent 12px),rgba(80,220,140,.2) !important}
+  .sw-x{background:#ffd166 !important;color:#1b1300 !important;border-radius:50% !important;width:16px !important}
+  @media (prefers-reduced-motion: reduce){.legend li{transition:none}}
   @media(max-width:860px){.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
   .panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:13px}
   .panel h3{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600}
@@ -121,6 +140,7 @@
 <script src="../shared/outreach-config.js"></script>
 <script src="../learning/manifest.js"></script>
 <script src="../shared/outreach.js"></script>
+<script src="../shared/fx.js"></script>
 <script src="../learning/rider.js"></script>
 <a class="back" id="back" href="../index.html#labs">&larr; All demos</a>
 <h1>🌀 Rabi Rider <span>ride a Rabi oscillation</span></h1>
@@ -136,6 +156,7 @@
   <a id="labLink" href="qubit-simulator.html">Virtual Qubit Lab</a>.</p>
 
 <div class="game">
+  <div class="maincol">
   <div class="stage" id="stage">
     <canvas id="cv" aria-label="Game: the qubit's height θ over time, with rings to fly through"></canvas>
 
@@ -198,6 +219,24 @@
     </div>
     <div class="note fade" id="note"></div>
     <div class="askbar" id="askBar" hidden><b>Checkpoint</b> (no hearts at stake): <span id="askQ"></span> <button class="stagebtn" id="askReady" title="Bring the answer rings in now">Ready ▶</button> <button class="stagebtn" id="askSkip" title="Skip this question (Esc)">Skip</button></div>
+  </div>
+  <!-- What each thing in the game is, in qubit terms. The entry for what just happened lights up (ENGS 23 class
+       feedback, Rabi Rider P1: link game actions visibly to the qubit concept). Physics as in rabi-engine.js. -->
+  <div class="panel legend" id="legend" aria-label="What the game shows, in qubit terms">
+    <h3>In the game → on a real qubit <span>(lights up as it happens)</span></h3>
+    <ul>
+      <li data-k="drive"><i class="sw sw-drive">▲▼</i><b>Holding ▲ or ▼</b> a resonant drive pulse, turning θ at Ω = 1.6 rad/s (a π pulse takes about 2 s).</li>
+      <li data-k="height"><i class="sw sw-height">↕</i><b>Height</b> the polar angle θ on the Bloch sphere, with P(1) = sin²(θ/2).</li>
+      <li data-k="ring"><i class="sw sw-ring"></i><b>Gold ring</b> a target state. The share of runs that pass is their fidelity with it.</li>
+      <li data-k="ghost"><i class="sw sw-ghost"></i><b>Ghosts, big marker</b> single runs of the experiment, and their mean (the density matrix).</li>
+      <li data-k="photon"><i class="sw sw-photon">γ</i><b>Yellow γ, then a drop</b> T₁ decay. A run emits a photon and jumps to |0⟩.</li>
+      <li data-k="chip"><i class="sw sw-chip">T₁</i><b>Cyan T₁+, red T₁−</b> a better or worse device, with a longer or shorter T₁.</li>
+      <li data-k="cloud"><i class="sw sw-cloud"></i><b>Red hatched cloud</b> noise. The environment measures the qubit (decoherence).</li>
+      <li data-k="measure"><i class="sw sw-measure"></i><b>Blue MEASURE curtain</b> a σz measurement. Each run reads 1 with probability P(1).</li>
+      <li data-k="reset"><i class="sw sw-reset"></i><b>Green RESET curtain</b> every run back to |0⟩, a fresh shot.</li>
+      <li data-k="xgate"><i class="sw sw-x">X</i><b>Gold X token</b> the X gate, a π pulse about x, so θ → 180° − θ.</li>
+    </ul>
+  </div>
   </div>
 
   <aside class="side">
@@ -645,8 +684,17 @@ function syncLab() {
   else $('#labTry').href = (window.QUBLITZ_STANDALONE ? SITE + 'qublitz/' : '') + 'qubit-simulator.html?' + q;
   $('#labWhat').innerHTML = 'In the lab: ' + what + handoffLine(q);
 }
+// Light up the legend entry for what just happened, for 2.5 s (the drive entry stays lit while ▲ or ▼ is held).
+const LEG = {}; document.querySelectorAll('#legend li').forEach(li => { LEG[li.dataset.k] = li; });
+const legT = {};
+function lit(k) {
+  const li = LEG[k]; if (!li) return;
+  li.classList.add('lit'); clearTimeout(legT[k]); legT[k] = setTimeout(() => li.classList.remove('lit'), 2500);
+}
+const LEG_EV = { ring: 'ring', miss: 'ring', measure: 'measure', power: 'chip', drain: 'chip', token: 'xgate', hit: 'cloud', jump: 'photon', reset: 'reset' };
 function handle(ev) {
   for (const e of ev) {
+    if (LEG_EV[e.type] && !(e.type === 'jump' && !e.photons.some(ph => ph.shown))) lit(LEG_EV[e.type]);
     if (e.type === 'ring') { SND.ring(e.combo, e.perfect); pop(`+${e.pts}${e.perfect ? ' PERFECT' : ''}${world.N > 1 ? ` · ${Math.round(100 * e.F)}% pass` : ''}`); }
     else if (e.type === 'miss') { SND.miss(); pop((e.heart ? 'miss −♥' : 'miss') + (world.N > 1 ? ` · ${Math.round(100 * e.F)}%` : ''), '#ff8a9a');
       if (world.misses === 1) note(world.N > 1 && Math.abs(e.off) < e.o.rad
@@ -917,6 +965,7 @@ function drawState() {
   $('#bP0').style.width = (100 * (1 - p1)) + '%'; $('#bP1').style.width = (100 * p1) + '%';
   $('#nP0').textContent = (1 - p1).toFixed(2); $('#nP1').textContent = p1.toFixed(2);
   const inp = phase === 'play' ? input() : {}; $('#btnUp').classList.toggle('on', !!inp.up); $('#btnDown').classList.toggle('on', !!inp.down);
+  const driving = !!(inp.up || inp.down); if (driving !== drawState.driving) { drawState.driving = driving; LEG.drive.classList.toggle('lit', driving); LEG.height.classList.toggle('lit', driving); }
 }
 
 /* ---------------- main loop ---------------- */
@@ -941,11 +990,15 @@ function frame(now) {
   }
   if (noteT > 0 && phase === 'play') { noteT -= dt; if (noteT <= 0) $('#note').classList.add('fade'); }
   if (flash > 0) flash -= dt;
+  if (window.QFX && QFX.reducedMotion) flash = 0;   // no full-stage flashes under prefers-reduced-motion
   draw(now / 1000); drawSphere(); drawState();
-  requestAnimationFrame(frame);
 }
 if (window.QL) QL.panel('#learnPanel');
-resize(); syncMenu(); show('#menu'); requestAnimationFrame(frame);
+resize(); syncMenu(); show('#menu');
+// One shared animation loop (web/shared/fx.js, G8): it sleeps while the stage is off screen or the tab is hidden, and
+// frame() caps its own step at 0.1 s, so nothing jumps when it wakes.
+if (window.QFX && QFX.animate) QFX.animate($('#stage'), (dt, t, now) => { frame(now); });
+else (function loop(now) { frame(now); requestAnimationFrame(loop); })(performance.now());
 </script>
 </body>
 </html>

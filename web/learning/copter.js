@@ -23,7 +23,7 @@ if (window.QL) QL.learning({
   ],
   goals: [
     '<b>Learn:</b> finish all six lessons (each one is done when the state rests in the gold ring).',
-    '<b>Free flight:</b> no score. Build a sequence, then replay it as square pulses in the Virtual Qubit Lab.',
+    '<b>Free flight:</b> no score. Build a sequence (the drive clock, on the sphere and in the Your qubit box, adds up how long the drive was on, so you can match a suggested pulse length), then replay it as square pulses in the Virtual Qubit Lab.',
     '<b>Play:</b> reach as many target states as you can before your three hearts run out. A miss or a wall costs a heart; every 10 targets gives one back.',
     'Try the gate-circuit option in Play: each target is the state after a real gate (H, S, T, √X…).',
   ],
