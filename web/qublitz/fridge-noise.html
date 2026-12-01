@@ -98,22 +98,10 @@
   th:first-child,td:first-child{text-align:left}
   th{font-weight:600;color:var(--muted);font-size:12px}
   .tablewrap{overflow-x:auto}
-  .pq{border:1px dashed var(--green2);border-radius:9px;background:#f7fbf8;padding:9px 12px;margin:8px 0;font-size:13.5px;line-height:1.45}
-  .pq-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pq-h b{color:var(--green)}.pq-h span{color:var(--muted);font-size:12px}
-  .pq-h .pq-skip{margin-left:auto;font-size:12px;padding:3px 10px}
-  .pq-q{margin:4px 0 6px}
-  .pq-ch{display:flex;flex-wrap:wrap;gap:6px}.pq-ch button{font-size:13px;text-align:left}
-  .pq-ch button[aria-pressed="true"]{border-color:var(--green);background:#e3f3ea;font-weight:600}
-  .pq-ch button.right{border-color:var(--green);background:#e3f3ea}.pq-ch button.wrong{border-color:#c84b31;background:#fdeae4}
-  .pq-ch button:disabled{opacity:1;cursor:default}
-  .pq-fb{margin:8px 0 0}
-  .pq-cover{filter:blur(8px) grayscale(.5);pointer-events:none;user-select:none}
-  .ck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px}
-  .ck li{font-size:13px;line-height:1.45;padding:7px 10px 7px 34px;border:1px solid var(--line);border-radius:8px;position:relative;background:#fff}
-  .ck li::before{content:attr(data-n);position:absolute;left:9px;top:7px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);
-    font:600 11px/16px Helvetica,Arial,sans-serif;text-align:center;color:var(--muted)}
-  .ck li.done{background:#e9f6ef;border-color:#b9dcc8}
-  .ck li.done::before{content:'✓';background:var(--green);border-color:var(--green);color:#fff}
+  .start{margin:0 0 6px;font-size:14px;max-width:900px}
+  details.more{margin:0 0 14px;max-width:1180px}
+  details.more>summary{cursor:pointer;font-size:12.5px;color:var(--green);width:max-content;max-width:100%}
+  details.more>.note{margin:6px 0 8px}
   label.chk{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
   .qvT{font-size:12.5px} .qvT td,.qvT th{vertical-align:top} .qvT tr.better td{background:rgba(0,105,62,.07)} .qvT small{color:var(--muted)}
 </style>
@@ -127,24 +115,17 @@
 <script src="../learning/fridge.js"></script>
 <a class="back" id="back" href="../index.html#research">&larr; All demos</a>
 <h1>❄️ Dilution Refrigerator Noise Explorer</h1>
-<p class="sub">A drive line carries room-temperature thermal noise down into the fridge. Each attenuator absorbs part of
+<p class="sub" id="intro">The qubit sits at 10 mK, but its drive cable starts at room temperature. Place the attenuators so few thermal photons reach it.</p>
+<p class="start" id="startHere"><b>Start here.</b> Under <b>Try</b>, press <b>No attenuators</b> and read n<sub>eff</sub> in the MXC row, then follow the 🎯 <b>Challenges</b> panel.</p>
+<details class="more"><summary>Learn more: the model, what you will learn and how to play</summary>
+<p class="note">A drive line carries room-temperature thermal noise down into the fridge. Each attenuator absorbs part of
   the noise coming in and adds back its own thermal noise at that stage's temperature. Change the stage temperatures and
   attenuations below to see how much thermal noise reaches the mixing chamber (MXC), where the qubit sits.</p>
 <div id="qlPanel"></div>
+</details>
 
 <div class="layout">
 <div>
-  <div class="card" id="challenges">
-    <h2>Challenges <span id="ckCount" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
-    <ol class="ck">
-      <li data-step="no_atten" data-n="1"><b>See the problem.</b> Set every attenuator to 0 dB and read n<sub>eff</sub> at the MXC.</li>
-      <li data-step="warm_60" data-n="2"><b>Waste 60 dB.</b> Use at least 60 dB in total but still leave more than 10 thermal photons at the MXC.</li>
-      <li data-step="cold_line" data-n="3"><b>Spend it well.</b> With at most 60 dB in total and at most 30 dB on the MXC (its cooling power is small), get below 0.01 thermal photons at the MXC.</li>
-      <li data-step="warm_mxc" data-n="4"><b>Warm the MXC.</b> Keep an attenuator on the MXC and raise its temperature to 100 mK or more. Which noise takes over?</li>
-    </ol>
-    <div id="pqFridge"></div><div id="pqFridge2"></div>
-    <p class="hint" id="ckMsg" style="margin-bottom:0">Challenges are judged at 5 GHz with the other plates at their standard temperatures (Reset restores them).</p>
-  </div>
   <div class="card">
     <h2>Drive line, top to bottom <span style="text-transform:none;letter-spacing:0;font-weight:400">· values at <span class="val" id="frefLbl"></span></span></h2>
     <div class="row" style="margin-top:0"><span class="lbl">Try:</span>
@@ -165,6 +146,8 @@
       <div class="field"><label for="kappa">κ/2π [MHz]</label><input id="kappa" type="number" min="0.01" max="100" step="0.1" value="1"></div>
     </div>
     <p class="hint" id="qubitNote" style="margin-bottom:0"></p>
+    <p class="hint" style="margin-bottom:0">A shorter T<sub>φ</sub> means faster-decaying Ramsey fringes. Pick “Free play” in the
+      <a id="labLink" href="qubit-simulator.html">Virtual Qubit Lab</a>, lower T₂ and watch the fringes die out sooner.</p>
   </div>
 
   <div class="card plots">
@@ -440,7 +423,6 @@ function render(){
       <td>${a.P.toFixed(1)}</td><td>${sci(a.perUs)}</td></tr>`).join('') + '</tbody>';
 
   drawPlot();
-  ckCheck(st);
   try { history.replaceState(null, '', toQuery(st) + location.hash); } catch (e) {}   // can throw for file:// pages
 }
 
@@ -466,66 +448,75 @@ function qubitRender(st, mx){
 }
 
 /* ---------- challenges and usage events (web/shared/outreach.js) ---------- */
-// Events mark presets and finished challenges, never individual edits.
+// Events mark presets and finished challenges, never individual edits. The challenges live in the shared floating panel
+// (QL.challenges): a prediction first, Show me, a hint on request and a takeaway on what the result means for a qubit.
+// Every number in their text comes from fridge-engine.js at 5 GHz with the standard plate temperatures (see the PR).
 const ql = (name, data) => { try { if (window.QL) QL.event(name, data); } catch (e) {} };
 if (window.QL) QL.panel('#qlPanel');
-const CK = [
-  { id:'no_atten', ok:(st,n)=>st.A.every(a=>a===0),
-    msg:n=>`With no attenuators the MXC sees room-temperature noise: n<sub>eff</sub> ≈ ${sci(n)} photons at 5 GHz.` },
-  { id:'warm_60', ok:(st,n,std)=>std(4) && st.A.reduce((a,b)=>a+b,0) >= 60 && n > 10,
-    msg:n=>`${sci(n)} photons remain. An attenuator re-emits thermal noise at its own plate temperature, so whatever the last attenuator emits is what arrives.` },
-  { id:'cold_line', ok:(st,n,std)=>std(4) && st.A.reduce((a,b)=>a+b,0) <= 60 && st.A[4] <= 30 && n < 0.01,
-    msg:n=>`${sci(n)} photons at the MXC: a 5 GHz qubit in equilibrium with them sits at ${F.formatTemp(F.nToTeff(n, 5))} with P<sub>exc</sub> = ${pct(F.qubitExcitedPopulation(n))} (see <i>What the qubit feels</i>). Each attenuator needs enough dB to bring the noise from the plate above down to near its own plate's level, and the coldest plates do the final cleanup. The 30 dB cap stands in for heat: the power an attenuator absorbs heats its plate, and the MXC has only microwatts of cooling power. This page tracks noise, not heat.` },
-  { id:'warm_mxc', ok:(st,n,std)=>std(4, true) && st.T[4] >= 0.1 && st.A[4] >= 10,
-    msg:(n,st)=>`At ${F.formatTemp(st.T[4])} the MXC attenuator emits n̄ ≈ ${sci(F.thermalN(st.T[4], 5))} photons of its own, so n<sub>eff</sub> ≈ ${sci(n)}: the line can be no quieter than the plate its last attenuator sits on, as long as the noise arriving from above is hotter than that plate.` },
-];
-/* Predict-then-run checkpoints: one optional question before an experiment, scored with QL.answer
- * (web/shared/outreach.js) and explained once the run shows the answer. Answered or skipped ones stay away. */
-function predict(host, itemId, opts = {}) {
-  const none = { reveal() {}, get open() { return false; } };
-  const q = window.QL && QL.answer && QL.spec && (QL.spec.quiz || []).find(x => x.id === itemId);
-  const box = typeof host === 'string' ? document.querySelector(host) : host;
-  if (!q || !box) return none;
-  const key = `pq:${QL.game}:${itemId}`;
-  const seen = () => { try { return localStorage.getItem(key); } catch (e) { return null; } };
-  const mark = () => { try { localStorage.setItem(key, '1'); } catch (e) {} };
-  if (seen()) return none;
-  const cover = (opts.cover || []).map(s => document.querySelector(s)).filter(Boolean);
-  cover.forEach(e => e.classList.add('pq-cover'));
-  box.innerHTML = `<div class="pq" role="group" aria-label="Prediction checkpoint"><div class="pq-h"><b>Predict first</b><span>an optional checkpoint</span>
-    <button type="button" class="pq-skip">Skip</button></div><p class="pq-q">${q.q}</p>
-    <div class="pq-ch">${q.choices.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="false">${c}</button>`).join('')}</div>
-    <p class="pq-fb" hidden></p></div>`;
-  const fb = box.querySelector('.pq-fb'), btns = [...box.querySelectorAll('.pq-ch button')];
-  let res = null, pick = -1, over = false;
-  const finish = () => { over = true; cover.forEach(e => e.classList.remove('pq-cover')); };
-  const api = {
-    get open() { return !over; },
-    reveal() {
-      if (over) return;
-      finish();
-      if (!res) { box.innerHTML = ''; return; }     // ran without predicting: just step aside
-      btns.forEach((b, i) => { if (i === res.answer) b.classList.add('right'); else if (i === pick) b.classList.add('wrong'); });
-      fb.innerHTML = `<b>${res.ok ? 'Right.' : 'Not quite.'}</b> ${res.explain}`;
-      if (opts.onDone) opts.onDone(res);
-    },
-  };
-  btns.forEach(b => b.addEventListener('click', () => {
-    if (res) return;
-    pick = +b.dataset.i; res = QL.answer(itemId, pick); mark();
-    btns.forEach(x => { x.disabled = true; x.setAttribute('aria-pressed', String(x === b)); });
-    box.querySelector('.pq-skip').remove();
-    fb.hidden = false; fb.innerHTML = opts.then || 'Locked in. Now run it and see.';
-    if (opts.revealOnPick) api.reveal();
-  }));
-  box.querySelector('.pq-skip').addEventListener('click', () => {
-    mark(); finish(); box.innerHTML = '';
-    try { QL.event('skip', { level: itemId }); } catch (e) {}
-    if (opts.onDone) opts.onDone(null);
-  });
-  return api;
+if (STANDALONE) $('#labLink').href = SITE + 'qublitz/qubit-simulator.html';
+if (window.QL && QL.toLab) QL.toLab($('#labLink'));
+const ck = { started:false };
+function touched(){ if (!ck.started) { ck.started = true; ql('start'); } }
+// The line as the challenges judge it: 5 GHz, and whether the plates are at their standard temperatures.
+function chLine(){
+  const st = readState(), n = F.propagateChain([5], st.T, st.A).nEff[4][0];
+  const stdAt = i => Math.abs(st.T[i] - DEFAULTS.T[i]) <= 1e-9 * DEFAULTS.T[i];
+  const total = st.A.reduce((a,b)=>a+b, 0);
+  return { st, n, total, std: st.T.every((_,i)=>stdAt(i)), stdAbove: [0,1,2,3].every(stdAt),
+    quiet: total <= 60 && st.A[4] <= 30 && n < 0.01, pMxc: F.drivePowers(st.pIn, st.A, st.cable)[4] };
 }
-const ck = { done:new Set(), started:false };
+const STD_NOTE = 'Press “Reset” or a preset to put the plates back at 300 K, 50 K, 4 K, 0.7 K and 10 mK';
+if (window.QL && QL.challenges) QL.challenges([
+  { id:'no-atten', target:'#presets',
+    text:'Under “Try”, press “No attenuators” (or type 0 into every dB box) and read n<sub>eff</sub> in the MXC row. How many thermal photons reach the qubit?',
+    predict:{ q:'With no attenuators, about how many thermal photons per mode reach the MXC at 5 GHz?',
+      choices:['About 0.01, because the MXC is at 10 mK', 'About 16, the 4 K level', 'About 1250, the room-temperature level', 'None, because the cable is cold'], answer:2,
+      explain:'Nothing absorbs the room’s noise, so it runs straight down the cable. At 300 K and 5 GHz, n̄ ≈ k<sub>B</sub>T/hf ≈ 300 K / 0.24 K ≈ 1250.' },
+    hint:'“No attenuators” sets every box in the Attenuator column to 0 dB. Then read the MXC row at the bottom of “Drive line, top to bottom”.',
+    takeaway:'n<sub>eff</sub> ≈ 1250 and T<sub>eff</sub> = 300 K at the MXC: the plate is at 10 mK but the line still carries room temperature. A qubit in equilibrium with that line is excited half the time (P<sub>exc</sub> ≈ 50 %, see “What the qubit feels”), so it could not even hold a 0. This is why every line into a real fridge is attenuated.',
+    check:()=>chLine().st.A.every(a=>a===0) },
+  { id:'warm-60', target:'#presets',
+    text:'Waste 60 dB. Put at least 60 dB in the Attenuator column but still leave more than 10 thermal photons at the MXC (“All 60 dB at 4 K” under “Try” is one way). Why does 60 dB not help?',
+    predict:{ q:'All 60 dB on the 4 K plate divides the room’s 1250 photons by a million. About how many reach the MXC?',
+      choices:['About 0.001', 'About 16', 'About 1250', 'Zero'], answer:1,
+      explain:'The 4 K attenuator is a thermal beam splitter. It passes 1/L of what comes in and adds (1 − 1/L)·n̄(4 K) ≈ 16 photons of its own, and nothing colder below it removes them.' },
+    hint:'An attenuator at temperature T re-emits n̄(T): n<sub>out</sub> = n<sub>in</sub>/L + (1 − 1/L)·n̄(T). Put the dB on a warm plate and leave the colder plates at 0 dB. Plates must be at their standard temperatures.',
+    takeaway:'60 dB at 4 K leaves n<sub>eff</sub> ≈ 16 at the MXC, the 4 K plate’s own n̄. The room noise is gone, but the attenuator re-emits at 4 K, so a qubit on this line would sit at T<sub>eff</sub> = 4 K and be excited 48 % of the time. Where you spend the dB matters more than how many.',
+    check:()=>{ const L = chLine(); return L.std && L.total >= 60 && L.n > 10; } },
+  { id:'cold-line', target:'#A4',
+    text:'Spend it well. With at most 60 dB in all and at most 30 dB on the MXC, get n<sub>eff</sub> at the MXC below 0.01. (The 30 dB cap stands in for heat: an attenuator warms its plate, and the MXC has only microwatts of cooling power.)',
+    predict:{ q:'Put 30 dB on the MXC. Where do the other 30 dB do the most good?',
+      choices:['All 30 dB at 4 K', 'All 30 dB on the Still', '15 dB at 4 K and 15 dB on the Still', 'All 30 dB at 50 K'], answer:1,
+      explain:'These four leave 0.017, 0.0037, 0.0041 and 0.21 photons at the MXC. The Still (0.7 K) re-emits only n̄ ≈ 2.5 photons against 16 at 4 K, so the colder plate leaves less for the MXC attenuator to clean up. 30 dB at 4 K alone misses the 0.01 goal.' },
+    hint:'Work from the bottom up. 30 dB on the MXC divides whatever arrives by 1000, so the noise leaving the Still must be under about 10 photons. The Still re-emits n̄(0.7 K) ≈ 2.5 at 5 GHz, the 4 K plate about 16.',
+    near:()=>{ const L = chLine();
+      if (!L.std) return { closeness:0, worst:'plate temperatures', note:STD_NOTE + '.' };
+      const k = Math.min(1, 0.01 / L.n), note = `n<sub>eff</sub> at the MXC = ${sci(L.n)}, goal below 0.01.`;
+      if (L.total > 60) return { closeness:Math.min(k, 0.5), worst:`total attenuation (${L.total} dB, at most 60)`, note };
+      if (L.st.A[4] > 30) return { closeness:Math.min(k, 0.5), worst:`MXC attenuator (${L.st.A[4]} dB, at most 30)`, note };
+      return { closeness:k, worst:'n<sub>eff</sub> at the MXC', note }; },
+    takeaway:'Each attenuator re-emits at its own plate temperature, so the coldest plates do the final cleanup. For example 30 dB on the Still and 30 dB on the MXC leave 0.0037 photons: a 5 GHz qubit would sit at 43 mK, excited 0.37 % of the time, and if this were the readout line (χ/2π = 0.5 MHz, κ/2π = 1 MHz) photon dephasing would allow T<sub>φ</sub> ≈ 86 µs instead of about 12 µs on the 20/20/20 line.',
+    check:()=>{ const L = chLine(); return L.std && L.quiet; } },
+  { id:'drive-back', target:'#pIn',
+    text:'The drive lost those dB too. Keep the line from the last step (n<sub>eff</sub> below 0.01, same limits) and raise “Signal generator power at 300 K [dBm]” until the MXC row’s Drive reads at least −75 dBm, what it was with no attenuators. Leave “Cable insertion loss to MXC” at 15 dB.',
+    predict:{ q:'With 60 dB of attenuators and 15 dB of cable, what generator power gives −75 dBm at the MXC?', answer:0, tol:1, unit:'dBm',
+      explain:'−75 + 60 + 15 = 0 dBm. The drive loses every dB on the way down, and nothing else.' },
+    hint:'Drive at the MXC = generator power − (sum of the dB boxes) − cable loss. The noise columns do not depend on the generator at all.',
+    near:()=>{ const L = chLine();
+      if (!L.std || !L.quiet) return { closeness:0, worst:'the quiet line', note:'n<sub>eff</sub> must stay below 0.01 with at most 60 dB in all and 30 dB on the MXC, plates at standard temperatures.' };
+      if (L.st.cable !== 15) return { closeness:0, worst:'cable loss', note:'Set “Cable insertion loss to MXC” back to 15 dB.' };
+      return { closeness:Math.min(1, Math.max(0, 1 - (-75 - L.pMxc) / 60)), worst:'drive at the MXC', note:`Drive at the MXC = ${L.pMxc.toFixed(1)} dBm, goal at least −75 dBm.` }; },
+    takeaway:'At −75 dBm the qubit gets about 9.5×10⁶ drive photons per µs at 5 GHz, the same as the bare line at −60 dBm, but the thermal background is below 0.01 photons instead of 1250. Attenuators scale the drive and the incoming noise alike, a generator can be turned up, and each attenuator adds back only its own cold noise. That is why every real drive line is attenuated.',
+    check:()=>{ const L = chLine(); return L.std && L.quiet && L.st.cable === 15 && L.pMxc >= -75 - 1e-9; } },
+  { id:'warm-mxc', target:'#T4',
+    text:'Warm the MXC. Keep at least 10 dB on the MXC and type 100 or more into the MXC row’s “Temperature [mK]” box (or press “Warm MXC (100 mK)” under “Try”). Which noise takes over?',
+    predict:{ q:'On the 20/20/20 line the MXC goes from 10 mK to 100 mK. What happens to n<sub>eff</sub> at the MXC (0.027 now)?',
+      choices:['It stays near 0.03, because the 20 dB still removes the noise from above', 'It rises to about 0.13, because the MXC attenuator now re-emits about 0.10 photons of its own', 'It drops, because a warmer plate absorbs more', 'It jumps to about 16, the 4 K level'], answer:1,
+      explain:'n̄(100 mK) ≈ 0.10 at 5 GHz. The 20 dB MXC attenuator passes 1 % of the 2.7 photons from the Still and adds 99 % of its own 0.10, about 0.13 in all.' },
+    hint:'The MXC attenuator adds (1 − 1/L)·n̄(T<sub>MXC</sub>). At 10 mK n̄ is about 4×10⁻¹¹, at 100 mK about 0.10. The other plates must stay at their standard temperatures.',
+    takeaway:'At 100 mK the MXC attenuator emits n̄ ≈ 0.10 photons, so the 20/20/20 line rises to n<sub>eff</sub> ≈ 0.13 and a qubit on it is excited about 10 % of the time. The last attenuator sets a floor at its own temperature, which is why base temperature, and attenuators well anchored to it, matter. Measured qubits often read hotter than their mixing chamber, see the real-qubit links under “How real labs wire it”.',
+    check:()=>{ const L = chLine(); return L.stdAbove && L.st.T[4] >= 0.1 && L.st.A[4] >= 10; } },
+], { corner:'tr', done:()=>{ ql('win'); if (window.QL) QL.offerQuiz('All five challenges done. A 1-minute debrief: a few questions and what you thought.'); } });
 // Why a published chain cannot be loaded into the five rows: a stage or value the paper does not state, or an attenuator
 // on a stage the rows do not have (room temperature, the 100 mK cold plate, the sample holder).
 function qvWhyNot(c) {
@@ -534,43 +525,6 @@ function qvWhyNot(c) {
   const names = extra.map(st => STAGE_SHORT[st] || st).join(', ');
   return `<small title="It has an attenuator at ${names}, a stage the rows above do not include">${extra.map(st => STAGE_SHORT[st] || st).join('/')}</small>`;
 }
-// Two predict-then-check questions, one after the other: the bare line, then 60 dB on the 4 K plate.
-let pq = predict('#pqFridge', 'room', { then:'Locked in. Now press <b>No attenuators</b> (or set every attenuator to 0 dB) and read n<sub>eff</sub> at the MXC.', onDone:()=>nextPq() });
-let pqStage = pq.open ? 'room' : null;
-function nextPq(){
-  if (pqStage === 'warm4k') { pqStage = null; return; }
-  setTimeout(()=>{
-    pq = predict('#pqFridge2', 'warm4k', { then:'Locked in. Now press <b>All 60 dB at 4 K</b> and read n<sub>eff</sub> at the MXC.', onDone:()=>{ pqStage = null; } });
-    pqStage = pq.open ? 'warm4k' : null;
-  }, 0);
-}
-if (!pqStage) nextPq();
-function pqCheck(st){
-  const std = st.T.every((T,i)=>Math.abs(T - DEFAULTS.T[i]) <= 1e-9 * DEFAULTS.T[i]);
-  if (pqStage === 'room' && st.A.every(a=>a===0)) { pqStage = 'room-shown'; pq.reveal(); }
-  if (pqStage === 'warm4k' && std && st.A[2] >= 60 && st.A.every((a,i)=>i===2 || a===0)) pq.reveal();
-}
-function ckRender(){
-  try { if (window.QL) QL.context({ level:'challenges', step:(CK.find(c=>!ck.done.has(c.id)) || { id:'done' }).id }); } catch (e) {}
-  document.querySelectorAll('#challenges li').forEach(li=>li.classList.toggle('done', ck.done.has(li.dataset.step)));
-  $('#ckCount').textContent = `· ${ck.done.size} of ${CK.length} done`;
-}
-function ckCheck(st){
-  // std(i, skipMxc): plates other than the MXC (and the MXC too unless skipMxc) are at their standard temperatures
-  const std = (_, skipMxc) => st.T.every((T,i)=>(skipMxc && i===4) || Math.abs(T - DEFAULTS.T[i]) <= 1e-9 * DEFAULTS.T[i]);
-  const n = F.propagateChain([5], st.T, st.A).nEff[4][0];
-  if (ck.started) pqCheck(st);
-  for (const c of CK) if (!ck.done.has(c.id) && c.ok(st, n, std)) {
-    ck.done.add(c.id); ckRender();
-    $('#ckMsg').innerHTML = `<b>Challenge done.</b> ${c.msg(n, st)}`;
-    ql('level_complete', { level:c.id, value:ck.done.size });
-    if (ck.done.size === CK.length) ql('win');
-    if (ck.done.size >= 3 && window.QL) QL.offerQuiz(ck.done.size === CK.length
-      ? 'All four challenges done. A 1-minute debrief: a few questions and what you thought.'
-      : 'Nice work on the challenges. A 1-minute debrief helps us improve this page.');
-  }
-}
-function touched(){ if (!ck.started) { ck.started = true; ql('start'); } }
 
 /* ---------- published wiring from Coherence Vault (web/shared/cvault.js) ---------- */
 // Each paper's chain is computed attenuator by attenuator with this page's model (fridge-engine.js), at this page's stage
@@ -617,7 +571,6 @@ $('#qvOut').addEventListener('click', e => {
   touched(); writeState(st); render(); ql('qvault', { level: 'load-wiring' });
   $('#fridge').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-ckRender();
 
 /* ---------- events ---------- */
 let pending = 0;
