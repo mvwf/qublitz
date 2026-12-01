@@ -88,6 +88,7 @@
   .predict{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(640px,94%);background:rgba(8,13,25,.95);
     border:1px solid #b18cff;color:#e8eef7;font-size:13px;line-height:1.4;border-radius:10px;padding:8px 12px;z-index:1}
   @media(max-width:700px){.predict{position:static;transform:none;width:auto;margin:0 8px 8px}}
+  .learn .did{display:block;margin:0 0 6px;color:#ffd166}
   .predict .pq{margin:0 0 6px} .predict .pq b{color:#d6c4ff}
   .predict .pc{display:flex;flex-wrap:wrap;gap:6px}
   .predict .pc button{background:rgba(177,140,255,.12);color:#fff;border-color:rgba(177,140,255,.6);padding:4px 9px;text-align:left}
@@ -304,6 +305,17 @@ function playStart() {
  * level, never asked again once answered. cond(run) checks the board really gives the pulse the question describes. */
 const hitsOn = (run, qi) => run.history.filter(h => h.qubit === qi);
 const PREDICT = {
+  flip: { item: 'flip-measure', qubit: 0, marks: ['|1⟩', null, '|0⟩', null],
+    cond: run => { const h = hitsOn(run, 0); return h.length === 1 && h[0].area === 1 && h[0].phase === 0; } },
+  half: { item: 'half-where', qubit: 0, marks: ['|1⟩', '|−i⟩', [45, 270], '|0⟩'],
+    cond: run => { const h = hitsOn(run, 0); return h.length === 1 && h[0].area === 0.5 && h[0].phase === 0; } },
+  // asked when the beam would cross the spectator (an empty board does): the crosstalk the level is about
+  spectator: { item: 'spectator-hit', qubit: 0, marks: ['|0⟩', '|1⟩', '|−i⟩', null],
+    cond: run => hitsOn(run, 0).length > 0 },
+  reverse: { item: 'reverse-where', qubit: 0, marks: ['|−i⟩', '|+i⟩', '|1⟩', '|0⟩'],
+    cond: run => { const h = hitsOn(run, 0); return h.length === 1 && h[0].area === 0.5 && h[0].phase === 2; } },
+  order: { item: 'order-swap', qubit: 0, marks: [null, null, null, null],
+    cond: run => { const h = hitsOn(run, 0); return h.length === 2 && h[0].phase !== h[1].phase; } },
   phase: { item: 'plate-axis', qubit: 0, marks: ['|−i⟩', '|1⟩', '|+⟩', '|0⟩'],
     cond: run => { const h = hitsOn(run, 0); return h.length === 1 && h[0].area === 0.5 && h[0].phase === 1; } },
   twopi: { item: 'two-pi', qubit: 0, marks: ['|0⟩', '|1⟩', null, null],
@@ -493,13 +505,27 @@ function showWon(n, prev) {
   $('#wonStars').innerHTML = starSpan(n);
   const par = level.par;
   $('#wonStats').innerHTML = `<div><b>${placed.length}</b>pieces (par ${par.pieces})</div><div><b>${fires}</b>fire${fires > 1 ? 's' : ''} (par ${par.fires})</div><div><b>${hinted ? 'yes' : 'no'}</b>hint</div>`;
-  $('#wonLearn').innerHTML = level.learn;
+  $('#wonLearn').innerHTML = `<span class="did"><b>What you just did.</b> ${didText()}</span>` + level.learn;
   $('#next').hidden = idx >= E.LEVELS.length - 1;
   const why = n === 3 ? 'Perfect run.' : hinted ? 'A hint caps the level at ★★.' : placed.length > par.pieces ? `★★ needs at most ${par.pieces} piece${par.pieces > 1 ? 's' : ''}.` : `★★★ needs at most ${par.fires} fire${par.fires > 1 ? 's' : ''}: plan the whole beamline first.`;
   const got = Object.values(S.stars).reduce((a, b) => a + b, 0);
   $('#wonBest').textContent = `${why} · ${got} of ${3 * E.LEVELS.length} stars`;
   const qi = level.qubits.findIndex(q => !q.spectator);
   setLab('#wonLab', labQuery(qi));
+  $('#wonLab').textContent = `Run qubit ${qName(qi)}'s pulses in the Virtual Qubit Lab ↗`;
+}
+
+// One line per qubit for the solved card: the pulses it got, in order, and where that left it, θ and P(1) = sin²(θ/2)
+// from |0⟩'s axis (ENGS 23 class feedback G5: say what physics the player just did). Areas are in units of π.
+const AREA = { 1: 'π', 0.5: 'π/2', 0.25: 'π/4' };
+function didText() {
+  const run = result || E.run(level, placed);
+  return level.qubits.map((q, i) => {
+    const hs = hitsOn(run, i), r = run.states[i], th = Math.acos(Math.max(-1, Math.min(1, r[2]))) / E.D2R, p1 = (1 - r[2]) / 2;
+    if (!hs.length) return `${qName(i)} got no pulse and stayed in ${E.stateName(r)}.`;
+    const pulses = hs.map(h => `${AREA[h.area] || h.area + 'π'} about ${E.phaseName(h.phase)}`).join(', then ');
+    return `${qName(i)} got ${pulses}, so θ = ${th.toFixed(0)}° and P(1) = sin²(θ/2) = ${p1.toFixed(2)}.`;
+  }).join(' ');
 }
 
 /* ---------- lab link ---------- */
