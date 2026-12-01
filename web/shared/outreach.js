@@ -55,6 +55,10 @@
  *                               appears after opts.hintAfter seconds (default 40) on the current challenge.
  *                               opts: { title, hintAfter, done(message) } — the final one offers the debrief.
  *   QL.challengeDone(id)        mark a challenge done from page code (for things a check() cannot see, e.g. a sound played)
+ *   The tracker can be dragged by its header (mouse, pen or touch; arrow keys move it while the header has focus,
+ *   Home puts it back). A click without a drag still folds it. Where it was left is remembered per page in this
+ *   browser ('ql_ch:<id>:pos', by its nearest corner, so it grows away from the edge it sits against) and it is
+ *   kept fully on screen when the window is resized or the list grows. Pages need no change for this.
  *   QL.submitDesign(rec)       send an ErrorSweeper code design to the frontier board: rec = { mission, family
  *                               ('lattice'|'bb'), n, k, d, dExact, score, spec }; numbers and a layout string only.
  *                               Returns true if sent (never from test hosts, opted-out or offline copies)
@@ -207,8 +211,28 @@
     return out;
   }
 
+  // ── Where the challenge tracker sits (pure) ───────────────────────────────────────────────────────────
+  // A moved tracker is kept by its nearest corner: { h: 'l'|'r', x, v: 't'|'b', y } are the gaps to that corner's two
+  // edges. r = { left, top, width, height } in px, vw × vh the viewport.
+  function panelAnchor(r, vw, vh) {
+    const right = r.left + r.width / 2 > vw / 2, bottom = r.top + r.height / 2 > vh / 2;
+    return { h: right ? 'r' : 'l', x: Math.round(right ? vw - r.left - r.width : r.left),
+      v: bottom ? 'b' : 't', y: Math.round(bottom ? vh - r.top - r.height : r.top) };
+  }
+  // The { left, top } that puts a w × h panel at anchor a, clamped so it stays at least m px inside the viewport
+  // (a panel larger than the viewport keeps its top-left corner on screen).
+  function panelPlace(a, w, h, vw, vh, m) {
+    const g = m == null ? 8 : m;
+    let left = a.h === 'r' ? vw - a.x - w : a.x, top = a.v === 'b' ? vh - a.y - h : a.y;
+    left = Math.max(g, Math.min(left, vw - w - g)); top = Math.max(g, Math.min(top, vh - h - g));
+    return { left: Math.round(left), top: Math.round(top) };
+  }
+  const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
+    typeof a.x === 'number' && isFinite(a.x) && typeof a.y === 'number' && isFinite(a.y);
+
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
-    if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS };
+    if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
+      panelAnchor, panelPlace, panelAnchorOk };
     return;
   }
 
@@ -403,6 +427,8 @@
 .ql-ch{position:fixed;left:14px;bottom:14px;z-index:99990;max-width:min(340px,calc(100vw - 28px));background:#fff;color:#1b2a24;border:1px solid #00693e;border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);font:13.5px/1.45 Helvetica,"Helvetica Neue",Arial,sans-serif}
 .ql-ch>button.ql-ch-head{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;width:100%;padding:8px 12px;cursor:pointer;font-weight:700;color:#00693e}
 .ql-ch>button.ql-ch-head:focus-visible{outline:3px solid #ffd166;outline-offset:2px;border-radius:9px}
+.ql-ch>button.ql-ch-head{touch-action:none;-webkit-user-select:none;user-select:none}.ql-ch .ql-grip{color:#9fb3a9;cursor:grab;font-weight:400;letter-spacing:-2px}
+.ql-ch.ql-moved{width:max-content}.ql-ch.ql-drag{cursor:grabbing;box-shadow:0 10px 30px rgba(0,0,0,.28)}.ql-ch.ql-drag>button.ql-ch-head{cursor:grabbing}
 .ql-ch-bar{flex:1;height:6px;border-radius:3px;background:#e3ebe6;overflow:hidden;min-width:40px}.ql-ch-bar i{display:block;height:100%;background:#00693e;transition:width .4s}
 .ql-ch ol{list-style:none;margin:0;padding:0 12px 6px}.ql-ch li{display:flex;gap:8px;padding:4px 0;border-top:1px solid #eef3f0}
 .ql-ch li .ql-ck{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid #9fb3a9;box-sizing:border-box;margin-top:1px;text-align:center;font:700 11px/14px Helvetica,Arial,sans-serif;color:#fff}
@@ -647,6 +673,71 @@
   // ── Challenges: live goals that tick off from the page's own state ───────────────────────────────────
   let chAll = [], chList = [], chBox = null, chDone = new Set(), chEarly = new Set(), chTimer = 0, chOpts = {}, chSince = 0, chCur = null, chStarted = new Set();
   const chKey = () => `ql_ch:${game || 'page'}`;
+  // Dragging the tracker by its header. chPos is null until the visitor moves it; the stylesheet's bottom-left spot
+  // applies until then.
+  let chPos = null, chNoClick = false, chRO = null;
+  // the viewport without scrollbars (in quirks mode, which some pages are in, the body reports it, not <html>)
+  const vwh = () => { const v = (doc.compatMode === 'BackCompat' && doc.body) || doc.documentElement; return [v.clientWidth || root.innerWidth, v.clientHeight || root.innerHeight]; };
+  function chSetXY(p) { const s = chBox.style; s.left = p.left + 'px'; s.top = p.top + 'px'; s.right = 'auto'; s.bottom = 'auto'; }
+  function chPlace() {
+    if (!chBox || !chPos) return;
+    chBox.classList.add('ql-moved');
+    const r = chBox.getBoundingClientRect(), [vw, vh] = vwh();
+    chSetXY(panelPlace(chPos, r.width, r.height, vw, vh));
+  }
+  function chMoveTo(p) {               // p: { left, top } wanted; clamp, show, remember
+    const r = chBox.getBoundingClientRect(), [vw, vh] = vwh();
+    chBox.classList.add('ql-moved');
+    const q = panelPlace({ h: 'l', x: p.left, v: 't', y: p.top }, r.width, r.height, vw, vh);
+    chSetXY(q);
+    chPos = panelAnchor({ left: q.left, top: q.top, width: r.width, height: r.height }, vw, vh);
+    store.set(chKey() + ':pos', JSON.stringify(chPos));
+  }
+  function chHome() {
+    chPos = null; store.set(chKey() + ':pos', '');
+    if (!chBox) return;
+    chBox.classList.remove('ql-moved'); ['left', 'top', 'right', 'bottom'].forEach(k => { chBox.style[k] = ''; });
+  }
+  function chDragInit(box) {
+    let st = null;
+    const move = e => {
+      if (!st || e.pointerId !== st.id) return;
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.moved) {
+        if (Math.hypot(dx, dy) < 6) return;      // a small wobble is still a click
+        st.moved = true; box.classList.add('ql-drag');
+        try { box.setPointerCapture(st.id); } catch (err) { /* the document listeners below still see every move */ }
+      }
+      e.preventDefault();
+      chMoveTo({ left: st.l + dx, top: st.t + dy });
+    };
+    const end = e => {
+      if (!st || e.pointerId !== st.id) return;
+      if (st.moved) { box.classList.remove('ql-drag'); chNoClick = true; }
+      st = null;
+      doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', end); doc.removeEventListener('pointercancel', end);
+    };
+    box.addEventListener('pointerdown', e => {
+      chNoClick = false;
+      if (st || e.button !== 0 || !e.target.closest || !e.target.closest('.ql-ch-head')) return;
+      const r = box.getBoundingClientRect();
+      st = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false };
+      // on the document, so a fast pointer that leaves the tracker before the drag starts is still followed
+      doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', end); doc.addEventListener('pointercancel', end);
+    });
+    // the click that ends a drag must not also fold the tracker
+    box.addEventListener('click', e => { if (chNoClick) { chNoClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    if (root.ResizeObserver) { if (chRO) chRO.disconnect(); chRO = new root.ResizeObserver(() => chPlace()); chRO.observe(box); }
+  }
+  root.addEventListener('resize', () => chPlace());
+  function chHeadKey(e) {
+    const step = e.shiftKey ? 60 : 20, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (e.key === 'Home') { e.preventDefault(); chHome(); return; }
+    if (!d) return;
+    e.preventDefault();
+    const r = chBox.getBoundingClientRect();
+    chMoveTo({ left: r.left + d[0], top: r.top + d[1] });
+  }
   function challenges(list, opts) {
     chAll = (list || []).filter(c => c && ID.test(c.id || '') && c.text);
     chList = chAll.filter(c => depthMatch(c.depth, curDepth));
@@ -657,6 +748,8 @@
       // Phones start folded so the tracker never covers the page; first-time desktop visitors see the list.
       const touch = root.matchMedia && root.matchMedia('(max-width: 640px)').matches;
       if (touch || store.get(chKey() + ':min') === '1') chBox.classList.add('ql-min');
+      try { const a = JSON.parse(store.get(chKey() + ':pos') || 'null'); chPos = panelAnchorOk(a) ? a : null; } catch (e) { chPos = null; }
+      chDragInit(chBox);
       chDraw(); clearInterval(chTimer); chTimer = setInterval(chPoll, 320); };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
     return { done: challengeDone, reset: chReset };
@@ -674,8 +767,10 @@
     const hintAfter = (chOpts.hintAfter != null ? chOpts.hintAfter : 40) * 1000;
     const showHint = cur && cur.hint && performance.now() - chSince > hintAfter;
     const min = chBox.classList.contains('ql-min');
-    const head = el('button', { class: 'ql-ch-head', type: 'button', 'aria-expanded': String(!min), onclick: () => {
+    const head = el('button', { class: 'ql-ch-head', type: 'button', 'aria-expanded': String(!min), title: 'Click to fold or unfold. Drag to move (or use the arrow keys, Home puts it back).',
+      onkeydown: chHeadKey, onclick: () => {
       chBox.classList.toggle('ql-min'); store.set(chKey() + ':min', chBox.classList.contains('ql-min') ? '1' : '0'); chDraw(); } },
+      el('span', { class: 'ql-grip', 'aria-hidden': 'true' }, '⠿'),
       el('span', {}, (n === N ? '🏆 ' : '🎯 ') + (chOpts.title || 'Challenges')),
       el('span', { class: 'ql-ch-bar', 'aria-hidden': 'true' }, el('i', { style: `width:${N ? 100 * n / N : 0}%` })),
       el('span', {}, `${n}/${N}`), el('span', { 'aria-hidden': 'true' }, min ? '▴' : '▾'));
@@ -694,6 +789,7 @@
         : el('button', { type: 'button', 'aria-expanded': String(all), onclick: () => { chBox.classList.toggle('ql-all'); chDraw(); } }, all ? 'Show just the next one' : `See all ${N}`),
       n ? el('button', { type: 'button', onclick: chReset }, 'Start over') : el('span', {}, 'Ticks off as you explore'));
     chBox.replaceChildren(head, ol, foot);
+    chPlace();
     chBox._sig = `${n}|${cur && cur.id}|${showHint}|${min}`;
   }
   function chPoll() {

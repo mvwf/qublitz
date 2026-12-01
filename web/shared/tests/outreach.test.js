@@ -23,6 +23,26 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   check('the depth travels as a one-word label in x', ev && ev.x && ev.x.depth === 'engineer');
 }
 
+// the challenge tracker: kept by its nearest corner and always on screen
+{
+  const A = kit.panelAnchor, P = kit.panelPlace;
+  const a1 = A({ left: 1000, top: 600, width: 300, height: 120 }, 1366, 768);
+  check('tracker: a panel dropped bottom right is kept by that corner', a1.h === 'r' && a1.x === 66 && a1.v === 'b' && a1.y === 48, JSON.stringify(a1));
+  const a2 = A({ left: 20, top: 30, width: 300, height: 120 }, 1366, 768);
+  check('tracker: a panel dropped top left is kept by that corner', a2.h === 'l' && a2.x === 20 && a2.v === 't' && a2.y === 30);
+  const p1 = P(a1, 300, 400, 1366, 768);
+  check('tracker: unfolding grows away from the corner it sits against', p1.left === 1000 && p1.top === 768 - 48 - 400, JSON.stringify(p1));
+  const p2 = P(a1, 300, 120, 390, 700);
+  check('tracker: a narrower window keeps it on screen', p2.left === 390 - 66 - 300 && p2.left >= 8 && p2.top + 120 <= 700 - 8, JSON.stringify(p2));
+  const p3 = P({ h: 'l', x: 5000, v: 't', y: -300 }, 300, 120, 1366, 768);
+  check('tracker: a far off-screen spot is clamped inside an 8 px margin', p3.left === 1366 - 300 - 8 && p3.top === 8, JSON.stringify(p3));
+  const p4 = P({ h: 'l', x: 50, v: 't', y: 50 }, 500, 900, 390, 600);
+  check('tracker: a panel larger than the window keeps its top left corner on screen', p4.left === 8 && p4.top === 8);
+  check('tracker: anchors round trip through place', JSON.stringify(P(A({ left: 200, top: 500, width: 280, height: 90 }, 1366, 768), 280, 90, 1366, 768)) === JSON.stringify({ left: 200, top: 500 }));
+  check('tracker: stored positions are validated', kit.panelAnchorOk(a1) && !kit.panelAnchorOk(null) && !kit.panelAnchorOk({ h: 'x', x: 1, v: 't', y: 1 }) &&
+    !kit.panelAnchorOk({ h: 'l', x: '1', v: 't', y: 1 }) && !kit.panelAnchorOk({ h: 'l', x: NaN, v: 'b', y: 1 }));
+}
+
 // concept maps: only vocabulary ids and relations survive, in the browser and on the server, and the two lists match
 {
   const V = require(path.join(root, 'web/learning/concepts.js'));
