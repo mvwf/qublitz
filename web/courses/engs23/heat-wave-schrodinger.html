@@ -417,12 +417,14 @@ function drawBars(){ const f=document.activeElement;
   barGeoRe=drawBarPanel($("barsRe"), cRe, "#12855a", f===$("barsRe")?barSel.re:0);
   barGeoIm=drawBarPanel($("barsIm"), cIm, "#2d6fb3", f===$("barsIm")?barSel.im:0); }
 function barHit(cv,geo,e){ const r=cv.getBoundingClientRect();
-  const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left, cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+  const cx=e.clientX-r.left, cy=e.clientY-r.top;
   const g=geo; let n=Math.floor((cx-g.m.l)/(g.pw/g.NB))+1; n=Math.max(1,Math.min(g.NB,n));
   let v=(g.yMid-cy)/((g.ph*0.46)/VMAX); v=Math.max(-VMAX,Math.min(VMAX,v)); return {n,v}; }
-function barEdit(which,e){ e.preventDefault();
-  const cv=which==="re"?$("barsRe"):$("barsIm"), geo=which==="re"?barGeoRe:barGeoIm; if(!geo) return;
-  const {n,v}=barHit(cv,geo,e); barSel[which]=n; barSet(which,n,v);
+// The bar is chosen once, at pointerdown. Moving the pointer sideways during a drag only changes that bar's height,
+// so a drag never spills onto the neighbouring bars (E4).
+function barEdit(which,e,lockN){ e.preventDefault();
+  const cv=which==="re"?$("barsRe"):$("barsIm"), geo=which==="re"?barGeoRe:barGeoIm; if(!geo) return null;
+  const hit=barHit(cv,geo,e), n=lockN||hit.n; barSel[which]=n; barSet(which,n,hit.v); return n;
 }
 // One write path for pointer and keyboard: set c_n, switch to the custom preset, redraw everything from t = 0.
 function barSet(which,n,v){ resizeC();
@@ -432,14 +434,15 @@ function barSet(which,n,v){ resizeC();
   drawBars(); drawEditor(); t=0; $("time").value=0; drawAll();
 }
 (function(){ const re=$("barsRe"), im=$("barsIm");
-  const start=w=>e=>{ barDrag=w; barEdit(w,e); };
-  re.addEventListener("mousedown",start("re")); im.addEventListener("mousedown",start("im"));
-  window.addEventListener("mousemove",e=>{ if(barDrag) barEdit(barDrag,e); });
-  window.addEventListener("mouseup",()=>{ barDrag=null; });
-  re.addEventListener("touchstart",start("re"),{passive:false}); im.addEventListener("touchstart",start("im"),{passive:false});
-  re.addEventListener("touchmove",e=>{ if(barDrag) barEdit(barDrag,e); },{passive:false});
-  im.addEventListener("touchmove",e=>{ if(barDrag) barEdit(barDrag,e); },{passive:false});
-  window.addEventListener("touchend",()=>{ barDrag=null; });
+  // Pointer events cover mouse, pen and touch. Capture keeps the drag on this canvas and this bar until release.
+  for(const [w,cv] of [["re",re],["im",im]]){ cv.style.touchAction="none";
+    cv.addEventListener("pointerdown",e=>{ if(e.button!==0||barDrag) return;
+      const n=barEdit(w,e,0); if(n==null) return;
+      barDrag={w,n,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+    cv.addEventListener("pointermove",e=>{ if(barDrag&&barDrag.w===w&&barDrag.id===e.pointerId) barEdit(w,e,barDrag.n); });
+    const end=e=>{ if(barDrag&&barDrag.id===e.pointerId){ barDrag=null;
+      try{ if(cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId); }catch(_){} } };
+    cv.addEventListener("pointerup",end); cv.addEventListener("pointercancel",end); cv.addEventListener("lostpointercapture",end); }
   const say=(w,n)=>{ const v=(w==="re"?cRe:cIm)[n]||0;
     $("barsLive").textContent=(w==="re"?"Re":"Im")+" c"+n+" = "+v.toFixed(2); };
   const keys=w=>e=>{ const NB=Math.min(Nmax,16), arr=w==="re"?cRe:cIm; let n=Math.min(barSel[w],NB);
