@@ -26,10 +26,14 @@ A challenge is one entry in the list a page passes to `QL.challenges` (in `web/s
 | `target` | Optional: a CSS selector for the control the step names, e.g. `'#fileSel'`. The step then gets a **Show me** link that scrolls to that control and outlines it. Use the control's exact visible label in `text` too. |
 | `takeaway` | Optional, and wanted on every step: 1 to 3 sentences shown when the step passes. State the result and tie it to the equation, e.g. "Mode n decays as e<sup>-n²t</sup>, so n = 3 reaches 1/e at t = 1/9, nine times sooner than n = 1." Check every number against the simulation. |
 | `predict` | Optional: a prediction the player answers before the step can tick and before its hint opens. Multiple choice `{ q, choices: [...], answer: index, explain }` or a number `{ q, answer, tol, unit, explain }`. A wrong answer never blocks the step. Add `reveal: 'pass'` to hold the answer until the page confirms it. |
+| `mark` | Optional, for "find the moment" steps: `{ read: () => t, target: 1/9, tol: 0.005, name: 't' }`. The step gets a **Mark this time** button and states the tolerance. Pressing it records `read()` and passes the step when it is within `tol` of `target`, or says how far off it was. |
+| `near()` | Optional: how close the current attempt is, `{ closeness: 0..1, worst: 'v' }`. The step shows a "How close" bar and the parameter furthest off. `QL.nearMiss([{ name, value, target, tol }, ...])` builds it. |
 | `check()` | Returns `true` once the goal is met. It reads the page's own state (variables, sliders, results), never the screen. |
 | `depth` | Optional: who sees it. `'curious'`, `'student+'`, `'engineer+'`, `'-student'` and so on (see the Depth section of `outreach.js`). Leave it out for everyone. |
 
 Challenges tick off in order, and the page remembers finished ones in the player's browser only.
+Checks run about three times a second and right after any click, key or input on the page. If the page changes state
+by itself (an animation reaches a point, a file finishes loading), call `QL.challengesRecheck()` so the step ticks at once.
 
 ## The rules
 

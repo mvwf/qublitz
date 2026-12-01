@@ -49,7 +49,7 @@
  *   QL.labLink(query)           URL of the Virtual Qubit Lab with ?from=<this page> (plus your query)
  *   QL.toLab(anchor, query)     the same, set on a link, counting the click as a to_lab event
  *   QL.challenges(list, opts)   live goals for an explore page: a small tracker ("Challenges 1/3") that ticks each
- *                               one off from the page's own state. list = [{ id, text, hint?, target?, takeaway?, predict?, check?() }], where
+ *                               one off from the page's own state. list = [{ id, text, hint?, target?, takeaway?, predict?, mark?, near?(), check?() }], where
  *                               check() returns true once done (polled ~3×/s, errors count as not done; omit it and
  *                               call QL.challengeDone(id) instead). Done ones are remembered in this browser only.
  *                               The current one sends level_start and each completion a level_complete, both
@@ -77,6 +77,25 @@
  *                               are shown when it is submitted, or with the takeaway when the step passes if
  *                               predict.reveal = 'pass'. Logged as a 'predict' event with level 'p:<id>', ok, and
  *                               for choices the picked index as value (a typed number itself is never sent).
+ *                               mark: a "find the moment" step. { read(), target, tol, name?, unit?, label?, words? }
+ *                               The step shows a "📍 Mark this time" button (label) and states the tolerance ("counts
+ *                               within ±0.005"). Pressing it records read() (e.g. the current t), and the step passes
+ *                               if it is within tol of target. Otherwise it says how far off and which way (words,
+ *                               default ['early', 'late'] for name 't', else ['low', 'high']) and counts a miss
+ *                               (see QL.challengeMiss). Logged as a 'mark' event with level 'c:<id>', ok and value.
+ *                               near(): how close the current attempt is, polled with check(): { closeness: 0..1,
+ *                               worst?: html naming the parameter furthest off, note?: html } or null for nothing.
+ *                               The step shows a "How close" bar and "Furthest off: …". QL.nearMiss builds it.
+ *   QL.challengeMark(id, value) record a marked value for step id (what the Mark button does, for a page's own button).
+ *                               Returns { ok, diff } (diff = value − target), or null if id is not the current step
+ *                               or has no mark spec.
+ *   QL.challengeNear(id, info)  push a near-miss readout for step id instead of a near() function; null clears it
+ *   QL.nearMiss(params)         params = [{ name, value, target, tol }] (name may be HTML). Returns { ok, closeness,
+ *                               worst, off }: ok when every value is within its tol, worst = the name furthest off in
+ *                               units of its own tol, off = that distance, closeness = 1 when ok, else 1 / off.
+ *   QL.challengesRecheck()      run every check now. Checks also run about 3 times a second and right after any
+ *                               click, key, input or change on the page, so a page only needs this after a change
+ *                               made by code (an animation reaching a state, a file finishing loading).
  *   QL.challengeDone(id)        mark a challenge done from page code (for things a check() cannot see, e.g. a sound played)
  *   QL.challengeMiss(id)        the player tried challenge id and got it wrong (a wrong answer, a fit that does not lock).
  *                               Counted per step for this page load. Returns the count. Ignored unless id is the current step.
@@ -277,6 +296,23 @@
     const tol = typeof p.tol === 'number' ? p.tol : 0.02 * Math.abs(p.answer);
     return { ok: withinTol(v, p.answer, tol), kind: 'number' };
   }
+  // How far off is an attempt with several parameters? Each is measured in units of its own tolerance.
+  function nearMiss(params) {
+    let worst = null, off = 0;
+    for (const p of params || []) {
+      if (!p || typeof p.value !== 'number' || typeof p.target !== 'number' || !(p.tol > 0)) continue;
+      const e = Math.abs(p.value - p.target) / p.tol;
+      if (worst === null || e > off) { worst = p.name == null ? '' : String(p.name); off = e; }
+    }
+    if (worst === null) return null;
+    const ok = off <= 1 + 1e-9;
+    return { ok, closeness: ok ? 1 : 1 / off, worst, off: Math.round(off * 100) / 100 };
+  }
+  // A value shown to as many decimals as its tolerance needs (one more than the tolerance's first digit).
+  function fmtTol(v, tol) {
+    const d = tol > 0 ? Math.min(6, Math.max(0, Math.ceil(-Math.log10(tol) - 1e-9) + 1)) : 3;
+    return (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+  }
   // A number as the player typed it: '1,5' and ' 0.25 ' read as 1.5 and 0.25, anything else as NaN.
   const parseNum = t => { const x = String(t == null ? '' : t).trim().replace(/^(-?\d*),(\d+)$/, '$1.$2'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? parseFloat(x) : NaN; };
   const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
@@ -284,7 +320,7 @@
 
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
     if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
-      panelAnchor, panelPlace, panelAnchorOk, hintShown, rectsOverlap, withinTol, predictCheck, parseNum };
+      panelAnchor, panelPlace, panelAnchorOk, hintShown, rectsOverlap, withinTol, predictCheck, parseNum, nearMiss, fmtTol };
     return;
   }
 
@@ -501,6 +537,10 @@
 .ql-ch .ql-pred input[type=number]{width:7em;font:inherit;padding:2px 4px;border:1px solid #9fb3a9;border-radius:4px}
 .ql-ch .ql-pred .ql-btn{padding:3px 10px;font-size:12.5px;margin-top:4px}.ql-ch .ql-pred .ql-why{margin:4px 0 0;padding:4px 8px;border-radius:5px}
 .ql-ch .ql-pred .ql-why.ok{background:#e6f5ec}.ql-ch .ql-pred .ql-why.no{background:#fdeceb}.ql-ch .ql-pred .ql-why.wait{background:#eef3f0}
+.ql-ch .ql-mark{margin:4px 0 0;font-size:12.5px;font-weight:400}.ql-ch .ql-mark .ql-btn{padding:3px 10px;font-size:12.5px;margin-right:6px}
+.ql-ch .ql-mark .ql-res{margin:3px 0 0;padding:3px 8px;border-radius:5px;background:#fdeceb}.ql-ch .ql-mark .ql-res.ok{background:#e6f5ec}
+.ql-ch .ql-near{margin:4px 0 0;font-size:12.5px;font-weight:400}.ql-ch .ql-near .ql-nbar{display:inline-block;vertical-align:middle;width:90px;height:7px;border-radius:4px;background:#e3ebe6;overflow:hidden;margin:0 6px}
+.ql-ch .ql-near .ql-nbar i{display:block;height:100%;background:#d08a00}.ql-ch .ql-near .ql-nbar i.ok{background:#00693e}
 .ql-ch .ql-hint{margin:3px 0 0;padding:4px 8px;border-radius:6px;background:#fff6d6;font-size:12.5px;font-weight:400;text-decoration:none}
 .ql-ch .ql-ch-foot{display:flex;justify-content:space-between;gap:8px;padding:2px 12px 8px;font-size:12px;color:#5a6b63}
 .ql-ch .ql-ch-foot button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
@@ -742,7 +782,9 @@
   const chKey = () => `ql_ch:${game || 'page'}`;
   // Dragging the tracker by its header. chPos is null until the visitor moves it; the stylesheet's bottom-left spot
   // applies until then.
-  let chPos = null, chNoClick = false, chRO = null;
+  let chPos = null, chNoClick = false, chRO = null, chListening = false, chSoonT = 0;
+  function chSoon() { if (!chSoonT) chSoonT = setTimeout(() => { chSoonT = 0; chPoll(); }, 0); }
+  function challengesRecheck() { chPoll(); }
   // Hints: opened or closed by the player (id → true/false) and failed attempts reported by the page, this page load only.
   const chHintOpen = new Map(), chMisses = new Map();
   // Predictions (id → { v, ok, kind }), unsent drafts (id → value), and the step whose takeaway card is open.
@@ -809,6 +851,39 @@
     }, calm ? 60 : 700);
     event('show_me', { level: 'c:' + c.id, value: chDone.size });
     return true;
+  }
+  // "Mark this time": record a value and check it against the step's target and tolerance.
+  const chMarks = new Map(), chNear = new Map();
+  function challengeMark(id, value) {
+    const c = chNext();
+    if (!c || c.id !== id || !c.mark || typeof value !== 'number' || !isFinite(value)) return null;
+    const m = c.mark, ok = withinTol(value, m.target, m.tol), diff = value - m.target;
+    chMarks.set(id, { v: value, ok, diff });
+    event('mark', { level: 'c:' + id, ok, value });
+    if (ok) challengeDone(id); else { challengeMiss(id); chDraw(); }
+    return { ok, diff };
+  }
+  function chMarkBox(c) {
+    const m = c.mark, name = m.name || 't', unit = m.unit ? ' ' + m.unit : '', got = chMarks.get(c.id);
+    const words = m.words || (name === 't' ? ['early', 'late'] : ['low', 'high']);
+    const box = el('div', { class: 'ql-mark' },
+      el('button', { type: 'button', class: 'ql-btn', onclick: () => {
+        let v; try { v = +m.read(); } catch (e) { v = NaN; }
+        if (challengeMark(c.id, v) === null) chDraw();
+      } }, m.label || '📍 Mark this time'),
+      el('span', { class: 'ql-note' }, `counts within ±${m.tol}${unit}`));
+    if (got && !got.ok) box.append(el('div', { class: 'ql-res', role: 'status' },
+      `You marked ${name} = ${fmtTol(got.v, m.tol)}${unit}, ${fmtTol(Math.abs(got.diff), m.tol)}${unit} too ${got.diff < 0 ? words[0] : words[1]}. Try again.`));
+    return box;
+  }
+  function challengeNear(id, info) { if (info == null) chNear.delete(id); else chNear.set(id, info); if (chBox) chPoll(); }
+  function chNearBox(c) {
+    const r = chNear.get(c.id);
+    if (!r || typeof r.closeness !== 'number' || !isFinite(r.closeness)) return null;
+    const k = Math.max(0, Math.min(1, r.closeness)), pct = Math.round(k * 100);
+    return el('div', { class: 'ql-near', role: 'status' },
+      el('span', {}, 'How close'), el('span', { class: 'ql-nbar', 'aria-hidden': 'true' }, el('i', { class: k >= 1 ? 'ok' : '', style: `width:${pct}%` })), el('b', {}, pct + '%'),
+      r.worst && k < 1 ? el('div', { html: 'Furthest off: <b>' + r.worst + '</b>' + (r.note ? '. ' + r.note : '') }) : r.note ? el('div', { html: r.note }) : null);
   }
   function challengeMiss(id) {
     const c = chNext();
@@ -892,6 +967,10 @@
       if (touch || store.get(chKey() + ':min') === '1') chBox.classList.add('ql-min');
       try { const a = JSON.parse(store.get(chKey() + ':pos') || 'null'); chPos = panelAnchorOk(a) ? a : null; } catch (e) { chPos = null; }
       chDragInit(chBox);
+      if (!chListening) {   // re-run the checks right after anything the player does, not only on the next poll
+        chListening = true;
+        ['input', 'change', 'click', 'keyup', 'pointerup'].forEach(t => doc.addEventListener(t, chSoon, { passive: true }));
+      }
       chDraw(); clearInterval(chTimer); chTimer = setInterval(chPoll, 320); };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
     return { done: challengeDone, reset: chReset };
@@ -924,6 +1003,8 @@
         el('span', { class: 'ql-ck', 'aria-hidden': 'true' }, done ? '✓' : ''),
         el('span', { class: 'ql-ct' }, el('span', { html: c.text }), done ? el('span', { class: 'ql-sr', style: 'position:absolute;left:-9999px' }, ' (done)') : null,
           now && c.predict && c.predict.q ? chPredBox(c) : null,
+          now && c.mark && !predPending(c) ? chMarkBox(c) : null,
+          now ? chNearBox(c) : null,
           done && all && (c.takeaway || (c.predict && chPred.has(c.id))) && chTake !== c.id ? el('div', { class: 'ql-ch-acts' },
             el('button', { type: 'button', onclick: () => { chTake = c.id; chTakeWhy = true; chDraw(); } }, 'Why?')) : null,
           now && ((c.hint && !predPending(c)) || chFind(c.target)) ? el('div', { class: 'ql-ch-acts' },
@@ -948,11 +1029,15 @@
   // what the tracker shows; it is redrawn whenever this changes
   function chSig() {
     const cur = chNext();
-    return `${chDone.size}|${cur && cur.id}|${hintShown(chHintState(cur))}|${chBox.classList.contains('ql-min')}|${!!(cur && chFind(cur.target))}`;
+    const nr = cur && chNear.get(cur.id);
+    return `${chDone.size}|${cur && cur.id}|${hintShown(chHintState(cur))}|${chBox.classList.contains('ql-min')}|${!!(cur && chFind(cur.target))}|` +
+      (nr && typeof nr.closeness === 'number' ? `${Math.round(Math.max(0, Math.min(1, nr.closeness)) * 100)}|${nr.worst || ''}|${nr.note || ''}` : '');
   }
   function chPoll() {
     if (!chBox || !chBox.isConnected) return;
     let changed = false;
+    const now = chNext();
+    if (now && typeof now.near === 'function') { let r = null; try { r = now.near(); } catch (e) { r = null; } if (r) chNear.set(now.id, r); else chNear.delete(now.id); }
     for (const c of chList) {
       if (chDone.has(c.id) || (typeof c.check !== 'function' && !chEarly.has(c.id))) continue;
       let ok = chEarly.has(c.id); if (!ok) try { ok = c.check() === true; } catch (e) { ok = false; }
@@ -985,7 +1070,7 @@
     if (chList.some(x => x.id === id)) chEarly.add(id);
     return false;
   }
-  function chReset() { chHintOpen.clear(); chMisses.clear(); chPred.clear(); chDraft.clear(); chTake = null; chDone = new Set(); store.set(chKey(), '[]'); chEarly = new Set(); if (chBox) chBox.classList.remove('ql-all'); chDraw(); }
+  function chReset() { chMarks.clear(); chNear.clear(); chHintOpen.clear(); chMisses.clear(); chPred.clear(); chDraft.clear(); chTake = null; chDone = new Set(); store.set(chKey(), '[]'); chEarly = new Set(); if (chBox) chBox.classList.remove('ql-all'); chDraw(); }
 
   // ── The frontier board (ErrorSweeper's code designs) ─────────────────────────────────────────────────────
   // submitDesign sends a design (blocked on test hosts, opt-out, DNT and offline like everything else);
@@ -1013,7 +1098,7 @@
       .then(j => (j && Array.isArray(j.designs) ? j.designs : [])).catch(() => []);
   }
 
-  root.QL = { depth, setDepth, onDepth, atDepth, progress, DEPTHS, challenges, challengeDone, challengeMiss, submitDesign, frontier, submitMap, mapBoard, explored, event, context, answer, answered: id => answered.has(id), addItems, labLink, toLab, learning, panel, showQuiz, offerQuiz, enabled, optOut, code,
+  root.QL = { depth, setDepth, onDepth, atDepth, progress, DEPTHS, challenges, challengeDone, challengeMiss, challengeMark, challengeNear, challengesRecheck, nearMiss, submitDesign, frontier, submitMap, mapBoard, explored, event, context, answer, answered: id => answered.has(id), addItems, labLink, toLab, learning, panel, showQuiz, offerQuiz, enabled, optOut, code,
               get game() { return game; }, get spec() { return spec; },
               _clean: { redact, cleanEvent, cleanQuiz } };
 
