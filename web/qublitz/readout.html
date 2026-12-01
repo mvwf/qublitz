@@ -38,6 +38,12 @@
     /* one column: the controls, then the results, then the extras and Coherence Vault */
     .layout>aside{display:contents} .layout>aside>.card{order:3} .layout>aside>.card:first-child{order:1} .layout>div{order:2}}
   .sl{margin:4px 0 12px}
+  .slrow{display:flex;align-items:center;gap:8px} .slrow input[type=range]{flex:1;min-width:0}
+  .slrow .typ{width:64px;font:inherit;font-size:12.5px;padding:2px 5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;text-align:right}
+  .slrow .u{font-size:12px;color:var(--muted);min-width:44px}
+  .mirror{font-size:12.5px;margin:6px 0 10px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+  .start{font-size:14px;margin:0 0 10px;padding:6px 10px;border-left:3px solid var(--green);background:var(--panel);border-radius:0 8px 8px 0;max-width:900px}
+  .more{font-size:13px;color:var(--muted);max-width:900px;margin:0 0 12px} .more summary{cursor:pointer}
   .sl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
   .sl label small{color:var(--muted);font-size:12px}
   .sl .val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
@@ -84,36 +90,40 @@
 <a class="back" href="../course.html">&larr; Crash course</a>
 <h1>🎯 Readout Lab</h1>
 <p class="sub">You cannot look at a qubit directly. Instead, it shifts the pitch of a microwave resonator next to it, by
-  <b>−χ</b> when it is in |0⟩ and <b>+χ</b> in |1⟩ (this lab draws χ as a positive number; for the usual transmon sitting below
-  its resonator χ is negative, so on a real chip |1⟩ is the <i>lower</i> peak and the two sides swap). Send in a tone, listen to what comes back, and decide: 0 or 1? Each
-  measurement lands as a dot in the IQ plane; the two clouds of dots must not overlap. <span data-depth="engineer+">Real units throughout:
-  MHz, µs and photons, so a published qubit from Coherence Vault loads exactly.</span></p>
+  <b>−χ</b> when it is in |0⟩ and <b>+χ</b> in |1⟩. Send in a tone, listen to what comes back, and decide: 0 or 1? Each
+  measurement lands as a dot in the IQ plane, and the two clouds of dots must not overlap.</p>
+<p class="start" id="startHere"><b>Start here.</b> Drag <b>Listening time, τ</b> to the right and watch the two clouds pull apart and the readout fidelity climb. The 🎯 <b>Challenges</b> card (bottom left) takes it from there.</p>
+<details class="more" id="leadMore"><summary>Learn more: the sign of χ, units, and where this fits</summary>
+  <p>This lab draws χ as a positive number. For the usual transmon sitting below its resonator χ is negative, so on a real chip |1⟩ is the <i>lower</i> peak and the two sides swap.
+    <span data-depth="engineer+">Real units throughout: MHz, µs and photons, so a published qubit from Coherence Vault loads exactly.</span></p>
+  <p>Every P(|1⟩) in the <a id="labLink" href="qubit-simulator.html">⚛ Virtual Qubit Lab</a> is counted from single shots like these, assuming each one is read correctly. The resonator itself, its linewidth κ = f<sub>r</sub>/Q<sub>l</sub> and its coupling, is the <a id="resLink" href="resonator.html">📡 Resonator Lab</a>.</p></details>
 
 <div class="layout">
 <aside>
   <div class="card">
     <h2>The readout</h2>
     <div class="sl"><label for="nR"><span>Photons in the resonator, n̄ <small>drive strength</small></span><span class="val" id="nV"></span></label>
-      <input type="range" id="nR" min="-1" max="2" step="0.01" aria-label="Photon number (log scale)"></div>
+      <div class="slrow"><input type="range" id="nR" min="-1" max="2" step="0.01" aria-label="Photon number (log scale)"><input type="text" class="typ" id="nN" inputmode="decimal" aria-label="Photons, typed" title="Type a value, such as 0.5"><span class="u">photons</span></div></div>
     <div class="sl"><label for="tR"><span>Listening time, τ <small>integration</small></span><span class="val" id="tV"></span></label>
-      <input type="range" id="tR" min="-1.7" max="1.3" step="0.01" aria-label="Integration time (log scale)"></div>
+      <div class="slrow"><input type="range" id="tR" min="-1.7" max="1.3" step="0.01" aria-label="Integration time (log scale)"><input type="text" class="typ" id="tN" inputmode="decimal" aria-label="Listening time in µs, typed" title="Type a value, such as 0.5"><span class="u">µs</span></div></div>
     <div data-depth="student+">
       <div class="sl"><label for="cR"><span>Dispersive shift, χ/2π <small>how far the qubit pulls</small></span><span class="val" id="cV"></span></label>
-        <input type="range" id="cR" min="-1.7" max="1" step="0.01" aria-label="Dispersive shift (log scale)"></div>
+        <div class="slrow"><input type="range" id="cR" min="-1.7" max="1" step="0.01" aria-label="Dispersive shift (log scale)"><input type="text" class="typ" id="cN" inputmode="decimal" aria-label="Dispersive shift in MHz, typed" title="Type a value, such as 0.5"><span class="u">MHz</span></div></div>
       <div class="sl"><label for="kR"><span>Linewidth, κ/2π <small>how fast photons leak out</small></span><span class="val" id="kV"></span></label>
-        <input type="range" id="kR" min="-1.3" max="1.7" step="0.01" aria-label="Resonator linewidth (log scale)"></div>
+        <div class="slrow"><input type="range" id="kR" min="-1.3" max="1.7" step="0.01" aria-label="Resonator linewidth (log scale)"><input type="text" class="typ" id="kN" inputmode="decimal" aria-label="Linewidth in MHz, typed" title="Type a value, such as 0.5"><span class="u">MHz</span></div></div>
     </div>
-    <p class="hint">Sliders are logarithmic. Every plot updates as you drag.</p>
+    <p class="hint">Sliders are logarithmic. Every plot updates as you drag. Type a value in the box beside a slider to set it exactly (τ also takes <code>300ns</code>).</p>
     <div class="row"><button id="newShots" title="Draw a fresh set of simulated measurements">🎲 New shots</button><button id="resetB">Reset</button><button id="linkB" title="Copy a link that reopens these settings">🔗 Copy link</button></div>
   </div>
 
   <details class="card" id="advCard" data-depth="engineer+">
     <summary><h2>Real-world extras</h2></summary>
+    <p class="mirror" id="advMirror" aria-live="polite"></p>
     <div class="sl"><label for="eR"><span>Measurement efficiency, η</span><span class="val" id="eV"></span></label>
       <input type="range" id="eR" min="-2" max="0" step="0.01" aria-label="Efficiency (log scale)">
       <p class="hint">½ is a quantum-limited amplifier that keeps both quadratures (as plotted); a HEMT amplifier alone gives about 0.01–0.05.</p></div>
     <div class="sl"><label for="t1R"><span>Qubit T₁</span><span class="val" id="t1V"></span></label>
-      <input type="range" id="t1R" min="-1" max="3.5" step="0.01" aria-label="T1 (log scale)"></div>
+      <div class="slrow"><input type="range" id="t1R" min="-1" max="3.5" step="0.01" aria-label="T1 (log scale)"><input type="text" class="typ" id="t1N" inputmode="decimal" aria-label="T1 in µs, typed" title="Type a value, such as 0.5"><span class="u">µs</span></div></div>
     <div class="sl"><label for="pR"><span>Leftover excited population, P<sub>exc</sub></span><span class="val" id="pV"></span></label>
       <input type="range" id="pR" min="0" max="15" step="0.1" aria-label="Thermal excited population, percent"></div>
     <div class="sl"><label for="dR"><span>Drive frequency, f<sub>d</sub> − f<sub>r</sub></span><span class="val" id="dV"></span></label>
@@ -244,12 +254,26 @@
     $('#tV').textContent = tFmt(p.tau);
     $('#cV').textContent = fFmt(p.chi); $('#kV').textContent = fFmt(p.kappa) + `  (κ/2χ = ${g3(p.kappa / (2 * p.chi))})`;
     $('#eV').textContent = g3(p.eta); $('#t1V').textContent = tFmt(p.T1); $('#pV').textContent = g3(p.pexc) + '%';
+    for (const [id, k] of Object.entries(TYPED)) { const b = $('#' + id); if (document.activeElement !== b) b.value = String(g3(p[k])); }
     $('#dV').textContent = Math.abs(p.delta) < 1e-9 ? 'midpoint' : `${p.delta > 0 ? '+' : '−'}${fFmt(Math.abs(p.delta))} (${p.delta > 0 ? '+' : '−'}${g3(Math.abs(p.delta / p.chi))}χ)`;
   }
   for (const [id, k] of Object.entries(LOG)) $('#' + id).addEventListener('input', e => {
     const d = p.delta / p.chi; p[k] = +Math.pow(10, +e.target.value).toPrecision(4);
     if (k === 'chi') p.delta = d * p.chi;    // keep the drive at the same place relative to the two resonances
     drawSoon();
+  });
+  // Typed values beside the log sliders (ENGS 23 lesson G9): a plain number in the box's unit, or with ns / kHz.
+  const TYPED = { nN: 'nbar', tN: 'tau', cN: 'chi', kN: 'kappa', t1N: 'T1' };
+  const RANGE = { nbar: [0.1, 100], tau: [0.02, 20], chi: [0.02, 10], kappa: [0.05, 50], T1: [0.1, 3162] };
+  for (const [id, k] of Object.entries(TYPED)) $('#' + id).addEventListener('change', e => {
+    const m = /^\s*([0-9.]+(?:e[-+]?\d+)?)\s*(ns|us|µs|khz|mhz)?\s*$/i.exec(e.target.value), [lo, hi] = RANGE[k];
+    let v = m ? parseFloat(m[1]) : NaN;
+    if (m && m[2] && /ns/i.test(m[2])) v /= 1000;
+    if (m && m[2] && /khz/i.test(m[2])) v /= 1000;
+    if (!(v >= lo && v <= hi)) { e.target.value = String(g3(p[k])); e.target.title = `Type a value between ${lo} and ${hi}`; return; }
+    const d = p.delta / p.chi; p[k] = v;
+    if (k === 'chi') p.delta = d * p.chi;
+    toSliders(); draw();
   });
   $('#pR').addEventListener('input', e => { p.pexc = +e.target.value; drawSoon(); });
   $('#dR').addEventListener('input', e => { const v = +e.target.value; p.delta = Math.abs(v) < 0.04 ? 0 : v * p.chi; drawSoon(); });
@@ -285,6 +309,8 @@
     const A = E.analyze(p), c0 = css('--s0') || '#2d6fb3', c1 = css('--s1') || '#c84b31';
     // headline
     $('#Fbig').innerHTML = `${pct(A.F)} <small>readout fidelity</small>`;
+    { const bt = E.bestTau(p, 0.02, 20);
+      $('#advMirror').innerHTML = `Readout fidelity <b>${pct(A.F)}</b> at τ = ${tFmt(p.tau)} · best ★ ${pct(bt.F)} at τ = ${tFmt(bt.tau)} · SNR ${g3(A.snr)}`; }
     $('#Fsub').innerHTML = `|0⟩ misread as 1: <b>${pct(A.p10)}</b> · |1⟩ misread as 0: <b>${pct(A.p01)}</b>`;
     // the decision line and the best one (bestThreshold: a golden-section search on F)
     const sT = p.thrSigma || 0, best = E.bestThreshold(p), sBest = Math.abs(best.thrSigma) < 0.02 ? 0 : best.thrSigma;
@@ -298,6 +324,7 @@
       ['Separation / noise (SNR)', g3(A.snr)],
       ['Photons in |0⟩ / |1⟩', `${g3(A.n0)} / ${g3(A.n1)}`],
     ];
+    if (at('engineer+')) { const bt = E.bestTau(p, 0.02, 20); st.push(['Best listening time ★', `${tFmt(bt.tau)} (F = ${pct(bt.F)})`]); }
     if (at('engineer+')) st.push(['Ring-up time 2/κ', tFmt(A.tRing)], ['Dephasing time 1/Γ<sub>d</sub>', tFmt(1 / A.gammaD)], ['Decays during τ', pct(A.pDecay)]);
     if (at('researcher')) st.push(['Steady-state SNR', g3(A.snrSteady)]);
     $('#stats').innerHTML = st.map(([a, b]) => `<div class="stat">${a}<b>${b}</b></div>`).join('');
@@ -454,26 +481,64 @@
     } catch (e) { note(`📚 Opened from Coherence Vault (${id.citekey}), but Coherence Vault could not be reached to read its numbers.`); }
   }
 
-  // ── challenges (QL.challenges, web/shared/outreach.js). The page starts at F ≈ 88%, κ = 2χ, midpoint drive. ──
+  // ── challenges (QL.challenges, web/shared/outreach.js). The page starts at F ≈ 88.8 %, SNR 2.44, κ = 2χ, midpoint drive. ──
+  // Exact passing states (p is the page state, numbers from readout-engine.js):
+  //   f99     F ≥ 99 % below the critical photon number.
+  //   kappa   χ/2π within 0.03 of 0.5 MHz, τ ≥ 2 µs, κ within 8 % of 2χ (|ln(κ/2χ)| < 0.08).
+  //   best    T₁ ≤ 10 µs and F within 0.2 percentage points of the best F over τ (bestTau, 0.02 to 20 µs).
+  //   line    T₁ ≤ 10 µs, the best line is more than 0.2σ from the midpoint, and the line is within 0.1σ of it.
+  //   drive   f_d − f_r within 6 % of +χ.
+  //   real    a Coherence Vault qubit loaded (QL.challengeDone in useDevice).
   const F = () => E.analyze(p).F;
   if (window.QL && QL.challenges) QL.challenges([
-    { id: 'f99', text: 'Reach a readout fidelity of <b>99%</b>. Which helps more: more photons, or a longer listen?',
-      hint: 'SNR grows like √(n̄ τ). Try n̄ ≈ 5 at τ ≈ 400 ns, or keep 2 photons and listen for 1 µs. Watch the two clouds separate.',
+    { id: 'f99', target: '#tR',
+      text: 'Reach a readout fidelity of <b>99 %</b> (the big number at the top) with <b>Photons in the resonator</b> and <b>Listening time</b>. Which helps more?',
+      predict: { q: 'From the start (2 photons, 300 ns, SNR 2.44), which raises the SNR more?', choices: ['Doubling the photons to 4', 'Doubling the listening time to 600 ns', 'Both the same'], answer: 1,
+        explain: 'Doubling τ takes the SNR to 5.67, doubling n̄ only to 3.45. In steady state SNR grows like √(n̄ τ), so both would give √2 more, but the field needs about 2/κ = 160 ns to ring up, so at 300 ns a long part of the record has almost no signal.' },
+      hint: 'Drag <b>Listening time</b> to about 600 ns, or type <b>0.6</b> in its box. Each misread is ½ erfc(SNR/2√2), so 99 % needs an SNR of about 4.65.',
+      takeaway: 'Each state is misread when its noise crosses the line halfway between the clouds, ½ erfc(SNR/2√2), so 99 % needs SNR ≈ 4.65. 600 ns at 2 photons gives 5.67 (99.6 %), while 4 photons at 300 ns give only 3.45 (95.7 %). The Virtual Qubit Lab assumes every shot is read perfectly, and this is what it takes to come close.',
       check: () => F() >= 0.99 && !E.analyze(p).overCrit },
-    { id: 'kappa', depth: 'student+', text: 'Set χ/2π = 0.5 MHz and listen for at least 2 µs. Which κ separates the clouds most?',
-      hint: 'Slide κ and watch the SNR. It peaks at κ = 2χ, here κ/2π ≈ 1 MHz: smaller and the photons barely leak out; larger and the two resonances overlap.',
+    { id: 'kappa', depth: 'student+', target: '#kN',
+      text: 'Type <b>0.5</b> in the <b>Dispersive shift, χ/2π</b> box and <b>2</b> in the <b>Listening time</b> box (µs). Then set <b>Linewidth, κ/2π</b> to the value that separates the clouds most. It passes within 8 % of the best κ.',
+      predict: { q: 'With χ/2π = 0.5 MHz, which linewidth κ/2π gives the largest separation, in MHz?', answer: 1, tol: 0.1, unit: 'MHz',
+        explain: 'κ = 2χ, so κ/2π = 1 MHz. Smaller and the photons leak out too slowly to be heard, larger and the two resonances blur together.' },
+      hint: 'Watch <b>Separation / noise (SNR)</b> as you move κ, or read κ/2χ beside the slider. The signal rate κ|α₁ − α₀|² ∝ κχ²/(κ²/4 + χ²) peaks at κ = 2χ.',
+      near: () => { if (Math.abs(p.chi - 0.5) >= 0.03 || p.tau < 2) return { closeness: 0.2, note: 'First set χ/2π to 0.5 MHz and τ to at least 2 µs.' };
+        const r = QL.nearMiss([{ name: 'κ/2χ', value: Math.log(p.kappa / (2 * p.chi)), target: 0, tol: 0.08 }]); return r.ok ? null : { closeness: r.closeness, worst: r.worst, note: `κ/2χ = ${g3(p.kappa / (2 * p.chi))}` }; },
+      takeaway: `At χ/2π = 0.5 MHz and τ = 2 µs the SNR is 8.4 at κ/2π = 1 MHz, but 7.9 at 0.5 MHz and 7.8 at 2 MHz. The signal rate κ|α₁ − α₀|² peaks at κ = 2χ. κ is the resonator's linewidth f<sub>r</sub>/Q<sub>l</sub> from the <a href="resonator.html">📡 Resonator Lab</a>, and readout resonators are over-coupled (Q<sub>c</sub> ≪ Q<sub>i</sub>) so the coupling sets it.`,
       check: () => Math.abs(p.chi - 0.5) < 0.03 && p.tau >= 2 && Math.abs(Math.log(p.kappa / (2 * p.chi))) < 0.08 },
-    { id: 'best', depth: 'engineer+', text: 'Open <b>Real-world extras</b>, set T₁ to 10 µs or less, and find the listening time that gives the best fidelity (the ★).',
-      hint: 'Too short and the clouds overlap; too long and qubits in |1⟩ decay while you listen. Put your τ within a hair of the ★ on the lower right plot.',
+    { id: 'best', depth: 'engineer+', target: '#t1N',
+      text: 'Open <b>Real-world extras</b>, set <b>Qubit T₁</b> to 10 µs or less, and find the listening time that gives the best fidelity (the ★ on the lower right plot). It passes within 0.2 percentage points of the best.',
+      predict: { q: 'With T₁ = 10 µs and the other settings at their start values, the best listening time is closest to…', choices: ['60 ns', '600 ns', '6 µs', 'as long as possible'], answer: 1,
+        explain: 'About 0.63 µs. Shorter and the clouds overlap. Longer and qubits in |1⟩ decay to |0⟩ while you listen, 86 % of them in 20 µs.' },
+      hint: 'Too short and the clouds overlap, too long and qubits in |1⟩ decay while you listen. Move <b>Listening time</b> until the dot on the lower right plot sits on the ★.',
+      near: () => { if (p.T1 > 10) return { closeness: 0.2, worst: 'Qubit T₁', note: 'Set Qubit T₁ to 10 µs or less first.' };
+        const b = E.bestTau(p, 0.02, 20), r = QL.nearMiss([{ name: 'fidelity', value: F(), target: b.F, tol: 0.002 }]);
+        return r.ok ? null : { closeness: r.closeness, worst: r.worst, note: `The best is F = ${pct(b.F)} at τ = ${tFmt(b.tau)}.` }; },
+      takeaway: 'With T₁ = 10 µs the best τ is about 0.63 µs (F = 98.3 %). There 6 % of the qubits in |1⟩ already decay during the readout. At 20 µs it would be 86 % and F falls to 68 %. This is the Rabi Rider race against T₁, played by the measurement itself.',
       check: () => p.T1 <= 10 && F() >= E.bestTau(p, 0.02, 20).F - 0.002 },
-    { id: 'line', depth: 'engineer+', text: 'With T₁ at 10 µs or less, drag the <b>decision line</b> to the best position (★). Which way did it have to move, and why?',
-      hint: 'Qubits that decay while you listen leave records between the two clouds. Claiming them for "1" means moving the line toward the |0⟩ cloud; the two error rates in the headline tell you the trade.',
+    { id: 'line', depth: 'engineer+', target: '#thrR',
+      text: 'With <b>Qubit T₁</b> at 10 µs or less, drag the <b>Decision line</b> slider to the best position (★). It passes within 0.1σ of it. Which way did it have to move, and why?',
+      predict: { q: 'Some qubits decay from |1⟩ to |0⟩ during the readout. Which way should the decision line move?', choices: ['Toward the |0⟩ cloud', 'Toward the |1⟩ cloud', 'It stays at the midpoint'], answer: 0,
+        explain: 'Their records land between the two clouds. Moving the line toward |0⟩ claims them for "1" and costs only a few |0⟩ shots from the far tail of their cloud.' },
+      hint: 'Qubits that decay while you listen leave records between the two clouds. Claiming them for "1" means moving the line toward the |0⟩ cloud, and the two error rates in the headline show the trade.',
+      near: () => { if (p.T1 > 10) return { closeness: 0.2, worst: 'Qubit T₁', note: 'Set Qubit T₁ to 10 µs or less first.' }; const b = E.bestThreshold(p);
+        if (Math.abs(b.thrSigma) <= 0.2) return { closeness: 0.3, note: 'Here the best line is almost at the midpoint. Listen longer so more qubits decay during the readout.' };
+        if (Math.abs(b.thrSigma) > 3) return { closeness: 0.5, note: `The best line is ${g3(Math.abs(b.thrSigma))}σ away, past the end of the slider. Press <b>Use the best line</b> under it, or listen for less time.` };
+        const r = QL.nearMiss([{ name: 'Decision line', value: p.thrSigma || 0, target: b.thrSigma, tol: 0.1 }]); return r.ok ? null : { closeness: r.closeness, worst: r.worst }; },
+      takeaway: 'At T₁ = 10 µs and τ = 0.63 µs the best line sits 0.24σ toward |0⟩, and at τ = 2 µs 3.9σ toward |0⟩, where it lifts F from 95.3 % to 97.6 %. Decay makes the two clouds unequal, so the midpoint is no longer the fair split.',
       check: () => { const b = E.bestThreshold(p); return p.T1 <= 10 && Math.abs(b.thrSigma) > 0.2 && Math.abs((p.thrSigma || 0) - b.thrSigma) < 0.1; } },
-    { id: 'drive', depth: 'engineer+', text: 'Move the drive onto the |1⟩ resonance (f<sub>d</sub> − f<sub>r</sub> = +χ). Do the clouds get closer or farther apart?',
-      hint: 'Slide the drive frequency to +1χ. |1⟩ now fills with photons, but |0⟩ barely responds, and the separation shrinks compared with the midpoint.',
+    { id: 'drive', depth: 'engineer+', target: '#dR',
+      text: 'In <b>Real-world extras</b>, move <b>Drive frequency, f<sub>d</sub> − f<sub>r</sub></b> onto the |1⟩ resonance (+1χ, within 6 %). Do the clouds get closer or farther apart?',
+      predict: { q: 'At +χ the |1⟩ state fills the resonator with more photons. The two clouds get…', choices: ['farther apart', 'closer together', 'no change'], answer: 1,
+        explain: 'What separates the clouds is the difference α₁ − α₀ of the two fields, not how bright either one is. Driving halfway between the resonances makes the two fields differ most in phase.' },
+      hint: 'Slide the drive frequency to +1χ. |1⟩ now holds more photons, but |0⟩ barely responds, and the difference between the two fields shrinks compared with the midpoint.',
+      takeaway: 'At the midpoint each state holds 2 photons, with α₀ = 1 − i and α₁ = −1 − i, which differ by 2. At +χ, |1⟩ holds 4 photons and |0⟩ 0.8, but α₁ − α₀ shrinks to 1.79 and the SNR from 2.44 to 2.26. Labs drive between the two resonances for this reason.',
       check: () => Math.abs(p.delta / p.chi - 1) < 0.06 },
-    { id: 'real', text: '📚 Load a <b>real qubit</b> from Coherence Vault. How close does it get to 99% with its own χ, κ and T₁?',
-      hint: 'Press "Load a real qubit\'s readout from Coherence Vault" and choose any device, then adjust the photons and listening time.' },
+    { id: 'real', target: '#qvBtn',
+      text: '📚 Press <b>Load a real qubit\'s readout from Coherence Vault</b> and pick a device. How close does it get to 99 % with its own χ, κ and T₁?',
+      hint: 'Choose any device, then adjust <b>Photons in the resonator</b> and <b>Listening time</b>. Keep the photons well below the critical number, where the page warns.',
+      takeaway: 'A real readout is a compromise: κ near 2χ, a few photons well below n<sub>crit</sub>, and τ short compared with T₁. A published device\'s χ, κ and T₁ show how close its designers came, and the Virtual Qubit Lab\'s mystery codes load the same kind of real transmon.' },
   ], { done: () => { if (window.QL && QL.offerQuiz) setTimeout(() => QL.offerQuiz('🏆 All done! A 1-minute debrief checks what stuck and helps us improve this page.'), 1500); } });
 
   // ── start: settings from the link ──
@@ -481,6 +546,7 @@
   const set = (k, key, lo, hi) => { const v = q.num(k, lo, hi); if (v != null) p[key] = v; };
   set('chi', 'chi', 0.02, 10); set('kappa', 'kappa', 0.05, 50); set('n', 'nbar', 0.1, 100); set('tau', 'tau', 0.02, 20);
   set('eta', 'eta', 0.01, 1); set('t1', 'T1', 0.1, 3000); set('pexc', 'pexc', 0, 15); set('d', 'delta', -30, 30); set('ncrit', 'ncrit', 0, 1e6); set('thr', 'thrSigma', -3, 3);
+  if (window.QL && QL.toLab) QL.toLab($('#labLink'));
   toSliders(); circDraw(); draw();
   if (window.QL && QL.onDepth) QL.onDepth(() => { draw(); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); });
   qvFrom(sp);

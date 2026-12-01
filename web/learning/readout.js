@@ -21,7 +21,8 @@ if (window.QL) QL.learning({
     { text: 'Change <b>χ</b> and <b>κ</b>: the lower left plot shows the two resonances the qubit chooses between.', depth: 'student+' },
     { text: 'Open <b>Real-world extras</b> for amplifier efficiency, T₁, leftover heat and the drive frequency; the lower right plot finds the best listening time.', depth: 'engineer+' },
     'Press <b>📚 Load a real qubit’s readout</b> to try a published device from Coherence Vault.',
-    'The 🎯 <b>Challenges</b> card (bottom left) walks you through it.',
+    'The 🎯 <b>Challenges</b> card (bottom left) walks you through it. Most steps ask for a prediction first, and each has a <b>Show me</b> link and a hint on request, and ends with why the result comes out that way.',
+    'Type a value in the box beside a slider to set it exactly.',
   ],
   goals: [
     'Reach 99% readout fidelity, and explain which knob got you there.',
