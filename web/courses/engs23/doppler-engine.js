@@ -66,6 +66,9 @@
     const tr = { p0: [0, D, 0], vel: [v, 0, 0], t0 };
     return f0 * heard(tr, [0, 0, 0], t, c).factor;
   }
+  // The same curve with t0 as the moment the CPA is HEARD (tc = emission time of the CPA + D/c). This is what the page's
+  // "Time of closest approach" slider sets, so D changes only the steepness of the drop and not where it sits in time.
+  function flyoverFreqHeard(t, f0, v, D, tc, c) { c = c || C_AIR; return flyoverFreq(t, f0, v, D, tc - D / c, c); }
   // the two numbers a student reads off the curve, and what they give back
   const fApproach = (f0, v, c) => f0 / (1 - v / (c || C_AIR));
   const fRecede = (f0, v, c) => f0 / (1 + v / (c || C_AIR));
@@ -174,7 +177,7 @@
   // xorshift32, so scenes are reproducible from a seed
   function rng(seed) { let x = (seed >>> 0) || 0x9e3779b9; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
-  const api = { C_AIR, posAt, speed, emissionTime, heard, cpa, flyoverFreq, fApproach, fRecede, speedFrom, sourceFrom, cpaSlope, render,
+  const api = { C_AIR, posAt, speed, emissionTime, heard, cpa, flyoverFreq, flyoverFreqHeard, fApproach, fRecede, speedFrom, sourceFrom, cpaSlope, render,
     bandFloor, scoreCurve, flyoverScene, randomFlyover, flyoverSources, mysteryScene, mysterySources, predictedCurve, eventWindow, scoreMap, PLANES, MAP, rng };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DopplerEngine = api;
