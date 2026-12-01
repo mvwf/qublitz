@@ -54,6 +54,13 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   check('hint: a step without a hint shows none', !H({ ...base, hasHint: false, opened: true }) && !H(null));
 }
 
+// Show me folds the tracker only when it would cover the control
+{
+  const O = kit.rectsOverlap, panel = { left: 14, top: 590, right: 354, bottom: 754 };
+  check('show me: a control under the tracker overlaps it', O(panel, { left: 100, top: 700, right: 200, bottom: 730 }));
+  check('show me: a control beside or above it does not', !O(panel, { left: 360, top: 600, right: 500, bottom: 640 }) && !O(panel, { left: 20, top: 300, right: 300, bottom: 590 }) && !O(panel, null));
+}
+
 // concept maps: only vocabulary ids and relations survive, in the browser and on the server, and the two lists match
 {
   const V = require(path.join(root, 'web/learning/concepts.js'));

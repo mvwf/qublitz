@@ -23,6 +23,7 @@ A challenge is one entry in the list a page passes to `QL.challenges` (in `web/s
 | `id` | Lowercase letters, digits and hyphens, at most 32 characters. Never rename it later, because usage counts are grouped by it. |
 | `text` | The goal, ending in a question that makes the player look at the result. One or two sentences. Basic HTML (`<b>`, `<sub>`) is fine. |
 | `hint` | Shown when the player presses **Show hint** under the step (or, if the page reports a failed attempt with `QL.challengeMiss(id)`, after that attempt). It never pops up on a timer. It says how to do it **and why the result comes out as it does**, with the equation that explains it. |
+| `target` | Optional: a CSS selector for the control the step names, e.g. `'#fileSel'`. The step then gets a **Show me** link that scrolls to that control and outlines it. Use the control's exact visible label in `text` too. |
 | `check()` | Returns `true` once the goal is met. It reads the page's own state (variables, sliders, results), never the screen. |
 | `depth` | Optional: who sees it. `'curious'`, `'student+'`, `'engineer+'`, `'-student'` and so on (see the Depth section of `outreach.js`). Leave it out for everyone. |
 
