@@ -529,8 +529,12 @@ if (window.QUBLITZ_STANDALONE) {
   }
 
   // ---------- canvases ----------
+  // The CSS height is set explicitly, so the box never takes its height from the backing store's aspect ratio: a canvas
+  // sized at one width and later shown at another would otherwise shrink or stretch, and clicks would land on the wrong tile.
   function sizeCanvas(cv,h){ const dpr=window.devicePixelRatio||1, w=cv.clientWidth;
-    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return {w,h,g}; }
+    const cs=getComputedStyle(cv), bv=cs.boxSizing==='border-box'? parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth) : 0;
+    cv.style.height=(h+bv)+'px'; cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+    const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return {w,h,g}; }
   let DR, TL, RC, TR, LD, AM;
   function layout(){
     DR=sizeCanvas($('drum'),380); TL=sizeCanvas($('tiles'),380); RC=sizeCanvas($('race'),230);
@@ -845,7 +849,7 @@ if (window.QUBLITZ_STANDALONE) {
     if(src!=='modes'){ g.fillStyle='#5a6b63'; g.font='12px Helvetica,Arial,sans-serif'; g.textAlign='center'; g.fillText('Drag a bar to switch back to Selected modes', (L+w)/2, top+12); }
   }
   function ampAt(e){
-    if(!ampGeo) return null; const r=$('amps').getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, G=ampGeo;
+    if(!ampGeo) return null; const r=$('amps').getBoundingClientRect(), x=(e.clientX-r.left)*AM.w/r.width, y=e.clientY-r.top, G=ampGeo;
     const k=Math.floor((x-G.L)/G.cw); if(k<0||k>=G.n) return null;
     let v=(G.mid-y)/G.half; v=Math.max(-1,Math.min(1,Math.round(v*20)/20));   // steps of 0.05
     return {k,v};
@@ -1025,7 +1029,7 @@ if (window.QUBLITZ_STANDALONE) {
   [['pa','a',0.01],['pT','T',1],['ps','s',1]].forEach(([id,key,f])=>$(id).addEventListener('input',e=>{ phys[key]=+e.target.value*f; updatePhys(); drawDrum(); drawScope(); drawPFFT(); live.redraw(); }));
 
   $('tiles').addEventListener('click',e=>{
-    if(!tileGeo) return; const r=$('tiles').getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, G=tileGeo;
+    if(!tileGeo) return; const r=$('tiles').getBoundingClientRect(), x=(e.clientX-r.left)*TL.w/r.width, y=e.clientY-r.top, G=tileGeo;
     const m=Math.floor((x-G.padL)/(G.cw+G.gap))+1, n=Math.floor((y-G.padT)/(G.chh+G.gap));
     if(m<1||m>TILE_M||n<0||n>=TILE_N) return;
     tileCur={m,n}; toggleTile(m,n);
@@ -1079,7 +1083,17 @@ if (window.QUBLITZ_STANDALONE) {
     if(Date.now()-qlLastStrike>20000){ qlLastStrike=Date.now(); qlNote('strike',{value:+rho.toFixed(2)}); }   // at most one per 20 s
   });
 
-  window.addEventListener('resize',()=>{ layout(); mainMesh.camKey=''; miniMesh.camKey=''; drawAll(); live.redraw(); });
+  function relayout(){ layout(); mainMesh.camKey=''; miniMesh.camKey=''; drawAll(); live.redraw(); }
+  window.addEventListener('resize',relayout);
+  // A canvas can change width with no window resize (a scrollbar appearing, fonts or panels settling after load, a
+  // browser that reports the final size late). Watch the canvases themselves and lay out again once their width settles.
+  if('ResizeObserver' in window){
+    const sized={drum:()=>DR, tiles:()=>TL, race:()=>RC, traces:()=>TR, ladder:()=>LD, amps:()=>AM, scope:()=>SC, pfft:()=>PF};
+    let roFrame=0;
+    const ro=new ResizeObserver(()=>{ if(roFrame) return; roFrame=requestAnimationFrame(()=>{ roFrame=0;
+      if(Object.keys(sized).some(id=>{ const c=sized[id](); return c && Math.abs($(id).clientWidth-c.w)>0.5; })) relayout(); }); });
+    Object.keys(sized).forEach(id=>ro.observe($(id)));
+  }
 
   /* ---------- shareable state ----------
      ?sel=10,11,12,20 (m then n) | ?hit=ρ,θ,w&kind=strike|press ; view=top ; sand=1 ; a (cm), T (N/m), s (kg/m²) */
@@ -1200,13 +1214,19 @@ if (window.QUBLITZ_STANDALONE) {
   const chSel=(...want)=> src==='modes' && sel.length===want.length && want.every(([m,n],i)=>sel[i][0]===m&&sel[i][1]===n);
   const chN0=()=>{ if(src!=='strike'||!strikeAt) return 0; const sh=energyShares(); let s=0; modes.forEach((md,i)=>{ if(md.n===0) s+=sh[i]; }); return s; };
   let chHeardDrum=false, chHeardHarm=false;
+  // Challenge 1 passes once the superposition is (1,0) alone at a nonzero amplitude and the clock has run one full
+  // fundamental period T10 in that state. Selecting the tile while paused, or with its bar at 0, does not pass it.
+  let chFundT0=null;
+  const chFund=()=>{ if(!(chSel([1,0]) && ampOf(1,0)!==0)){ chFundT0=null; return false; }
+    if(chFundT0===null || clock<chFundT0) chFundT0=clock;
+    return clock-chFundT0>=1; };
   $('listenDrum').addEventListener('click',()=>{ if(src==='strike') chHeardDrum=true; });
   $('listen').addEventListener('click',()=>{ if(src==='strike') chHeardDrum=true; });
   $('listenString').addEventListener('click',()=>{ if(src==='strike') chHeardHarm=true; });
   if (window.QL && QL.challenges && !PageKit.wantsGuided()) QL.challenges([
-    { id:'fundamental', text:'Press <b>Clear</b>, then click the <b>(1,0)</b> tile to watch the fundamental on its own.',
-      hint:'(1,0) is the top-left tile: no nodal lines inside the rim, so the whole head goes up and down together.',
-      check:()=> chSel([1,0]) },
+    { id:'fundamental', text:'Press <b>Clear</b>, then click the <b>(1,0)</b> tile and watch the fundamental on its own for one full oscillation.',
+      hint:'(1,0) is the top-left tile: no nodal lines inside the rim, so the whole head goes up and down together. Press Play if the drum is paused.',
+      check:chFund },
     { id:'nodal-circle', text:'Show only <b>(2,0)</b> and tick <b>sand</b>. Where does the sand collect?',
       hint:'Sand gathers where the head never moves. J<sub>0</sub>(k<sub>20</sub>r/a) = 0 at r = 2.4048/5.5201 a ≈ 0.44 a, a circle inside the rim.',
       check:()=> chSel([2,0]) && sand },
