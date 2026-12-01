@@ -28,6 +28,8 @@
   h1{font-size:24px;margin:4px 0 2px;color:var(--green);font-weight:700}
   h1 span{font-weight:400;color:var(--muted);font-size:17px}
   .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:920px}
+  details.more{margin:-8px 0 12px;max-width:920px} details.more>summary{cursor:pointer;font-size:12.5px;color:var(--green);width:max-content}
+  details.more>.sub{margin:6px 0 0}
   button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:6px 11px;cursor:pointer}
 
   .game{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}
@@ -75,6 +77,16 @@
   .overlay .stars{font-size:34px;letter-spacing:.15em;color:#ffd166}
   .overlay .stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;font-size:13px;color:#c7d3e6;margin:8px 0}
   .overlay .stats b{display:block;font-size:18px;color:#fff}
+  /* the one-tap prediction on a mission's brief card (answer with a click or the keys 1 to 4) */
+  .overlay .pred{max-width:640px;margin:4px auto;padding:8px 12px;border:1px solid rgba(201,162,255,.55);border-radius:10px;background:rgba(177,140,255,.10)}
+  .overlay .pred p{margin:2px auto 6px} .overlay .pred p b{color:#d6c4ff}
+  .overlay .pred .row{margin-top:2px}
+  .overlay .pred .row button{background:rgba(255,255,255,.06);color:#e8eef7;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:5px 10px;font-size:13px;text-align:left}
+  .overlay .pred .row button.ok{border-color:#9cf09f;background:rgba(156,240,159,.18)} .overlay .pred .row button.no{border-color:#ff7a8a;background:rgba(255,122,138,.18)}
+  .overlay .pred .why{font-size:13px;color:#c7d3e6;margin:6px auto 0}
+  /* on a phone the stage is short: the keyboard line goes, so the prediction and Start need less scrolling */
+  @media(max-width:600px){#brief .keyline{display:none} .overlay .pred .row button{padding:4px 8px;font-size:12.5px}}
+  .overlay .learn .did{display:block;margin:0 0 4px;color:#ffd166}
   .overlay .learn{max-width:620px;font-size:13.5px;color:#e8eef7;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.35);border-radius:10px;padding:8px 12px;margin:6px auto}
   .overlay .best{font-size:12.5px;color:#9fb2cc}
   .overlay kbd,.keys kbd{font:12px ui-monospace,Menlo,Consolas,monospace;border:1px solid rgba(160,180,210,.5);border-radius:4px;padding:0 5px}
@@ -144,6 +156,9 @@
 <script src="../learning/rider.js"></script>
 <a class="back" id="back" href="../index.html#labs">&larr; All demos</a>
 <h1>🌀 Rabi Rider <span>ride a Rabi oscillation</span></h1>
+<p class="sub" id="intro"><b>Start here:</b> press <b>Start</b> in the game. Hold ▲ to drive your qubit up toward |1⟩ and ▼ down toward |0⟩,
+  and fly it through the rings. Height is the qubit's angle θ on the Bloch sphere.</p>
+<details class="more" id="introMore"><summary>Learn more</summary>
 <p class="sub">Your qubit's height is its polar angle θ on the Bloch sphere, drawn with the ground state |0⟩ at the bottom and the
   excited state |1⟩ at the top, so height is energy, with P(1) = sin²(θ/2) in between. The course scrolls past in time. The drive is
   exactly on resonance, so nothing precesses: hold ▲ to turn the qubit toward |1⟩ and ▼ toward |0⟩. Let go and the qubit stays where it is, unless
@@ -154,6 +169,7 @@
   cyan <b>T₁+</b> chips are real fixes that make the qubit decay more slowly, while red <b>T₁−</b> chips, real faults, make it decay faster. A shorter T₁ is a harder game. For rotations about x, y and z in 3D, try
   <a id="copterLink" href="qubit-copter.html">🚁 Qubit Copter</a>; to run the same pulses as an experiment, open the
   <a id="labLink" href="qubit-simulator.html">Virtual Qubit Lab</a>.</p>
+</details>
 
 <div class="game">
   <div class="maincol">
@@ -183,7 +199,10 @@
     <div class="overlay" id="brief" hidden>
       <h2 id="briefTitle"></h2>
       <p id="briefText"></p>
-      <p class="best">Hold <kbd>↑</kbd> or <kbd>W</kbd> for ▲ (toward |1⟩), <kbd>↓</kbd> or <kbd>S</kbd> for ▼ (toward |0⟩), or press and hold the top or bottom half of the game.</p>
+      <div class="pred" id="briefPred" hidden role="group" aria-label="Predict first">
+        <p id="predQ"></p><div class="row" id="predChoices"></div><p class="why" id="predWhy" aria-live="polite"></p>
+      </div>
+      <p class="best keyline">Hold <kbd>↑</kbd> or <kbd>W</kbd> for ▲ (toward |1⟩), <kbd>↓</kbd> or <kbd>S</kbd> for ▼ (toward |0⟩), or press and hold the top or bottom half of the game.</p>
       <div class="row"><button class="go" id="briefGo">Start ▶</button><button id="briefBack">Back</button></div>
     </div>
 
@@ -370,6 +389,7 @@ addEventListener('keydown', e => {
   if (e.target.closest('input,select,textarea')) return;
   if (['arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
   if (k === 'escape' && ask && phase === 'play') { endAsk(null); return; }
+  if (phase === 'brief' && briefQ && briefQ.picked < 0 && /^[1-9]$/.test(k)) { e.preventDefault(); pickPredict(+k - 1); return; }
   if (k === 'p' || k === 'escape') { if (phase === 'play') pause(); else if (phase === 'paused') resume(); return; }
   if ((k === ' ' || k === 'enter') && !e.target.closest('button,a')) {
     if (phase === 'paused') resume(); else if (phase === 'brief') $('#briefGo').click();
@@ -398,14 +418,16 @@ for (const [id, k] of [['#btnUp', 'up'], ['#btnDown', 'down']]) {
 }
 
 /* ---------------- sound ---------------- */
-let actx = null;
+let actx = null, aout = null;
+// every sound goes through one shared output chain with a limiter (web/shared/fx.js QFX.audioOut, G9)
+const audioDest = () => { if (!aout && window.QFX && QFX.audioOut) aout = QFX.audioOut(actx); return aout ? aout.input : actx.destination; };
 function tone(f0, f1, dur, type = 'sine', vol = 0.1, when = 0) {
   if (!S.sound) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
     const t = actx.currentTime + when, o = actx.createOscillator(), a = actx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(a).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(a).connect(audioDest()); o.start(t); o.stop(t + dur + 0.02);
   } catch (e) { /* audio unavailable */ }
 }
 const SND = {
@@ -434,6 +456,21 @@ function qlPlace() {
   const step = { menu: '', brief: 'brief', play: ask ? 'checkpoint' : 'playing', paused: 'paused', over: world && world.cleared ? 'cleared' : 'game-over' }[phase] || phase;
   QL.context({ level, step });
 }
+// One line for the cleared card: the physics the mission had you do, ahead of its longer "learn" text (ENGS 23 class
+// feedback G5). Times come from the engine's Rabi rate E.P.OMEGA (1.6 rad/s): π/Ω = 1.96 s, (π/2)/Ω = 0.98 s.
+const DID = {
+  flight: 'Rabi rotations. Holding the drive turned θ, and letting go froze it, since nothing else turns a qubit driven on resonance.',
+  photon: 'A quantum jump. One qubit waited near |1⟩, then dropped to |0⟩ all at once as it emitted its photon.',
+  ensemble: 'An ensemble. The mean of 240 runs, the density matrix, is what an experiment measures.',
+  pi: `π pulses. Each climb from |0⟩ to |1⟩ took π/Ω ≈ ${(Math.PI / E.P.OMEGA).toFixed(2)} s of drive.`,
+  equator: `π/2 pulses. Half a climb, about ${(Math.PI / 2 / E.P.OMEGA).toFixed(2)} s of drive, put P(1) = ½ on the equator.`,
+  born: 'The Born rule. P(1) = sin²(θ/2), so P(1) = ¼ sits at θ = 60°, a third of the way up.',
+  collapse: 'Projective measurement. Each run read 0 or 1, and the share of 1s was P(1).',
+  gates: 'X gates. A π pulse about x maps θ to 180° − θ.',
+  jumps: 'T₁ as a rate. Each run jumped at random, at the rate P(1)/T₁, and the average fell as e<sup>−t/T₁</sup>.',
+  upgrade: 'Qubit engineering. Each T₁+ chip made T₁ 35 % longer, so the runs stayed together longer.',
+  exam: 'A whole single-qubit experiment, with drive, decay, a gate and a measurement.',
+};
 const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 // what each mission teaches, shown on its menu button so the learning path is visible at a glance
 const TOPIC = { flight: 'Rabi rotation', photon: 'Quantum jumps', ensemble: 'The mean of many runs', pi: 'π pulse: |0⟩ → |1⟩',
@@ -453,6 +490,33 @@ function syncMenu() {
 function brief(id) {
   const m = E.MISSIONS.find(x => x.id === id); current = m;
   $('#briefTitle').textContent = m.title; $('#briefText').innerHTML = m.brief; show('#brief');
+  briefPredict(m);
+}
+/* Predict first: key missions ask one question on the brief card, before the player flies (ENGS 23 class feedback G5).
+ * Items are in web/learning/rider.js with before: <mission id>. One tap answers (QL.answer, so the debrief skips it),
+ * the right answer and why show at once, and a wrong answer never blocks: Start is always there. Asked once per visit. */
+let briefQ = null;
+function briefPredict(m) {
+  const items = (window.QL && QL.spec && QL.spec.quiz) || [], box = $('#briefPred');
+  const q = items.find(x => x.before === m.id);
+  briefQ = q && !(QL.answered && QL.answered(q.id)) && !askedHere.has(q.id) ? { item: q, picked: -1 } : null;
+  box.hidden = !briefQ;
+  $('#briefGo').textContent = briefQ ? 'Skip and start ▶' : 'Start ▶';
+  if (!briefQ) return;
+  $('#predQ').innerHTML = '<b>Predict first</b> (one tap, or keys 1 to ' + q.choices.length + ') · ' + q.q;
+  const row = $('#predChoices'); row.replaceChildren();
+  q.choices.forEach((c, i) => { const b = document.createElement('button'); b.innerHTML = `${i + 1}. ${c}`; b.addEventListener('click', () => pickPredict(i)); row.appendChild(b); });
+  $('#predWhy').textContent = '';
+  qlPlace();
+}
+function pickPredict(i) {
+  if (!briefQ || briefQ.picked >= 0 || i < 0 || i >= briefQ.item.choices.length) return;
+  const q = briefQ.item; briefQ.picked = i; askedHere.add(q.id);
+  const r = (window.QL && QL.answer && QL.answer(q.id, i)) || { ok: i === q.answer, answer: q.answer, choice: q.choices[q.answer], explain: q.explain };
+  $('#predChoices').querySelectorAll('button').forEach((b, j) => { b.disabled = true; b.classList.toggle('ok', j === r.answer); b.classList.toggle('no', j === i && !r.ok); });
+  $('#predWhy').innerHTML = (r.ok ? '<b style="color:#9cf09f">✓ Right.</b> ' : `<b style="color:#ff9aa8">Not quite. The answer is “${r.choice}”.</b> `) + r.explain + ' Now fly it and see.';
+  if (r.ok) SND.clear(); else SND.miss();
+  $('#briefGo').textContent = 'Start ▶'; $('#briefGo').focus();
 }
 $('#briefGo').addEventListener('click', () => start(current));
 $('#briefBack').addEventListener('click', toMenu);
@@ -564,7 +628,7 @@ function finish(ev) {
     if (stars > (S.stars[current.id] || 0)) { S.stars[current.id] = stars; store.set('rider2:stars', S.stars); }
     $('#overTitle').textContent = w.cleared ? `✓ ${current.title}` : 'Decohered!';
     $('#overStars').textContent = starStr(stars);
-    $('#overLearn').innerHTML = current.learn;
+    $('#overLearn').innerHTML = (DID[current.id] ? `<b class="did">What you just did. ${DID[current.id]}</b>` : '') + current.learn;
     if (w.cleared) {
       ql('level_complete', { level: current.id, stars, value: score });
       cleared.add(current.id);
@@ -597,7 +661,7 @@ function showOver() {
  * A single run with no decay and no hearts, so the answer is a choice, not luck. Each choice is a purple ring at its own height,
  * lettered A–D from the top. Passing inside a ring answers (QL.answer); passing outside all of them brings the rings round again,
  * once; Skip or Esc leaves. It never costs a heart or stars. */
-const ASK_FOR = { flight: ['two-pi'], photon: ['one-run', 'no-memory'], ensemble: ['mixed'], pi: ['two-pi'], equator: ['p1-45'],
+const ASK_FOR = { flight: ['two-pi'], photon: ['no-memory', 'one-run'], ensemble: ['mixed'], pi: ['two-pi'], equator: ['p1-45'],
   born: ['p1-45'], collapse: ['born-120'], gates: ['two-pi'], jumps: ['no-memory', 'one-run'], upgrade: ['no-memory', 'one-run'], exam: null };
 const askedHere = new Set();   // asked during this visit (answered or skipped), so each question comes once
 function askItem(id) {
