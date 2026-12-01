@@ -175,6 +175,9 @@ html.retro .ql-ch>button.ql-ch-head{color:${p.gold}} html.retro .ql-ch-bar{backg
 html.retro .ql-ch li{border-color:${p.line}} html.retro .ql-ch li .ql-ck{border-color:${p.dim};color:${p.onAccent}}
 html.retro .ql-ch li.done .ql-ck{background:${p.green};border-color:${p.green}} html.retro .ql-ch li.done .ql-ct{color:${p.dim}}
 html.retro .ql-ch .ql-hint{background:${p.gold}22;color:${p.ink}} html.retro .ql-ch .ql-ch-foot{color:${p.dim}} html.retro .ql-ch .ql-ch-foot button{color:${p.accent}} html.retro .ql-ch .ql-ch-acts button{color:${p.accent}}
+html.retro .ql-ch .ql-take{background:${p.green}1f;color:${p.ink}} html.retro .ql-ch .ql-take b{color:${p.green}} html.retro .ql-ch .ql-take button{color:${p.accent}}
+html.retro .ql-ch .ql-pred{border-color:${p.dim}} html.retro .ql-ch .ql-pred .ql-why.ok{background:${p.green}1f} html.retro .ql-ch .ql-pred .ql-why.no{background:${p.red}1f} html.retro .ql-ch .ql-pred .ql-why.wait{background:${p.line}}
+html.retro .ql-ch .ql-pred input[type=number]{background:transparent;color:${p.ink};border-color:${p.dim}}
 /* PageKit guided tours */
 html.retro .gd-panel{background:${p.panel};border-color:${p.accent};box-shadow:0 0 22px ${p.accent}22}
 html.retro .gd-head b{font-family:${BODY};font-weight:700;font-size:14px;color:${p.accent}}

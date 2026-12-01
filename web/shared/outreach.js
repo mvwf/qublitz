@@ -27,6 +27,8 @@
  *                               single-word label (letters, digits, _ . : | + -, at most 40 characters, no spaces).
  *                               Anything else is dropped, so no sentence or typed input can be stored. Never pass
  *                               anything a visitor typed. New event names and keys need no collector change.
+ *                               For tests, set window.QL_EVENT_LOG = [] and every event is also pushed there as
+ *                               [name, data], whether or not it is sent (nothing is sent from localhost).
  *   Every event and question record also carries `gv`, the version of the page that sent it (the date and commit
  *   of the last change to its own files), stamped automatically at deploy time, so analyses can compare a game
  *   before and after an update.
@@ -47,7 +49,7 @@
  *   QL.labLink(query)           URL of the Virtual Qubit Lab with ?from=<this page> (plus your query)
  *   QL.toLab(anchor, query)     the same, set on a link, counting the click as a to_lab event
  *   QL.challenges(list, opts)   live goals for an explore page: a small tracker ("Challenges 1/3") that ticks each
- *                               one off from the page's own state. list = [{ id, text, hint?, target?, check?() }], where
+ *                               one off from the page's own state. list = [{ id, text, hint?, target?, takeaway?, predict?, check?() }], where
  *                               check() returns true once done (polled ~3×/s, errors count as not done; omit it and
  *                               call QL.challengeDone(id) instead). Done ones are remembered in this browser only.
  *                               The current one sends level_start and each completion a level_complete, both
@@ -64,6 +66,17 @@
  *                               and no smooth scroll under prefers-reduced-motion). The link is left out while the
  *                               selector matches nothing. If the tracker would cover the control it folds. Logged as
  *                               a 'show_me' event with level 'c:<id>'.
+ *                               takeaway: 1 to 3 sentences (HTML) that say what the step showed and tie it to the
+ *                               equation. Shown in a "Why it works" card as soon as the step passes, until the player
+ *                               closes it or passes the next step. "See all" lists a "Why?" link on each done step.
+ *                               predict: a prediction asked when the step comes up, before its hint can be opened and
+ *                               before the step can tick (a check that is already met waits for the answer):
+ *                                 multiple choice { q, choices: [html], answer: index, explain? }
+ *                                 or a number     { q, answer, tol?, unit?, explain? } (tol defaults to 2 % of answer)
+ *                               Any answer counts: a wrong one never blocks the step. The right answer and explain
+ *                               are shown when it is submitted, or with the takeaway when the step passes if
+ *                               predict.reveal = 'pass'. Logged as a 'predict' event with level 'p:<id>', ok, and
+ *                               for choices the picked index as value (a typed number itself is never sent).
  *   QL.challengeDone(id)        mark a challenge done from page code (for things a check() cannot see, e.g. a sound played)
  *   QL.challengeMiss(id)        the player tried challenge id and got it wrong (a wrong answer, a fit that does not lock).
  *                               Counted per step for this page load. Returns the count. Ignored unless id is the current step.
@@ -249,12 +262,29 @@
   }
   // Do two rects ({ left, top, right, bottom }) overlap? (Show me folds the tracker if it would cover the control.)
   const rectsOverlap = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  // Is v within tol of target? (a prediction, a marked time). Rounding noise at the edge counts as inside.
+  function withinTol(v, target, tol) {
+    if (typeof v !== 'number' || !isFinite(v) || typeof target !== 'number' || !isFinite(target)) return false;
+    const t = typeof tol === 'number' && isFinite(tol) && tol >= 0 ? tol : 0;
+    return Math.abs(v - target) <= t + 1e-9 * Math.max(1, Math.abs(target));
+  }
+  // Check a submitted prediction. p = { choices, answer } or { answer, tol }; v = a choice index or a number.
+  // Returns { ok, kind: 'choice'|'number' } or null when v is not a usable answer (nothing picked, not a number).
+  function predictCheck(p, v) {
+    if (!p) return null;
+    if (Array.isArray(p.choices)) return Number.isInteger(v) && v >= 0 && v < p.choices.length ? { ok: v === p.answer, kind: 'choice' } : null;
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    const tol = typeof p.tol === 'number' ? p.tol : 0.02 * Math.abs(p.answer);
+    return { ok: withinTol(v, p.answer, tol), kind: 'number' };
+  }
+  // A number as the player typed it: '1,5' and ' 0.25 ' read as 1.5 and 0.25, anything else as NaN.
+  const parseNum = t => { const x = String(t == null ? '' : t).trim().replace(/^(-?\d*),(\d+)$/, '$1.$2'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? parseFloat(x) : NaN; };
   const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
     typeof a.x === 'number' && isFinite(a.x) && typeof a.y === 'number' && isFinite(a.y);
 
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
     if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
-      panelAnchor, panelPlace, panelAnchorOk, hintShown, rectsOverlap };
+      panelAnchor, panelPlace, panelAnchorOk, hintShown, rectsOverlap, withinTol, predictCheck, parseNum };
     return;
   }
 
@@ -391,6 +421,8 @@
     place = str([d.level, d.step].filter(v => v != null && v !== '').map(String).join('|'), 40) || '';
   }
   function event(name, data) {
+    // testing aid: a page (or a Playwright run) that sets window.QL_EVENT_LOG = [] sees every event, sent or not
+    if (Array.isArray(root.QL_EVENT_LOG) && root.QL_EVENT_LOG.length < 1000) root.QL_EVENT_LOG.push([name, Object.assign({}, data)]);
     // A new level resets the place, but a page that already set this level's step keeps it.
     if (name === 'level_start' && data && data.level != null && place.split('|')[0] !== String(data.level)) context({ level: data.level });
     if (name === 'level_complete') completedThisVisit++;
@@ -462,6 +494,13 @@
 .ql-showme{outline:3px solid #ffd166 !important;outline-offset:3px !important;border-radius:4px;animation:qlshow 1.2s ease-in-out 2}
 @keyframes qlshow{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 0 8px rgba(255,209,102,.55)}}
 @media (prefers-reduced-motion: reduce){.ql-showme{animation:none}}
+.ql-ch .ql-take{margin:0 12px 6px;padding:6px 10px;border-radius:6px;background:#e6f5ec;font-size:12.5px}.ql-ch .ql-take b{color:#00693e}
+.ql-ch .ql-take button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;margin-left:6px}
+.ql-ch .ql-pred{margin:4px 0 0;padding:6px 8px;border:1px dashed #9fb3a9;border-radius:6px;font-size:12.5px;font-weight:400}
+.ql-ch .ql-pred p{margin:0 0 4px;font-weight:600}.ql-ch .ql-pred label{display:block;padding:2px 0;cursor:pointer}
+.ql-ch .ql-pred input[type=number]{width:7em;font:inherit;padding:2px 4px;border:1px solid #9fb3a9;border-radius:4px}
+.ql-ch .ql-pred .ql-btn{padding:3px 10px;font-size:12.5px;margin-top:4px}.ql-ch .ql-pred .ql-why{margin:4px 0 0;padding:4px 8px;border-radius:5px}
+.ql-ch .ql-pred .ql-why.ok{background:#e6f5ec}.ql-ch .ql-pred .ql-why.no{background:#fdeceb}.ql-ch .ql-pred .ql-why.wait{background:#eef3f0}
 .ql-ch .ql-hint{margin:3px 0 0;padding:4px 8px;border-radius:6px;background:#fff6d6;font-size:12.5px;font-weight:400;text-decoration:none}
 .ql-ch .ql-ch-foot{display:flex;justify-content:space-between;gap:8px;padding:2px 12px 8px;font-size:12px;color:#5a6b63}
 .ql-ch .ql-ch-foot button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
@@ -706,6 +745,41 @@
   let chPos = null, chNoClick = false, chRO = null;
   // Hints: opened or closed by the player (id → true/false) and failed attempts reported by the page, this page load only.
   const chHintOpen = new Map(), chMisses = new Map();
+  // Predictions (id → { v, ok, kind }), unsent drafts (id → value), and the step whose takeaway card is open.
+  const chPred = new Map(), chDraft = new Map(); let chTake = null, chTakeWhy = false;
+  const predPending = c => !!(c && c.predict && c.predict.q && !chPred.has(c.id));
+  function chSubmitPred(c, raw) {
+    const p = c.predict, v = Array.isArray(p.choices) ? raw : parseNum(raw), r = predictCheck(p, v);
+    if (!r) return false;
+    chPred.set(c.id, { v, ok: r.ok, kind: r.kind });
+    event('predict', Object.assign({ level: 'p:' + c.id, ok: r.ok }, r.kind === 'choice' ? { value: v } : {}));
+    chDraw(); chPoll();
+    return true;
+  }
+  // the prediction box under the current step: the question, then the reveal once submitted
+  function chPredBox(c) {
+    const p = c.predict, got = chPred.get(c.id), box = el('div', { class: 'ql-pred', role: 'group', 'aria-label': 'Prediction' }, el('p', { html: '🔮 ' + p.q }));
+    const fmt = x => (Array.isArray(p.choices) ? p.choices[x] : `${x}${p.unit ? ' ' + p.unit : ''}`);
+    if (got) {
+      const reveal = p.reveal !== 'pass' || chDone.has(c.id);
+      box.append(reveal
+        ? el('div', { class: 'ql-why ' + (got.ok ? 'ok' : 'no'), html: (got.ok ? '✓ Right. ' : `Your answer: ${fmt(got.v)}. The answer is ${fmt(p.answer)}. `) + (p.explain || '') })
+        : el('div', { class: 'ql-why wait', html: `Your prediction: ${fmt(got.v)}. Now check it on the page.` }));
+      return box;
+    }
+    const msg = el('div', { class: 'ql-note', 'aria-live': 'polite' });
+    if (Array.isArray(p.choices)) {
+      p.choices.forEach((t, i) => box.append(el('label', {}, el('input', Object.assign({ type: 'radio', name: 'ql-pred-' + c.id, value: String(i),
+        onchange: () => chDraft.set(c.id, i) }, chDraft.get(c.id) === i ? { checked: '' } : {})), ' ', el('span', { html: t }))));
+    } else {
+      const inp = el('input', { type: 'number', step: 'any', inputmode: 'decimal', 'aria-label': 'Your prediction', value: chDraft.has(c.id) ? String(chDraft.get(c.id)) : '',
+        oninput: e => chDraft.set(c.id, e.target.value), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); go(); } } });
+      box.append(el('label', {}, inp, p.unit ? ' ' + p.unit : ''));
+    }
+    const go = () => { if (!chSubmitPred(c, chDraft.get(c.id))) msg.textContent = Array.isArray(p.choices) ? 'Pick one first.' : 'Type a number first.'; };
+    box.append(el('button', { type: 'button', class: 'ql-btn', onclick: go }, 'Submit prediction'), msg);
+    return box;
+  }
   function chHintState(c) {
     return { hasHint: !!(c && c.hint), opened: c ? chHintOpen.get(c.id) : null, misses: c ? chMisses.get(c.id) || 0 : 0,
       missHint: chOpts.hintAfterMisses != null ? +chOpts.hintAfterMisses : 1,
@@ -832,7 +906,7 @@
       // shows which challenge people stop on.
       if (cur && !chStarted.has(cur.id)) { chStarted.add(cur.id); event('level_start', { level: 'c:' + cur.id, value: chDone.size }); }
     }
-    const showHint = hintShown(chHintState(cur));
+    const showHint = !predPending(cur) && hintShown(chHintState(cur));
     const min = chBox.classList.contains('ql-min');
     const head = el('button', { class: 'ql-ch-head', type: 'button', 'aria-expanded': String(!min), title: 'Click to fold or unfold. Drag to move (or use the arrow keys, Home puts it back).',
       onkeydown: chHeadKey, onclick: () => {
@@ -841,24 +915,33 @@
       el('span', {}, (n === N ? '🏆 ' : '🎯 ') + (chOpts.title || 'Challenges')),
       el('span', { class: 'ql-ch-bar', 'aria-hidden': 'true' }, el('i', { style: `width:${N ? 100 * n / N : 0}%` })),
       el('span', {}, `${n}/${N}`), el('span', { 'aria-hidden': 'true' }, min ? '▴' : '▾'));
+    if (n === N) chBox.classList.add('ql-all');
+    const all = chBox.classList.contains('ql-all');
     const ol = el('ol');
     chList.forEach(c => {
       const done = chDone.has(c.id), now = cur && c.id === cur.id;
       ol.append(el('li', { class: done ? 'done' : now ? 'now' : 'later' },
         el('span', { class: 'ql-ck', 'aria-hidden': 'true' }, done ? '✓' : ''),
         el('span', { class: 'ql-ct' }, el('span', { html: c.text }), done ? el('span', { class: 'ql-sr', style: 'position:absolute;left:-9999px' }, ' (done)') : null,
-          now && (c.hint || chFind(c.target)) ? el('div', { class: 'ql-ch-acts' },
+          now && c.predict && c.predict.q ? chPredBox(c) : null,
+          done && all && (c.takeaway || (c.predict && chPred.has(c.id))) && chTake !== c.id ? el('div', { class: 'ql-ch-acts' },
+            el('button', { type: 'button', onclick: () => { chTake = c.id; chTakeWhy = true; chDraw(); } }, 'Why?')) : null,
+          now && ((c.hint && !predPending(c)) || chFind(c.target)) ? el('div', { class: 'ql-ch-acts' },
             chFind(c.target) ? el('button', { type: 'button', class: 'ql-showme-btn', onclick: () => showMe(c) }, '👉 Show me') : null,
-            c.hint ? el('button', { type: 'button', class: 'ql-hint-btn', 'aria-expanded': String(showHint), onclick: () => chToggleHint(c) }, showHint ? 'Hide hint' : '💡 Show hint') : null) : null,
+            c.hint && !predPending(c) ? el('button', { type: 'button', class: 'ql-hint-btn', 'aria-expanded': String(showHint), onclick: () => chToggleHint(c) }, showHint ? 'Hide hint' : '💡 Show hint') : null) : null,
           now && showHint ? el('div', { class: 'ql-hint', html: '💡 ' + c.hint }) : null)));
     });
-    if (n === N) chBox.classList.add('ql-all');
-    const all = chBox.classList.contains('ql-all');
+    // "Why it works": the takeaway of the step that just passed (and a held prediction's reveal)
+    const tk = chTake && chList.find(c => c.id === chTake && chDone.has(c.id));
+    const take = tk && (tk.takeaway || (tk.predict && chPred.has(tk.id))) && !min ? el('div', { class: 'ql-take', role: 'status' },
+      el('b', {}, '✓ Why it works. '), tk.takeaway ? el('span', { html: tk.takeaway }) : null,
+      tk.predict && chPred.has(tk.id) && (tk.predict.reveal === 'pass' || chTakeWhy) ? chPredBox(tk) : null,
+      el('button', { type: 'button', onclick: () => { chTake = null; chDraw(); } }, 'Got it')) : null;
     const foot = el('div', { class: 'ql-ch-foot' },
       n === N ? el('span', {}, 'All done. Nice work!')
         : el('button', { type: 'button', 'aria-expanded': String(all), onclick: () => { chBox.classList.toggle('ql-all'); chDraw(); } }, all ? 'Show just the next one' : `See all ${N}`),
       n ? el('button', { type: 'button', onclick: chReset }, 'Start over') : el('span', {}, 'Ticks off as you explore'));
-    chBox.replaceChildren(head, ol, foot);
+    chBox.replaceChildren(head, ...(take ? [take] : []), ol, foot);
     chPlace();
     chBox._sig = chSig();
   }
@@ -874,13 +957,17 @@
       if (chDone.has(c.id) || (typeof c.check !== 'function' && !chEarly.has(c.id))) continue;
       let ok = chEarly.has(c.id); if (!ok) try { ok = c.check() === true; } catch (e) { ok = false; }
       // In order only: a later challenge can be met by accident, but it ticks once the earlier ones are done.
-      if (ok && c === chNext()) { chMark(c.id); changed = true; } else if (ok) chEarly.add(c.id);
+      // A step with a prediction waits for the answer.
+      if (ok && c === chNext() && !predPending(c)) { chMark(c.id); changed = true; } else if (ok) chEarly.add(c.id);
     }
     if (changed || chSig() !== chBox._sig) chDraw();
   }
   function chMark(id) {
     if (chDone.has(id) || !chList.some(c => c.id === id)) return false;
     chDone.add(id); store.set(chKey(), JSON.stringify([...chDone]));
+    const c = chList.find(x => x.id === id);
+    chTakeWhy = false;
+    chTake = c && (c.takeaway || (c.predict && c.predict.reveal === 'pass' && chPred.has(id))) ? id : null;
     event('level_complete', { level: 'c:' + id, value: chDone.size });
     if (chBox) { chBox.classList.remove('ql-pop'); void chBox.offsetWidth; chBox.classList.add('ql-pop'); }
     if (chDone.size === chList.length) {
@@ -892,12 +979,13 @@
   function challengeDone(id) {
     const c = chNext();
     if (!c) return false;
+    if (c.id === id && predPending(c)) { chEarly.add(id); return false; }
     if (c.id === id) { const r = chMark(id); chDraw(); return r; }
     // Done out of order: remember it, and tick it when its turn comes.
     if (chList.some(x => x.id === id)) chEarly.add(id);
     return false;
   }
-  function chReset() { chHintOpen.clear(); chMisses.clear(); chDone = new Set(); store.set(chKey(), '[]'); chEarly = new Set(); if (chBox) chBox.classList.remove('ql-all'); chDraw(); }
+  function chReset() { chHintOpen.clear(); chMisses.clear(); chPred.clear(); chDraft.clear(); chTake = null; chDone = new Set(); store.set(chKey(), '[]'); chEarly = new Set(); if (chBox) chBox.classList.remove('ql-all'); chDraw(); }
 
   // ── The frontier board (ErrorSweeper's code designs) ─────────────────────────────────────────────────────
   // submitDesign sends a design (blocked on test hosts, opt-out, DNT and offline like everything else);

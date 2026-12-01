@@ -61,6 +61,21 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   check('show me: a control beside or above it does not', !O(panel, { left: 360, top: 600, right: 500, bottom: 640 }) && !O(panel, { left: 20, top: 300, right: 300, bottom: 590 }) && !O(panel, null));
 }
 
+// predictions and tolerances
+{
+  const W = kit.withinTol, P = kit.predictCheck;
+  check('tolerance: inside, on the edge (with rounding noise) and outside', W(0.113, 0.1111, 0.005) && W(0.1161, 0.1111, 0.005) && W(0.1 + 0.2, 0.3, 0) && !W(0.1171, 0.1111, 0.005));
+  check('tolerance: non-numbers never pass', !W(NaN, 1, 1) && !W('1', 1, 1) && !W(1, undefined, 1) && !W(Infinity, 1, 1e9) && W(1, 1, undefined));
+  const mc = { q: 'Which?', choices: ['a', 'b', 'c'], answer: 1 };
+  check('predict: a choice is right or wrong, nothing picked is not an answer', P(mc, 1).ok && !P(mc, 2).ok && P(mc, 2).kind === 'choice' && P(mc, -1) === null && P(mc, 3) === null && P(mc, undefined) === null);
+  const nm = { q: 'f?', answer: 2.76, tol: 0.1 };
+  check('predict: a number within tol is right', P(nm, 2.7).ok && P(nm, 2.86).ok && !P(nm, 2.9).ok && P(nm, NaN) === null);
+  check('predict: tol defaults to 2 % of the answer', P({ q: 'x', answer: 100 }, 101.9).ok && !P({ q: 'x', answer: 100 }, 102.5).ok && P({ q: 'x', answer: 0 }, 0).ok);
+  const N = kit.parseNum;
+  check('typed numbers: decimal comma, spaces, exponents; junk is NaN', N(' 0.25 ') === 0.25 && N('1,5') === 1.5 && N('-3') === -3 && N('2e-3') === 0.002 && N('.5') === 0.5 &&
+    isNaN(N('')) && isNaN(N('abc')) && isNaN(N('1.2.3')) && isNaN(N(null)) && N(7) === 7);
+}
+
 // concept maps: only vocabulary ids and relations survive, in the browser and on the server, and the two lists match
 {
   const V = require(path.join(root, 'web/learning/concepts.js'));
