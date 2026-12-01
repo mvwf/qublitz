@@ -439,7 +439,10 @@ $("timeLbl").addEventListener("change",()=>{ const v=parseFloat(String($("timeLb
 $("speed").addEventListener("input",()=>{ speed=+$("speed").value; $("speedLbl").textContent=speed.toFixed(2); });
 // the time slider reaches the full Schrödinger revival at t = 1/r
 function setTimeMax(){ $("time").max=Math.max(1.25, +(1.05/schRate).toFixed(2)); }
-$("schrate").addEventListener("input",()=>{ schRate=+$("schrate").value; $("schrateLbl").textContent=schRate.toFixed(2); setTimeMax(); drawAll(); });
+$("schrate").addEventListener("input",()=>{ schRate=+$("schrate").value; $("schrateLbl").textContent=schRate.toFixed(2); setTimeMax(); drawAll(); revTolShow(); });
+// the challenge tracker states the revival window when it draws the step; restate it for the new rate
+function revTolShow(){ const li=document.querySelector(".ql-ch li.now"), n=li&&li.querySelector(".ql-mark .ql-note");
+  if(n&&/0\.0015\/r/.test(li.textContent)) n.textContent="counts within ±"+revTol(); }
 // G8: rates above 0.5 flicker, so the slider stops at 0.5 unless "Allow up to 1" is ticked (a link or guided step with r > 0.5 ticks it)
 function setFast(on){ $("fastRate").checked=on; $("schrate").max=on?1:0.5;
   if(!on&&schRate>0.5){ schRate=0.5; $("schrate").value=0.5; $("schrateLbl").textContent="0.50"; setTimeMax(); drawAll(); } }
@@ -637,6 +640,9 @@ const chP = () => $("preset").value;
 // A mark only counts once the step's starting shape is set (read() is NaN until then), and the "How close"
 // readout names what is still to set up.
 const FIND_TOL = 0.005;
+// The revival sharpens as the rate grows (mode n is off by 2πn²·r·Δt), so its window is 0.0015/r in t: the same
+// overlap |⟨Ψ(0)|Ψ(t)⟩|² ≥ 0.967 at the edge at any rate, and ±0.005 at the default r = 0.3.
+const revTol = () => +(0.0015 / schRate).toFixed(5);
 function setupNear(parts) {        // parts: [[done, html naming the control still to set]]; null once all are set
   const left = parts.filter(p => !p[0]);
   return left.length ? { closeness: (parts.length - left.length) / parts.length, worst: left[0][1], note: 'Set this up, then mark the time.' } : null;
@@ -664,11 +670,11 @@ if (window.QL && QL.challenges && !PageKit.wantsGuided()) QL.challenges([
     near: () => setupNear([[chP() === 'mode', '"Initial shape u(x,0)" (set it to "Single mode")'], [chP() === 'mode' && modeN === 3, '"n" (set it to 3)']]),
     takeaway: 'Mode n decays as e<sup>−n²t</sup>, so n = 3 reaches 1/e at t = 1/9 ≈ 0.111, nine times sooner than n = 1. That 1/e time is the mode\'s time constant, 1/(αλ<sub>n</sub>) = L²/(απ²n²): a feature of size L/n smooths out in a time ∝ (L/n)², which is why sharp corners vanish first and why halving a length cools four times faster.' },
   { id: 'revival', target: '#time',
-    text: 'Set <b>"Initial shape u(x,0)"</b> back to <b>"Localized bump (Gaussian)"</b>. Find the time when the Schrödinger packet is back <i>exactly</i> where it started (not its mirror image) and press "📍 Mark this time".',
+    text: 'Set <b>"Initial shape u(x,0)"</b> back to <b>"Localized bump (Gaussian)"</b>. Find the time when the Schrödinger packet is back <i>exactly</i> where it started (not its mirror image) and press "📍 Mark this time". It counts within ±0.0015/r, which is ±0.005 at r = 0.3 (the revival gets sharper as r grows).',
     hint: 'Mode n turns by 2πn²·r t. When r t is a whole number every phase is a multiple of 2π, so Ψ revives at t = 1/r: 3.333 at the default "Schrödinger rate" 0.3 (watch r t on the Schrödinger plot reach 1.000). At t = 1/(2r) you get the mirror image instead.',
     predict: { q: 'At "Schrödinger rate" 0.3, when do you expect the packet to be back exactly?',
       choices: ['t = 0.3', 't = 1, like the wave', 't = 1/0.3 ≈ 3.33', 'Never, it has spread out for good'], answer: 2, reveal: 'pass' },
-    mark: { read: () => (isBump() ? t : NaN), get target() { return 1 / schRate; }, tol: FIND_TOL },
+    mark: { read: () => (isBump() ? t : NaN), get target() { return 1 / schRate; }, get tol() { return revTol(); } },
     near: () => setupNear([[isBump(), '"Initial shape u(x,0)" (set it to "Localized bump (Gaussian)")']]),
     takeaway: 'At t = 1/r every phase 2πn²rt is a whole number of turns, so Ψ(x,t) = Ψ(x,0) exactly. Nothing was lost while the packet looked smeared: Schrödinger evolution is unitary and reversible, while heat never brings the bump back. For a particle in a box the revival time is 2πħ/E<sub>1</sub> = 4mL²/(πħ), and such revivals are seen in experiments, for example with electron wave packets in Rydberg atoms.' },
   { id: 'beat', target: '#preset',
