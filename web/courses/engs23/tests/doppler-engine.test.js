@@ -46,6 +46,17 @@ const c = D.C_AIR;
   check('the pitch only falls during a straight flyover', mono);
 }
 
+// ---- the fitting sliders' parametrization: t0 is the moment the closest approach is heard ----
+{
+  const f0 = 80, v = 55, tc = 10;
+  check('flyoverFreqHeard passes through f0 at t0 for any D', [150, 350, 900].every(Dd => Math.abs(D.flyoverFreqHeard(tc, f0, v, Dd, tc) - f0) < 1e-9));
+  const a = D.flyoverFreqHeard(7, f0, v, 350, tc), b = D.flyoverFreq(7, f0, v, 350, tc - 350 / c);
+  check('flyoverFreqHeard is flyoverFreq with emission time t0 − D/c', Math.abs(a - b) < 1e-12);
+  // a change of D changes the slope at t0 but not where the curve crosses f0
+  const sl = Dd => (D.flyoverFreqHeard(tc + 1e-3, f0, v, Dd, tc) - D.flyoverFreqHeard(tc - 1e-3, f0, v, Dd, tc)) / 2e-3;
+  check('a nearer pass gives a steeper drop at the same time', sl(200) < sl(400) && sl(400) < 0, `${sl(200).toFixed(2)} vs ${sl(400).toFixed(2)} Hz/s`);
+}
+
 // ---- the rendered audio really carries the Doppler shift ----
 // A short-time FFT (Hann, as on the page) of the synthetic recording; the loudest bin near the fundamental is compared
 // with the predicted curve at several times.
