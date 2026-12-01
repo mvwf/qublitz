@@ -412,9 +412,9 @@ Schrödinger solution and the free-space rate of spontaneous emission. The sourc
     <details><summary>What this model leaves out</summary>
     <p class="note">Fine structure, the Lamb shift and hyperfine structure (they split and shift these lines by ~10⁻⁵ of
     their wavelength, e.g. Lyman-α is really two lines at 121.5668 and 121.5674 nm, while for He⁺ and Li²⁺ the gross-structure wavelengths shown here sit ~0.002 nm from the measured lines, because fine structure grows as Z⁴); photoionization above the ionization energy;
-    optical pumping, which matters most for the <b>2s start</b>: an atom driven from 2s to np falls back to 2s only ~12% of the time
-    (3p → 1s is 88%), so after about 8 scattered photons it has left 2s for good, and the Balmer steady state, saturation and
-    flopping shown here are an idealised closed system (in the other direction, an atom driven on 1s→3p falls to 2s 11.8% of the time and stays there, so a real experiment slowly
+    optical pumping, which matters most for the <b>2s start</b>: an atom driven from 2s to 3p falls back to 2s only 11.8% of the time
+    (3p → 1s is 88.2%), so it scatters about 1/0.882 ≈ 1.1 photons on average before it has left 2s for good, and the Balmer steady state, saturation and
+    flopping shown here are an idealised closed system (in the other direction, an atom driven on 1s→3p falls to 2s 11.8% of the time and stays there, after about 0.882/0.118 ≈ 7 to 8 Lyman-β photons, so a real experiment slowly
     empties the ground state); and the two-level Bloch equations treat each line on its own. Real Lyman-α light is
     vacuum ultraviolet, so these experiments run in vacuum, with light made by nonlinear frequency mixing (four-wave mixing in mercury vapour for a continuous source:
     Eikema, Walz &amp; Hänsch 2001). The record-precise 1s→2s measurement instead uses two 243 nm photons
@@ -900,7 +900,7 @@ const drawBloch = lab(function () {
     shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: ss, y1: ss, line: { color: GOLD, dash: 'dash', width: 1.5 } }],
   }, CONFIG);
   $('blochNote').innerHTML = `One atom at rest, ${H.label(...st.start)} → ${H.label(line.n, line.l)}, Rabi frequency Ω/2π = ${fmtHz(Om / 2 / Math.PI)}, detuning
-    ${fmtHz(Math.abs(hit.off))}, decay Γ/2π = ${fmtHz(line.Gamma / 2 / Math.PI)}. ${Om > line.Gamma ? 'Ω > Γ: the population <b>Rabi-flops</b> before decay damps it.' : 'Ω < Γ: decay wins, so the population rises smoothly with no oscillation.'}
+    ${fmtHz(Math.abs(hit.off))}, decay Γ/2π = ${fmtHz(line.Gamma / 2 / Math.PI)}. ${Om > line.Gamma ? 'Ω > Γ: the population <b>Rabi-flops</b> before decay damps it.' : 'Ω < Γ: decay dominates, so the population rises with little or no overshoot (it is underdamped once Ω > Γ/4).'}
     It settles at the dashed steady state, (Ω²/4)/(Δ² + Γ²/4 + Ω²/2) = ${ss.toPrecision(3)}, which never exceeds ½: a laser left on cannot invert a two-level atom (a short π pulse can: see the pulse lab).`;
 });
 const drawCascade = lab(function () {
@@ -1127,11 +1127,11 @@ const ITEMS = [
     takeaway: `From 2s the laser drives 2s → np, the Balmer series 1/λ = R(1/4 − 1/n²), which lands in the visible (Hα is the red ${hW.Ha} nm line). Atoms can wait in 2s because it lives 0.12 s: Δl = 0 forbids a one-photon decay to 1s.` },
   { id: 'mystery', name: 'Mystery atom', ok: () => checks.mystery, target: '#atomSel',
     text: `Set ${q('Atom')} to ${q('Mystery atom: which one is it?')}, read the survey, and pick the right symbol in the ${q('Mystery atom')} box above the plot.`,
-    hint: `Hydrogen's Lyman-α is at ${hW.a} nm. It scales as 1/Z², so He⁺ (Z = 2) has it near 30.4 nm and Li²⁺ (Z = 3) near 13.5 nm. H, D and T differ by only 0.03 to 0.04 nm: zoom on the line to tell them apart.`,
+    hint: `Hydrogen's Lyman-α is at ${hW.a} nm. It scales as 1/Z², so He⁺ (Z = 2) has it near 30.4 nm and Li²⁺ (Z = 3) near 13.5 nm. D and T sit 0.033 and 0.044 nm below H, and only 0.011 nm apart: zoom on the line to tell them apart.`,
     takeaway: `Hydrogen-like lines follow 1/λ = Z²R<sub>M</sub>(1/n₁² − 1/n₂²). Z sets the big shift, and the nuclear mass M a small one through R<sub>M</sub> = R<sub>∞</sub>/(1 + m<sub>e</sub>/M): deuterium's Lyman-α is 0.033 nm shorter than hydrogen's.` },
   { id: 'pulse', name: 'π pulse in the lab', ok: () => checks.pulse, target: '#pInten',
     text: `In the <b>Pulse lab</b>, raise ${q('Intensity (W/cm²)')} until ${q('Atoms excited after the pulse')} is above 90%, press ${q('π pulse')}, then open ${q('Try the same pulse on a qubit in the Virtual Qubit Lab ↗')}.`,
-    hint: `On Lyman-α the π pulse must be much shorter than τ = 1.60 ns. At 0.10 W/cm² it takes 60.4 ns and leaves 1% excited. Type 2000 in the pulse lab's W/cm² box (0.43 ns, about 91%).`,
+    hint: `On Lyman-α the π pulse must be much shorter than τ = 1.60 ns. At 0.10 W/cm² it takes 60.4 ns and leaves under 1% excited (0.7%). Type 2000 in the pulse lab's W/cm² box (0.43 ns, about 91%).`,
     takeaway: `A π pulse lasts π/Ω and turns |g⟩ into |e⟩, like an X gate on a qubit. It only works when Ω ≫ Γ, so that the pulse is short next to the lifetime. The lab gets the same Ωt, Δ/Ω and Γ/Ω, so its P(|1⟩) follows ρ<sub>ee</sub> here.` },
   { id: 'pump', name: 'Leaky cycle and Empty 2s', ok: () => checks.pump && checks.empty, target: '#dlPreset',
     text: `In <b>Drive and decay</b>, press ${q('Leaky cycle')} and ${q('Run ▶')} to pump atoms into the dark 2s. Then press ${q('Empty 2s')} and ${q('Run ▶')} to send them back to 1s with the Hα laser.`,
