@@ -118,3 +118,13 @@ if (window.QL) QL.learning({
       explain: 'That slow, quadratic start is the real quantum Zeno effect: measure N times within a fixed time and the chance of ever finding |1⟩ shrinks toward zero as N grows. The 2.5 s freeze after two misses in 4 s is a game rule standing in for measuring nonstop; a real qubit is not frozen for a set time.' },
   ],
 });
+
+// Site-copy fix for the Mission 1 card (ENGS 23 class feedback). The card shows the mission's `win` line followed
+// by the debrief's concept line, and for Mission 1 both said the Born rule sentence, so the card repeated itself.
+// The game is vendored byte-for-byte, so the line is replaced here, in the site's copy only. The guard matches the
+// vendored text exactly, so this does nothing once the game repo changes the line and it is re-vendored.
+(function () {
+  const M = window.DuelCore && Array.isArray(window.DuelCore.DUEL_MISSIONS) ? window.DuelCore.DUEL_MISSIONS[0] : null;
+  if (M && M.id === 0 && M.win === 'Born rule: the probability you read on the HUD is the probability you got.')
+    M.win = 'Rotate, then measure: you turned Sage toward |1⟩, and the MEASURE found it there.';
+})();

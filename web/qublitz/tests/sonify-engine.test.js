@@ -51,5 +51,37 @@ const back = S.parseWav(S.toWav(tone, 22050));
 check('WAV write/read round trip', back.sampleRate === 22050 && err(back.samples, tone, 1) < 1 / 16000,
   `max error ${err(back.samples, tone, 1).toExponential(1)}`);
 
+// rowSpectrum: the plotted spectrum of e(t)·cos(2πft) peaks at the carrier even when the image has too few columns
+// to sample it. An 800-column row over 4 s has 200 samples per second, so an rfft over the columns puts a 130.81 Hz
+// carrier at 200 − 130.81 = 69.19 Hz (the ENGS 23 report). The bins are 1/duration = 0.25 Hz apart.
+const argmax = a => { let k = 0; for (let j = 1; j < a.length; j++) if (a[j] > a[k]) k = j; return k; };
+{
+  const cols = 800, dur = 4, f = 130.81, env = new Float64Array(cols).fill(0.5);
+  const cold = S.rfftFreq(cols, dur / cols)[argmax(S.rfftMag(S.modulate(env, S.timeAxis(cols, 0, dur), f)))];
+  const sp = S.rowSpectrum(env, dur, f), peak = sp.freq[argmax(sp.mag)];
+  check('rowSpectrum: 130.81 Hz on 800 columns over 4 s peaks at the carrier', Math.abs(peak - f) <= 0.125 && Math.abs(cold - 69.19) <= 0.125,
+    `peak ${peak} Hz (one sample per column gives ${cold} Hz)`);
+  check('rowSpectrum: bins stay 1/duration apart', Math.abs(sp.freq[1] - 1 / dur) < 1e-12, `${sp.freq[1]} Hz`);
+}
+{
+  // A carrier on a bin with a constant envelope a: |rfft| over the columns is a·cols/2, and rowSpectrum keeps that scale.
+  const cols = 674, dur = 4, f = 130, a = 0.6, sp = S.rowSpectrum(new Float64Array(cols).fill(a), dur, f);
+  const k = argmax(sp.mag), want = a * cols / 2;
+  check('rowSpectrum: peak height matches an rfft over the columns', sp.freq[k] === f && Math.abs(sp.mag[k] - want) / want < 0.01,
+    `${sp.mag[k].toFixed(2)} vs ${want.toFixed(2)}`);
+}
+{
+  // Sidebands: e(t) = 0.5 + 0.3·cos(2π·10 t) on a well sampled row puts side peaks at f ± 10 Hz, each (0.3/2)/0.5 = 0.3
+  // of the carrier height, and f = 0 gives back the plain rfft over the columns.
+  const cols = 4000, dur = 2, f = 440, t = S.timeAxis(cols, 0, dur);
+  const env = Float64Array.from(t, x => 0.5 + 0.3 * Math.cos(2 * Math.PI * 10 * x));
+  const sp = S.rowSpectrum(env, dur, f), at = hz => sp.mag[Math.round(hz * dur)];
+  const ratio = at(f + 10) / at(f), ratioLo = at(f - 10) / at(f);
+  check('rowSpectrum: side peaks at f ± 10 Hz, 0.3 of the carrier', Math.abs(ratio - 0.3) < 0.01 && Math.abs(ratioLo - 0.3) < 0.01,
+    `${ratioLo.toFixed(3)}, ${ratio.toFixed(3)}`);
+  const z = S.rowSpectrum(env, dur, 0);
+  check('rowSpectrum: f = 0 is the rfft over the columns', err(z.mag, S.rfftMag(env)) < 1e-12 && z.n === cols);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
