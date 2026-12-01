@@ -76,6 +76,19 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
     isNaN(N('')) && isNaN(N('abc')) && isNaN(N('1.2.3')) && isNaN(N(null)) && N(7) === 7);
 }
 
+// find-the-time marks and near-miss readouts
+{
+  const M = kit.nearMiss;
+  const a = M([{ name: 'f₀', value: 101, target: 100, tol: 2 }, { name: 'v', value: 60, target: 50, tol: 4 }, { name: 't₀', value: 3.1, target: 3, tol: 0.2 }]);
+  check('near miss: the worst parameter is measured in its own tolerance', a.worst === 'v' && a.off === 2.5 && !a.ok && Math.abs(a.closeness - 0.4) < 1e-9, JSON.stringify(a));
+  const b = M([{ name: 'f₀', value: 101, target: 100, tol: 2 }, { name: 'v', value: 53.9, target: 50, tol: 4 }]);
+  check('near miss: all within tolerance is ok with closeness 1', b.ok && b.closeness === 1 && b.worst === 'v');
+  check('near miss: unusable parameters are skipped, none at all gives null', M([{ name: 'x', value: 1, target: 1, tol: 0 }]) === null && M([]) === null && M(null) === null);
+  const F = kit.fmtTol;
+  check('mark readout: decimals follow the tolerance', F(0.11804, 0.005) === '0.1180' && F(2.7612, 0.1) === '2.76' && F(512.4, 5) === '512.4' && F(1.23456, 0) === '1.235', [F(0.11804, 0.005), F(2.7612, 0.1), F(512.4, 5)].join(' '));
+  check('mark: 1/9 within ±0.005 passes at 0.115 and fails at 0.117', kit.withinTol(0.115, 1 / 9, 0.005) && !kit.withinTol(0.117, 1 / 9, 0.005));
+}
+
 // concept maps: only vocabulary ids and relations survive, in the browser and on the server, and the two lists match
 {
   const V = require(path.join(root, 'web/learning/concepts.js'));
