@@ -17,9 +17,9 @@ if (window.QL) QL.learning({
   howTo: [
     'The gong loads first. Press <b>▶ Play</b> and watch the white playhead move across its partials.',
     'Pick a <b>Test</b> signal from <b>Recordings</b>: two tones, two clicks, a chirp, or a tone that aliases.',
-    'Change <b>Window (FFT size)</b> on the two-tone and two-click tests: one needs a long window, the other a short one.',
+    'Change <b>Window (FFT size)</b> on the two-tone and two-click tests: one needs a long window, the other a short one. The readout beside it gives the bin spacing f<sub>s</sub>/N and the window length N/f<sub>s</sub>.',
     'Press <b>🎙 Live mic</b> and whistle or sing a note; look for evenly spaced lines.',
-    'Pick <b>Doppler: a propeller plane flies past</b> and drag the sliders until the dashed curve locks onto the lines; then <b>Doppler: two flyovers</b> and tap the map to find the hidden microphone.',
+    'Pick <b>Doppler: a propeller plane flies past</b> and drag the sliders until the dashed curve locks onto the lines (the fit score says which slider is furthest off). Then <b>Doppler: two flyovers</b> and tap the map to find the hidden microphone within 400 m.',
     'For predictions with feedback, <a href="?guided=1">try the guided version</a>.',
   ],
   goals: [
