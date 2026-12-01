@@ -11,7 +11,8 @@
  *     a list of selectors), asks for a prediction (step.choices with step.answer = index, or a
  *     number with step.answer, step.tol and step.unit), and only then reveals: apply(step.reveal),
  *     uncover, and show step.explain. Progress is kept in localStorage when the browser allows it.
- *     Optional hooks: onStep(index) whenever a step (or, with index = steps.length, the summary) is shown,
+ *     Optional hooks: onStep(index, answered) whenever a step (or, with index = steps.length, the summary) is
+ *     shown, where answered[i] is true once step i's prediction is locked in,
  *     onAnswer(index, right, pick) when a prediction is locked in, onDone(right, total) when the last
  *     step's Finish is pressed.
  */
@@ -174,7 +175,7 @@
     function render(fresh) {
       if (k >= steps.length) showSummary(); else showStep(fresh);
       save();
-      if (opts.onStep) try { opts.onStep(k); } catch (e) { /* a hook must not break the step */ }
+      if (opts.onStep) try { opts.onStep(k, answers.map(x => x != null)); } catch (e) { /* a hook must not break the step */ }
     }
 
     panel.addEventListener('click', e => {

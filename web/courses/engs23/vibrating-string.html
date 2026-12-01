@@ -452,7 +452,7 @@ if (window.QUBLITZ_STANDALONE) {
     // grey: the harmonics worth showing (≥ 2 % of the largest); red: every harmonic on the string (|a_n| > 1e-4, as for the ✕ on the
     // bars) that has a node under the pickup, however faint, so the silent mode is always marked
     pl.forEach((i,idx)=>{ const mid=bandH*(idx+0.5), half=bandH/2-7, Xl=Xb-lenFrac(i)*plotW, u=pickupU(i), shown=new Set(shownModes()), quiet=[];
-      modes.forEach((md,k)=>{ const a=coeffs[k]||0; if(Math.abs(a)<=1e-4) return; const silent=Math.abs(shapeAt(k,u))<SILENT; if(!silent && !shown.has(k)) return; if(silent) quiet.push(k+1);
+      modes.forEach((md,k)=>{ const a=coeffs[k]||0; if(Math.abs(a)<=1e-4) return; const silent=!hideSilent && Math.abs(shapeAt(k,u))<SILENT; if(!silent && !shown.has(k)) return; if(silent) quiet.push(k+1);
         sx.strokeStyle= silent ? '#c84b31' : 'rgba(155,176,166,0.75)'; sx.lineWidth= silent ? 1.5 : 1; const t= silent ? 5 : 3;
         sx.beginPath(); modeNodes(k).forEach(z=>{ const X=Xl+(Xb-Xl)*z; sx.moveTo(X,mid-t); sx.lineTo(X,mid+t); }); sx.stroke(); });
       if(quiet.length){ sx.fillStyle='#c84b31'; sx.font='10px -apple-system,sans-serif'; sx.textAlign='left';
@@ -475,6 +475,9 @@ if (window.QUBLITZ_STANDALONE) {
   // The pickup reads the string's POSITION at its location: y(x_pickup,t), summed over played strings.
   // The pickup sits a fixed distance from the bridge, so each string is sampled at 1 - d/L_i.
   function pickupU(i){ return Math.max(0,Math.min(1, 1 - pickupPos/lenFrac(i))); }
+  // Guided steps 1 to 3 hide the silent-mode marks (red node ticks, "n = … silent", ✕ on the bar): step 3 asks for that
+  // mode, so they stay off until its prediction is locked in. Free exploration always shows them.
+  let hideSilent=false;
   const SILENT=0.1;   // |mode shape at the pickup| below this counts as "on a node" (for sin(nπu): within 0.032/n of a node)
   // Harmonics worth marking: the modes the shape actually contains (at least 2 % of the largest coefficient).
   function shownModes(){ const top=Math.max(1e-9,...coeffs.map(Math.abs)); const out=[]; coeffs.forEach((a,k)=>{ if(k<modes.length && Math.abs(a)>=0.02*top && Math.abs(a)>1e-4) out.push(k); }); return out; }
@@ -669,7 +672,7 @@ if (window.QUBLITZ_STANDALONE) {
       const hh=bh*wgt;
       bx.fillRect(x, mid-Math.max(hh,0), bw, Math.abs(hh)||0.6);
       if(hh<0) bx.fillRect(x, mid, bw, -hh);
-      if(u!=null && Math.abs(a)>1e-4 && wgt<SILENT){ bx.fillStyle='#c84b31'; bx.font='bold 11px -apple-system,sans-serif'; bx.textAlign='center';
+      if(u!=null && !hideSilent && Math.abs(a)>1e-4 && wgt<SILENT){ bx.fillStyle='#c84b31'; bx.font='bold 11px -apple-system,sans-serif'; bx.textAlign='center';
         bx.fillText('✕', x+bw/2, (bh>=0 ? mid-Math.abs(bh) : mid+Math.abs(bh)+9) - 3); }
       bx.fillStyle='#9bb0a6'; bx.font='10px -apple-system,sans-serif'; bx.textAlign='center';
       bx.fillText(k+1, x+bw/2, h-7);
@@ -1036,8 +1039,14 @@ if (window.QUBLITZ_STANDALONE) {
       choices:['None, it just gets louder','Even harmonics only (2f, 4f, …)','Odd harmonics only (3f, 5f, …)','All harmonics'], answer:2,
       explain:'tanh flattens the top and bottom of the sine by the same amount, so the output still satisfies V(t + T/2) = −V(t). Any signal with that half-wave symmetry has only odd harmonics. Clipping invents frequencies the string never had: that is distortion. An amp that clips the top and bottom differently would add even harmonics too.' },
   ];
+  const PICKUP_STEP=2;   // 0-based index of 'What the pickup cannot hear'
+  function setHideSilent(v){ if(hideSilent===v) return; hideSilent=v; drawStrings(); drawBars(); }
   function startGuided(){ QLK.event('mode',{level:'guided'});
-    PageKit.guided({ steps:GUIDED, apply:applyState, before:document.querySelector('.wrap'), key:'vibrating-string', ...qlGuided(GUIDED, 'vibrating-string', {1:'pluck',2:'pluck',5:'clip'}) }); }
+    const ql=qlGuided(GUIDED, 'vibrating-string', {1:'pluck',2:'pluck',5:'clip'});
+    PageKit.guided({ steps:GUIDED, apply:applyState, before:document.querySelector('.wrap'), key:'vibrating-string', ...ql,
+      onStep:(i,answered)=>{ ql.onStep(i); setHideSilent(i<=PICKUP_STEP && !(answered && answered[PICKUP_STEP])); },
+      onAnswer:(i,ok,pick)=>{ ql.onAnswer(i,ok,pick); if(i===PICKUP_STEP) setHideSilent(false); },
+      onExit:()=>setHideSilent(false) }); }
 
   layout(); layoutFret(); buildBasis(); updateChord(); drawFretboard(); setPreset('mode1');
   { const st=readQuery(); if(Object.keys(st).length) applyState(st); }
