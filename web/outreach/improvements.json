@@ -1,1 +1,241 @@
-[]
+[
+ {
+  "date": "2026-11-12",
+  "game": "trio",
+  "change": "Taller Draw u(x,0) strip (104 to 260 px) on the Three Equations page, so the starting shape is easy to sketch, also on phones.",
+  "because": "Requested by ENGS 23 students for the extra credit (before the brief existed). Should move average visit and level completion.",
+  "pr": "https://github.com/mvwf/qublitz/pull/195"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "trio",
+  "change": "A Fourier bar drag now changes only the bar that was grabbed (mouse, pen and touch).",
+  "because": "ENGS 23 class feedback brief item E4, a drag that drifted sideways rewrote every bar it crossed. Should move level completion and average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/198"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "string",
+  "change": "Guided mode hides the silent-mode marks until the step 3 prediction is answered.",
+  "because": "ENGS 23 class feedback brief item V1, the answer to step 3 was on screen before the question. Should make the step 3 question right-rate an honest number (expect it to drop first).",
+  "pr": "https://github.com/mvwf/qublitz/pull/199"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "trio",
+  "change": "Challenge panel can be dragged by its header and keeps its spot per page. Shared, on every page with challenges.",
+  "because": "ENGS 23 class feedback brief item G2 (5 mentions), the panel could not be moved and covered buttons. Should move level completion and average visit on challenge pages.",
+  "pr": "https://github.com/mvwf/qublitz/pull/200"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "hydrogen",
+  "change": "Lab checklist items pass only on the intended state and show when they complete.",
+  "because": "ENGS 23 class feedback brief items H2, H3 and the Hydrogen false and missed completions in G6. Should move level completion (fewer false passes at first, no missed ones).",
+  "pr": "https://github.com/mvwf/qublitz/pull/201"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "string",
+  "change": "Challenges show a Show hint button instead of opening the hint after 40 s. Shared, on every page with challenges.",
+  "because": "ENGS 23 class feedback brief item G4, hints popped up before students had read the question. Should move questions right and the learned rating.",
+  "pr": "https://github.com/mvwf/qublitz/pull/202"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "trio",
+  "change": "Each challenge step can have a Show me link that scrolls to and highlights its control. Shared, on every page with challenges.",
+  "because": "ENGS 23 class feedback brief item G3 (21 mentions), students could not find the control a step named. Should move level completion and average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/203"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "trio",
+  "change": "A Why it works takeaway after each challenge step, and predictions that need an answer. Shared, on every page with challenges.",
+  "because": "ENGS 23 class feedback brief item G5 (20 mentions) and the brute-force point of G6. Should move questions right and the learned rating.",
+  "pr": "https://github.com/mvwf/qublitz/pull/204"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "hydrogen",
+  "change": "Live wavelength cursor, the chosen pulse type highlighted, and a legible decay board with 100 atoms.",
+  "because": "ENGS 23 class feedback brief items H5, H6 and H8 (all P0). Should move level completion and average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/205"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "drum",
+  "change": "Hear two modes plays the selected pair and names it, and the tile labels are checked by a test.",
+  "because": "ENGS 23 class feedback brief items D1 and D3, the button always played (1,0) + (1,1). Should move questions right on the mode-ratio questions.",
+  "pr": "https://github.com/mvwf/qublitz/pull/206"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "drum",
+  "change": "Mode tiles re-lay out when their width changes, and challenge 1 needs the fundamental watched.",
+  "because": "ENGS 23 class feedback brief items D6 (tiles shrank until reload) and G6 (challenge 1 passed by selecting the fundamental only). Should move level completion (fewer false passes) and script errors.",
+  "pr": "https://github.com/mvwf/qublitz/pull/207"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "trio",
+  "change": "Mark this time button with a stated tolerance, a near-miss readout, and checks that rerun on every input. Shared, on every page with challenges.",
+  "because": "ENGS 23 class feedback brief item G6 (P0 and P1), students overshot find-the-time steps and some steps ticked only after a reload. Should move level completion.",
+  "pr": "https://github.com/mvwf/qublitz/pull/208"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "drum",
+  "change": "Shared effects helper with one animation loop that sleeps off screen, plus WebGL and blank-canvas notices. Adopted by pages in wave 3.",
+  "because": "ENGS 23 class feedback brief item G8 (10 mentions), Drum Head and Hydrogen lagged and some browsers showed blank panels. Should move average visit and script errors.",
+  "pr": "https://github.com/mvwf/qublitz/pull/209"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "sonify",
+  "change": "Sonify spectrum shows the peak at the carrier, the last challenge waits for a held clean-peak row, and Arena Mission 1 has its own win line.",
+  "because": "ENGS 23 class feedback brief, Other modules Sonify Images (P0), G6 false completion and Qublitz Arena (P0). Should move questions right on the spectrum question and Sonify level completion (fewer false passes).",
+  "pr": "https://github.com/mvwf/qublitz/pull/210"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "string",
+  "change": "Depth picker shown only where depth changes something, one Play button style, and an audio limiter in the shared parts.",
+  "because": "ENGS 23 class feedback brief item G9 (shared parts), the depth picker appeared to do nothing and some outputs were too quiet or clanged. Should move average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/211"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "trio",
+  "change": "Three Equations wave 3. Controls sit beside the plots, Mark this time, takeaways on every step, less text up front.",
+  "because": "ENGS 23 class feedback brief items G1, G3, G5, G6, G7, G8, G9 and E1 to E3, E5 to E8. Should move level completion, questions right and average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/212"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "drum",
+  "change": "Drum Head wave 3. Class labels for the modes, sound buttons beside the drum, Sand, readouts and a lighter animation.",
+  "because": "ENGS 23 class feedback brief items G1, G3, G5 to G9 and D2, D4, D5, D7 to D12. Should move level completion, questions right, average visit and script errors.",
+  "pr": "https://github.com/mvwf/qublitz/pull/213"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "string",
+  "change": "Vibrating String wave 3. Sticky Controls bar, clearer step text, Sustain and a clipping section.",
+  "because": "ENGS 23 class feedback brief items G1, G3, G5 to G9, E3 and V2 to V11. Should move level completion and average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/214"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "hydrogen",
+  "change": "Hydrogen wave 3. The Lab checklist moves into the shared panel with a Start here line, and a click on a line zooms to it.",
+  "because": "ENGS 23 class feedback brief items H1, H4, H7, H9 to H12 and G1, G3, G5, G7, G8, G9. Should move level completion (checklist steps), average visit and debriefs sent.",
+  "pr": "https://github.com/mvwf/qublitz/pull/215"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "arena",
+  "change": "Wave 3 for six other modules. Arena checkpoint Why card, Sonify predictions, Resonator typed values and tab 2 badge, Copter drive clock, Beamline qubit explainer and easier level 9, Rabi Rider legend.",
+  "because": "ENGS 23 class feedback brief, Other modules (P1) with G3, G5 and G8. Should move questions right on the Arena checkpoints, and level completion on Beamline level 9.",
+  "pr": "https://github.com/mvwf/qublitz/pull/216"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "spectrogram",
+  "change": "Spectrogram wave 3. Fit score with decoupled sliders, stated tolerances, readouts and a blank-render notice.",
+  "because": "ENGS 23 class feedback brief items S1 to S7 and G1, G3, G5 to G9. Should move level completion and script errors (blank renders in Brave).",
+  "pr": "https://github.com/mvwf/qublitz/pull/217"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "fridge",
+  "change": "A page can choose the corner its challenge panel starts in (Fridge Noise, Qubit Copter and EP and TPDs use it).",
+  "because": "Follow-up to brief item G2, the panel covered plots at 1366x768 on some pages (found in #212 and #215). Should move level completion on those pages.",
+  "pr": "https://github.com/mvwf/qublitz/pull/218"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "copter",
+  "change": "Qubit Copter hints on request in Learn, and Free flight challenges with predictions.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9 (G4 and G5 in particular, \"mostly clicking buttons until the arrow hit the ring\"). Should move questions right and level completion.",
+  "pr": "https://github.com/mvwf/qublitz/pull/219"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "sonify",
+  "change": "Sonify controls beside the plots, a Start here line, a sidebands prediction and a near-miss readout.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move average visit and questions right.",
+  "pr": "https://github.com/mvwf/qublitz/pull/220"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "fridge",
+  "change": "Fridge Noise Explorer guided challenges with predictions and takeaways.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move level completion, questions right and debriefs sent.",
+  "pr": "https://github.com/mvwf/qublitz/pull/221"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "arena",
+  "change": "Arena asks a prediction before each training mission and shows a why-it-works takeaway after.",
+  "because": "ENGS 23 class feedback brief, lessons G1 and G5 (20 mentions). Should move questions right and the learned rating.",
+  "pr": "https://github.com/mvwf/qublitz/pull/222"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "rider",
+  "change": "Rabi Rider asks a prediction before key missions and gives a one-line takeaway after each.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9 (G5 in particular). Should move questions right and the learned rating.",
+  "pr": "https://github.com/mvwf/qublitz/pull/223"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "qubit-lab",
+  "change": "Virtual Qubit Lab guided challenges that tie each experiment to the games.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move level completion and average visit.",
+  "pr": "https://github.com/mvwf/qublitz/pull/224"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "string",
+  "change": "Page sound goes through the shared level and limiter, with one Play button style (Vibrating String, Drum Head, Spectrogram, Sonify).",
+  "because": "ENGS 23 class feedback brief item G9, String and Sonify were too quiet and some string settings clanged. Should move average visit and the fun rating.",
+  "pr": "https://github.com/mvwf/qublitz/pull/225"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "errorsweeper",
+  "change": "ErrorSweeper guided challenges from lamps to stabilizers, with syndrome and distance readouts.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move level completion and questions right.",
+  "pr": "https://github.com/mvwf/qublitz/pull/226"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "beamline",
+  "change": "Beamline asks a prediction before firing on five more levels and says what each qubit got.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9 (G5 in particular). Should move questions right and the learned rating.",
+  "pr": "https://github.com/mvwf/qublitz/pull/227"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "readout",
+  "change": "Readout Lab predictions, takeaways, Show me and typed values on every step.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move level completion and questions right.",
+  "pr": "https://github.com/mvwf/qublitz/pull/228"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "ep-tpd",
+  "change": "Exceptional Points and TPDs guided challenges with predictions and takeaways.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move level completion and questions right.",
+  "pr": "https://github.com/mvwf/qublitz/pull/229"
+ },
+ {
+  "date": "2026-12-01",
+  "game": "resonator",
+  "change": "Resonator Lab TLS step, predictions on wind and fit, and links to the Readout and Qubit labs.",
+  "because": "ENGS 23 class feedback brief, lessons G1 to G9. Should move level completion and questions right on the TLS objective.",
+  "pr": "https://github.com/mvwf/qublitz/pull/230",
+  "objective": "tls"
+ }
+]
