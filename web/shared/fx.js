@@ -44,8 +44,19 @@
     return d.n === 0 || d.fraction >= (o.share == null ? 0.985 : o.share);
   }
 
+  // Loudness: the gain that brings samples to rms (default 0.2), unless the peak would pass `peak` (1.5: the limiter
+  // takes the rest), never more than `max` (30). Silence (or no samples) gives 1.
+  function normGain(samples, opts) {
+    const o = opts || {}, n = samples ? samples.length : 0;
+    let sum = 0, pk = 0;
+    for (let i = 0; i < n; i++) { const v = samples[i]; if (v === v) { sum += v * v; const a = v < 0 ? -v : v; if (a > pk) pk = a; } }
+    if (!n || pk < 1e-6) return 1;
+    const rms = Math.sqrt(sum / n);
+    return Math.max(0, Math.min((o.rms == null ? 0.2 : o.rms) / rms, (o.peak == null ? 1.5 : o.peak) / pk, o.max == null ? 30 : o.max));
+  }
+
   if (typeof root.document === 'undefined') {
-    if (typeof module !== 'undefined') module.exports = { frameDue, frameDt, dominantColor, isBlankPixels };
+    if (typeof module !== 'undefined') module.exports = { frameDue, frameDt, dominantColor, isBlankPixels, normGain };
     return;
   }
 
@@ -210,9 +221,53 @@
     return false;
   }
 
+  // ── Play buttons (class ql-play, styled by outreach.js and retro.js) ────────────────────────────────────
+  function setPlaying(btn, on, labels) {
+    const b = typeof btn === 'string' ? doc.querySelector(btn) : btn;
+    if (!b) return;
+    const L = labels || {};
+    b.textContent = on ? (L.pause || '⏸ Pause') : (L.play || '▶ Play');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.classList.toggle('ql-playing', !!on);
+  }
+
+  // ── Audio output: normalise, then limit ──────────────────────────────────────────────────────────────
+  // Every source goes into .input; loudness is set once per sound with level(samples), and the limiter keeps a
+  // harsh setting from clipping.
+  function audioOut(ctx, opts) {
+    const o = opts || {};
+    const norm = ctx.createGain(), limiter = ctx.createDynamicsCompressor(), volume = ctx.createGain();
+    const set = (param, v) => { if (param && typeof v === 'number') { try { param.setValueAtTime(v, ctx.currentTime); } catch (e) { param.value = v; } } };
+    set(limiter.threshold, o.threshold == null ? -6 : o.threshold); set(limiter.knee, 0); set(limiter.ratio, o.ratio == null ? 20 : o.ratio);
+    set(limiter.attack, 0.003); set(limiter.release, 0.1);
+    set(volume.gain, o.volume == null ? 1 : o.volume);
+    norm.connect(limiter); limiter.connect(volume); volume.connect(o.destination || ctx.destination);
+    return {
+      input: norm, norm, limiter, volume,
+      setVolume(v) { volume.gain.setTargetAtTime(Math.max(0, +v || 0), ctx.currentTime, 0.02); },
+      level(samples, lo) { const g = normGain(samples, lo); norm.gain.setTargetAtTime(g, ctx.currentTime, 0.01); return g; },
+      disconnect() { try { norm.disconnect(); limiter.disconnect(); volume.disconnect(); } catch (e) { /* already */ } },
+    };
+  }
+  // Scale samples (a Float32Array, or every channel of an AudioBuffer) in place to the normGain loudness.
+  function normalize(x, opts) {
+    if (!x) return 1;
+    if (typeof x.getChannelData === 'function') {
+      const chans = []; for (let c = 0; c < x.numberOfChannels; c++) chans.push(x.getChannelData(c));
+      let g = Infinity; for (const ch of chans) g = Math.min(g, normGain(ch, opts));
+      if (!isFinite(g)) g = 1;
+      if (g !== 1) for (const ch of chans) for (let i = 0; i < ch.length; i++) ch[i] *= g;
+      return g;
+    }
+    const g = normGain(x, opts);
+    if (g !== 1) for (let i = 0; i < x.length; i++) x[i] *= g;
+    return g;
+  }
+
   root.QFX = {
     animate, onReducedMotion, get reducedMotion() { return reduced; },
     hasWebGL, needWebGL, watchWebGL, isBlankCanvas, checkCanvas, message,
-    _pure: { frameDue, frameDt, dominantColor, isBlankPixels },
+    setPlaying, audioOut, normGain, normalize,
+    _pure: { frameDue, frameDt, dominantColor, isBlankPixels, normGain },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

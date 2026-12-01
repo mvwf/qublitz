@@ -329,6 +329,11 @@ check('the published site is not a test host', !kit.isTestHost('mvwf.github.io',
   check('fx: faint noise over black is still blank', fx.isBlankPixels(noisy));
   check('fx: a real picture is not blank', !fx.isBlankPixels(plot) && fx.dominantColor(plot).fraction < 0.2);
   check('fx: a transparent canvas is blank, and no pixels at all is blank', fx.isBlankPixels(empty) && fx.isBlankPixels(new Uint8ClampedArray(0)));
+  const tone = a => Float32Array.from({ length: 4800 }, (_, i) => a * Math.sin(2 * Math.PI * 440 * i / 48000));
+  const gq = fx.normGain(tone(0.01)), gl = fx.normGain(tone(0.9)), gc = fx.normGain(tone(0.01).map((v, i) => (i === 7 ? 0.5 : v)));
+  check('audio: a quiet tone is raised to rms 0.2 and a loud one lowered', Math.abs(gq * 0.01 / Math.SQRT2 - 0.2) < 1e-3 && gl < 1 && Math.abs(gl * 0.9 / Math.SQRT2 - 0.2) < 1e-3, `${gq} ${gl}`);
+  check('audio: one click caps the gain at peak 1.5, and the gain never passes max', Math.abs(gc * 0.5 - 1.5) < 1e-6 && fx.normGain(tone(1e-4)) === 30 && fx.normGain(tone(1e-4), { max: 5 }) === 5);
+  check('audio: silence and no samples give 1', fx.normGain(new Float32Array(100)) === 1 && fx.normGain(null) === 1 && fx.normGain([NaN, NaN]) === 1);
   check('fx: dominantColor reports the colour and samples with a step', fx.dominantColor(black).rgba.join() === '0,0,0,255' && fx.dominantColor(black, 10).n === 600);
 }
 

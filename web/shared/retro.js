@@ -110,10 +110,10 @@ html.retro .card h2,html.retro .card>h2,html.retro .card>summary>h2{font-family:
   letter-spacing:.07em;text-transform:uppercase;line-height:1.45;color:${p.accent};text-shadow:0 0 10px ${p.accent}55}
 html.retro button,html.retro .btn{font-family:${BODY};background:rgba(255,255,255,.035);color:${p.ink};border:1px solid ${p.lineHi};border-radius:8px}
 /* hover glow, except on buttons that are already a bright fill (gold Start/Fire, held pads, pressed chips) */
-html.retro button:not(.go):not(.fire):not(.on):not([aria-pressed="true"]):not([aria-selected="true"]):not(.primary):hover,html.retro .btn:not(.primary):hover{border-color:${p.accent};color:${p.accent};box-shadow:0 0 0 1px ${p.accent}33,0 0 14px ${p.accent}33}
-html.retro button.primary,html.retro .btn.primary{background:${p.accent};border-color:${p.accent};color:${p.onAccent};font-weight:700;
+html.retro button:not(.go):not(.fire):not(.on):not([aria-pressed="true"]):not([aria-selected="true"]):not(.primary):not(.ql-play):hover,html.retro .btn:not(.primary):hover{border-color:${p.accent};color:${p.accent};box-shadow:0 0 0 1px ${p.accent}33,0 0 14px ${p.accent}33}
+html.retro button.primary,html.retro .btn.primary,html.retro button.ql-play{background:${p.accent};border-color:${p.accent};color:${p.onAccent};font-weight:700;
   box-shadow:0 0 16px ${p.accent}55}
-html.retro button.primary:hover{background:${p.accent2};color:${p.onAccent}}
+html.retro button.primary:hover,html.retro button.ql-play:hover{background:${p.accent2};color:${p.onAccent}}
 html.retro button:focus-visible,html.retro a:focus-visible,html.retro summary:focus-visible,html.retro [tabindex]:focus-visible,
 html.retro input:focus-visible,html.retro select:focus-visible,html.retro textarea:focus-visible{outline:2px solid ${p.gold};outline-offset:2px}
 html.retro input[type=number],html.retro input[type=text],html.retro select,html.retro textarea{background:${p.input};color:${p.ink};

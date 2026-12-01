@@ -72,7 +72,15 @@
  *   there) or several tokens separated by spaces; untagged content shows at every depth. Learning-file objectives,
  *   quiz items, challenges, and howTo/goals entries written as { text, depth } take the same tag in a `depth` field.
  *   QL.depth() → current depth · QL.setDepth(d) · QL.onDepth(fn) (called with the new depth) · QL.atDepth(tag) → bool
+ *   The picker in the site bar is shown only on pages where depth changes something: an element tagged data-depth,
+ *   learning-file entries or challenges with a depth field, or page code that calls QL.depth, QL.atDepth or
+ *   QL.onDepth. Elsewhere it is hidden, since a control that changes nothing confuses (ENGS 23 feedback G9).
+ *   <html data-depth-picker="show"> (or "hide") overrides that.
  *   QL.progress(id) → { explored, done, total } for a page id, from this browser's own records (for the course map)
+ *
+ * PLAY BUTTONS. class="ql-play" on a Play button gives every module the same Play style (Dartmouth green, or the
+ *   retro theme's accent, like button.primary). QFX.setPlaying(btn, on) in fx.js swaps its label to "⏸ Pause" and back
+ *   and sets aria-pressed.
  *
  * EFFECTS (web/shared/fx.js, window.QFX). Opt-in helpers for animated, WebGL and canvas pages; include
  *   <script src="../shared/fx.js"></script> after this file. Nothing runs until a page calls them.
@@ -96,6 +104,17 @@
  *                               feature and the usual cause (a browser blocking canvas or audio reads, e.g. Brave
  *                               Shields) when it is blank, removes it once it is not, and returns whether it has a picture.
  *   QFX.message(el, html, { over })  the same plain notice for anything else (replaces an earlier one on el).
+ *   QFX.setPlaying(btn, on, labels)  show a Play button as playing or not: label "⏸ Pause" / "▶ Play" (labels =
+ *                               { play, pause } to change them), aria-pressed and class ql-playing.
+ *   QFX.audioOut(ctx, opts)     one output chain per page for sound: input → normalising gain → limiter
+ *                               (DynamicsCompressor: threshold −6 dB, knee 0, ratio 20, attack 3 ms, release 100 ms)
+ *                               → volume → ctx.destination (or opts.destination). Connect sources to .input.
+ *                               Returns { input, norm, limiter, volume, setVolume(v), level(samples, opts) → gain set
+ *                               on norm for those samples, disconnect() }. opts: { volume (1), threshold, ratio }.
+ *   QFX.normGain(samples, opts) the gain that brings samples to a target loudness: opts.rms (0.2) unless that pushes
+ *                               the peak past opts.peak (1.5, the limiter absorbs the rest), at most opts.max (30).
+ *                               Silence gives 1. QFX.normalize(samplesOrAudioBuffer, opts) scales in place and
+ *                               returns the gain (one gain for all channels of a buffer).
  */
 (function (root) {
   'use strict';
@@ -284,12 +303,25 @@
     let css = '';
     DEPTHS.forEach(d => toks.forEach(t => { if (!depthMatch(t, d)) css += `html[data-depth="${d}"] [data-depth="${t}"]{display:none !important}`; }));
     css += '.ql-depth{display:inline-flex;align-items:center;gap:5px;font:inherit;color:inherit}.ql-depth select{font:inherit;font-size:12.5px;border:1px solid currentColor;border-radius:999px;padding:2px 8px;background:transparent;color:inherit;cursor:pointer}' +
-      '.ql-depth select option{color:#1b2a24;background:#fff}@media (pointer: coarse){.ql-depth select{min-height:36px}}';
+      '.ql-depth[hidden]{display:none !important}.ql-depth select option{color:#1b2a24;background:#fff}@media (pointer: coarse){.ql-depth select{min-height:36px}}';
     const st = doc.createElement('style'); st.id = 'ql-depth-css'; st.textContent = css; (doc.head || doc.documentElement).appendChild(st);
   })();
-  function depth() { return curDepth; }
-  function atDepth(tag) { return depthMatch(tag, curDepth); }
-  function onDepth(fn) { if (typeof fn === 'function') depthSubs.push(fn); }
+  // Does depth change anything on this page? (see DEPTH above). Page code that reads the depth counts.
+  let depthRead = false;
+  function depthInUse() {
+    const o = doc.documentElement.getAttribute('data-depth-picker');
+    if (o === 'show' || depthRead) return o !== 'hide';
+    if (o === 'hide') return false;
+    if (doc.querySelector('body [data-depth]')) return true;
+    const tagged = x => !!(x && typeof x === 'object' && x.depth);
+    if (spec && ['objectives', 'quiz', 'howTo', 'goals'].some(k => Array.isArray(spec[k]) && spec[k].some(tagged))) return true;
+    return chAll.some(tagged);
+  }
+  function syncDepthPicker() { const on = depthInUse(); doc.querySelectorAll('.ql-depth').forEach(l => { l.hidden = !on; }); }
+  const readDepth = () => { if (!depthRead) { depthRead = true; syncDepthPicker(); } };
+  function depth() { readDepth(); return curDepth; }
+  function atDepth(tag) { readDepth(); return depthMatch(tag, curDepth); }
+  function onDepth(fn) { readDepth(); if (typeof fn === 'function') depthSubs.push(fn); }
   function setDepth(d, quiet) {
     if (!DEPTHS.includes(d) || d === curDepth) return;
     curDepth = d; doc.documentElement.setAttribute('data-depth', d);
@@ -310,9 +342,10 @@
     lab.querySelector('select').addEventListener('change', e => setDepth(e.target.value));
     const theme = bar.querySelector('.rt-wrap');
     if (theme) theme.before(lab); else bar.append(lab);
+    syncDepthPicker();
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => setTimeout(mountDepthPicker, 0)); else setTimeout(mountDepthPicker, 0);
-  root.addEventListener('load', mountDepthPicker);
+  root.addEventListener('load', () => { mountDepthPicker(); syncDepthPicker(); });
   // progress on a page, from this browser's own records: opened it? how many of its challenges are done?
   function progress(id) {
     let done = 0, total = 0;
@@ -404,6 +437,9 @@
 .ql-panel .ql-fun{margin:8px 0 0;color:#5a6b63}
 .ql-btn{font:600 13.5px Helvetica,Arial,sans-serif;border:1px solid #00693e;background:#00693e;color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer}
 .ql-btn.ql-ghost{background:#fff;color:#00693e}.ql-btn:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+button.ql-play{background:var(--green,#00693e);color:#fff;border:1px solid var(--green,#00693e);font-weight:600;cursor:pointer}
+button.ql-play:hover{background:var(--green2,#00512f);border-color:var(--green2,#00512f);color:#fff}button.ql-play:disabled{opacity:.55;cursor:default}
+button.ql-play:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 .ql-veil{position:fixed;inset:0;background:rgba(11,18,32,.55);display:flex;align-items:flex-start;justify-content:center;z-index:99999;overflow:auto;padding:24px 12px}
 .ql-dlg{background:#fff;color:#1b2a24;max-width:640px;width:100%;border-radius:12px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35);font:14.5px/1.5 Helvetica,"Helvetica Neue",Arial,sans-serif}
 .ql-dlg h2{margin:0 0 2px;font-size:19px;color:#00693e}.ql-dlg .ql-sub{color:#5a6b63;margin:0 0 12px;font-size:13px}
@@ -453,6 +489,7 @@
   // ── Learning panel ───────────────────────────────────────────────────────────────────────────────────
   function learning(s) {
     spec = s || null;
+    setTimeout(syncDepthPicker, 0);
     if (spec && spec.id && ID.test(spec.id)) game = spec.id;
   }
   let panelHost = null, panelOpts = null, panelBox = null;
@@ -672,6 +709,7 @@
   const chKey = () => `ql_ch:${game || 'page'}`;
   function challenges(list, opts) {
     chAll = (list || []).filter(c => c && ID.test(c.id || '') && c.text);
+    setTimeout(syncDepthPicker, 0);
     chList = chAll.filter(c => depthMatch(c.depth, curDepth));
     store.set(chKey() + ':n', String(chAll.length));
     chOpts = opts || {};
