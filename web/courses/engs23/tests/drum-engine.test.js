@@ -51,6 +51,28 @@ const modes = D.buildModes(6, 5);
     modes.slice(1).every(m => Math.abs(m.ratio - Math.round(m.ratio)) > 1e-3));
 }
 
+// ---- the label (m, n) matches the shape: n nodal diameters and m − 1 nodal circles inside the rim ----
+// (The page's mode tiles draw mode (m, n) from its own radial table and cos nθ, so this pins down their labels.)
+{
+  const bad = [];
+  for (const md of modes.filter(q => q.n <= 4 && q.m <= 4)) {
+    // nodal circles: sign changes of J_n(kρ) for 0 < ρ < 1 (the rim zero at ρ = 1 is not counted)
+    let circles = 0, prev = 0;
+    for (let i = 1; i < D.RTAB; i++) {
+      const v = md.tab[i]; if (Math.abs(v) < 1e-9) continue;
+      const s = Math.sign(v); if (prev && s !== prev) circles++; prev = s;
+    }
+    // nodal diameters: cos nθ changes sign 2n times around the circle, once per half-diameter
+    let flips = 0, p = 0;
+    for (let j = 0; j < 3600; j++) {
+      const s = Math.sign(Math.cos(md.n * 2 * Math.PI * (j + 0.5) / 3600)); if (p && s !== p) flips++; p = s;
+    }
+    if (Math.sign(Math.cos(md.n * 2 * Math.PI * 0.5 / 3600)) !== p) flips++;   // wrap around θ = 2π
+    if (circles !== md.m - 1 || flips / 2 !== md.n) bad.push(`(${md.m},${md.n}): ${circles} circles, ${flips / 2} diameters`);
+  }
+  check('every tile mode (m ≤ 4, n ≤ 4) has n nodal diameters and m − 1 nodal circles', bad.length === 0, bad.join('; '));
+}
+
 // ---- each mode solves the Helmholtz equation (6.3) and vanishes on the rim ----
 {
   let worst = 0, rim = 0;
