@@ -59,7 +59,9 @@
  *                               opts.hintAfter = seconds on the step before it opens by itself (off by default), and
  *                               opts.hintAfterMisses = failed attempts (reported with QL.challengeMiss) before it opens
  *                               by itself (default 1; 0 turns that off).
- *                               opts: { title, hintAfter, hintAfterMisses, done(message) } — the final one offers the debrief.
+ *                               opts: { title, hintAfter, hintAfterMisses, corner, done(message) } — the final one offers the debrief.
+ *                               corner: where the tracker starts until the visitor drags it, 'bl' (default), 'br', 'tl'
+ *                               or 'tr'. Pick the corner that covers the least of the page's plots.
  *                               target: a CSS selector for the control the step names (e.g. '#fileSel'). The current
  *                               step then shows a "Show me" link that opens any closed <details> around it, scrolls
  *                               it to the middle of the screen, focuses it and outlines it for 2.5 s (no animation
@@ -338,12 +340,18 @@
   }
   // A number as the player typed it: '1,5' and ' 0.25 ' read as 1.5 and 0.25, anything else as NaN.
   const parseNum = t => { const x = String(t == null ? '' : t).trim().replace(/^(-?\d*),(\d+)$/, '$1.$2'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(x) ? parseFloat(x) : NaN; };
+  // The starting anchor for opts.corner ('bl', 'br', 'tl', 'tr'), 14 px from both edges. null for 'bl' or anything
+  // unknown, which keeps the stylesheet's bottom-left default.
+  function panelCorner(c) {
+    if (typeof c !== 'string' || !/^[bt][lr]$/.test(c) || c === 'bl') return null;
+    return { h: c[1], x: 14, v: c[0], y: 14 };
+  }
   const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
     typeof a.x === 'number' && isFinite(a.x) && typeof a.y === 'number' && isFinite(a.y);
 
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
     if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
-      panelAnchor, panelPlace, panelAnchorOk, hintShown, rectsOverlap, withinTol, predictCheck, parseNum, nearMiss, fmtTol };
+      panelAnchor, panelPlace, panelAnchorOk, panelCorner, hintShown, rectsOverlap, withinTol, predictCheck, parseNum, nearMiss, fmtTol };
     return;
   }
 
@@ -920,10 +928,11 @@
   const vwh = () => { const v = (doc.compatMode === 'BackCompat' && doc.body) || doc.documentElement; return [v.clientWidth || root.innerWidth, v.clientHeight || root.innerHeight]; };
   function chSetXY(p) { const s = chBox.style; s.left = p.left + 'px'; s.top = p.top + 'px'; s.right = 'auto'; s.bottom = 'auto'; }
   function chPlace() {
-    if (!chBox || !chPos) return;
+    const a = chPos || panelCorner(chOpts.corner);   // where the visitor left it, else the page's starting corner
+    if (!chBox || !a) return;
     chBox.classList.add('ql-moved');
     const r = chBox.getBoundingClientRect(), [vw, vh] = vwh();
-    chSetXY(panelPlace(chPos, r.width, r.height, vw, vh));
+    chSetXY(panelPlace(a, r.width, r.height, vw, vh));
   }
   function chMoveTo(p) {               // p: { left, top } wanted; clamp, show, remember
     const r = chBox.getBoundingClientRect(), [vw, vh] = vwh();
@@ -937,6 +946,7 @@
     chPos = null; store.set(chKey() + ':pos', '');
     if (!chBox) return;
     chBox.classList.remove('ql-moved'); ['left', 'top', 'right', 'bottom'].forEach(k => { chBox.style[k] = ''; });
+    chPlace();   // back to the page's starting corner, if it set one
   }
   function chDragInit(box) {
     let st = null;

@@ -41,6 +41,11 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
   check('tracker: anchors round trip through place', JSON.stringify(P(A({ left: 200, top: 500, width: 280, height: 90 }, 1366, 768), 280, 90, 1366, 768)) === JSON.stringify({ left: 200, top: 500 }));
   check('tracker: stored positions are validated', kit.panelAnchorOk(a1) && !kit.panelAnchorOk(null) && !kit.panelAnchorOk({ h: 'x', x: 1, v: 't', y: 1 }) &&
     !kit.panelAnchorOk({ h: 'l', x: '1', v: 't', y: 1 }) && !kit.panelAnchorOk({ h: 'l', x: NaN, v: 'b', y: 1 }));
+  const C = kit.panelCorner;
+  check('tracker: bottom left and unknown corners keep the stylesheet default', C('bl') === null && C() === null && C('xx') === null && C(3) === null);
+  check('tracker: a page corner is a valid anchor 14 px in', kit.panelAnchorOk(C('br')) && JSON.stringify(C('tr')) === JSON.stringify({ h: 'r', x: 14, v: 't', y: 14 }));
+  const p5 = P(C('br'), 300, 200, 1366, 768);
+  check('tracker: bottom right sits 14 px from both edges', p5.left === 1366 - 300 - 14 && p5.top === 768 - 200 - 14, JSON.stringify(p5));
 }
 
 // hints open on request, never on a timer unless the page asks
