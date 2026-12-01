@@ -35,6 +35,8 @@
   a.back:hover{color:var(--green)}
   h1{font-size:24px;margin:4px 0 2px;color:var(--green);font-weight:700;letter-spacing:.01em}
   .sub{color:var(--muted);font-size:14px;margin:0 0 12px;max-width:900px}
+  .start{font-size:14px;margin:0 0 8px;padding:6px 10px;border-left:3px solid var(--green);background:var(--panel);border-radius:0 8px 8px 0;max-width:900px}
+  .more{font-size:13px;color:var(--muted);max-width:900px;margin:0 0 10px} .more summary{cursor:pointer} .more p{margin:6px 0 0}
   .card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px 14px 12px;margin-bottom:14px;min-width:0}
   .card>h2,.card>summary>h2{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
   h3{font-size:16px;margin:16px 0 6px}
@@ -202,7 +204,12 @@
 <p class="sub">A superconducting resonator loses energy in two ways: inside itself (the
   <span class="term" data-term="Qi">internal Q</span>, Q<sub>i</sub>) and out through the line you measure it with (the
   <span class="term" data-term="Qc">coupling Q</span>, Q<sub>c</sub>). <b>Explore</b> how the two shape what a network analyzer sees,
-  <b>fit</b> a resonance yourself, with our models or your own formula, and <b>learn</b> the background with open references.</p>
+  then <b>fit</b> a resonance yourself.</p>
+<p class="start" id="startHere"><b>Start here.</b> Under <b>Quality factors</b>, click the <b>Under-coupled</b> preset and watch the dip, the phase and the IQ circle change together. The 🎯 <b>Challenges</b> card (bottom left) takes it from there.</p>
+<details class="more" id="whereFits"><summary>Where this fits, and the background</summary>
+  <p>A readout resonator is how a qubit is measured: its linewidth κ = f<sub>r</sub>/Q<sub>l</sub> sets how fast the <a id="readoutLink" href="readout.html">🎯 Readout Lab</a> can tell |0⟩ from |1⟩.
+    The same two-level-system loss that limits Q<sub>i</sub> limits a qubit's T₁, which you measure in the <a id="labLink" href="qubit-simulator.html">⚛ Virtual Qubit Lab</a>.
+    The <b>3 · Learn &amp; resources</b> tab has the background with open references.</p></details>
 
 <nav class="tabs" role="tablist" aria-label="Sections">
   <button class="tab" role="tab" id="tab-explore" aria-controls="explore" data-tab="explore"><span class="n">1</span><span>Explore Q<sub>i</sub> and Q<sub>c</sub></span></button>
@@ -599,7 +606,8 @@ const E = window.ResonatorEngine, K = window.PageKit;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const SITE = 'https://mvwf.github.io/qublitz/';
 const STANDALONE = !!window.QUBLITZ_STANDALONE;
-if (STANDALONE) $('#back').href = SITE + '#research';
+if (STANDALONE) { $('#back').href = SITE + '#research'; $('#readoutLink').href = SITE + 'qublitz/readout.html'; }
+if (window.QL && QL.toLab) QL.toLab($('#labLink'));
 const C = { green:'#00693e', green2:'#12855a', int:'#c84b31', ext:'#2d6fb3', muted:'#5a6b63', grid:'#e3ebe6', data:'#7d8f86', gold:'#d9a521' };
 const PLOT_FONT = { family:'Helvetica, Arial, sans-serif', size:12, color:'#1b2a24' };
 
@@ -1661,6 +1669,7 @@ const chRatio = () => ex.qi / ex.qc;
 //   absorb   geometry Reflection, Qi within 12 % of Qc (|log10(Qi/Qc)| < 0.05) and asymmetry |φ| < 0.02 rad.
 //   wind     geometry Reflection and Qi/Qc ≥ 3.
 //   readout  Hanger, 5×10³ ≤ Qc ≤ 2×10⁴, Qi ≥ 10⁶, and a pinned hanger curve with Qc in that range and Qi ≤ 2×10⁵.
+//   tls      the Two-level-system loss card open, T ≥ 250 mK, and TLS-dominated (Q_TLS,0 ≤ Q_other/3, as in the default preset).
 //   fit      "Reveal the answer" pressed after fitting a Mystery resonator (QL.challengeDone in the check handler).
 const TYPE = 'Drag its slider, or type a value in its box: <b>2e4</b>, <b>2e6</b> and other powers of ten written like that are accepted.';
 if (window.QL && QL.challenges && !K.wantsGuided()) QL.challenges([
@@ -1680,6 +1689,8 @@ if (window.QL && QL.challenges && !K.wantsGuided()) QL.challenges([
     check: () => ex.g === 'reflection' && Math.abs(Math.log10(chRatio())) < 0.05 && Math.abs(ex.phi) < 0.02 },
   { id: 'wind', target: '#pIQ',
     text: 'Still in <b>Reflection</b>, <b>over-couple</b> it: Q<sub>i</sub> at least 3× Q<sub>c</sub> (the <b>Over-coupled</b> preset, or type 1e6 for Q<sub>i</sub> and 1e5 for Q<sub>c</sub>). Watch the IQ circle swallow the origin.',
+    predict: { q: 'Over-coupled in reflection. As the frequency sweeps through resonance, the phase of S11…', choices: ['swings away and comes back', 'winds a full 360°', 'stays the same'], answer: 1,
+      explain: 'The IQ circle has diameter 2Q<sub>i</sub>/(Q<sub>i</sub> + Q<sub>c</sub>), which is above 1 once Q<sub>i</sub> > Q<sub>c</sub>, so the circle encloses the origin and the phase goes all the way around.' },
     hint: 'The IQ circle has diameter 2Q<sub>l</sub>/Q<sub>c</sub> = 2Q<sub>i</sub>/(Q<sub>i</sub> + Q<sub>c</sub>), above 1 once Q<sub>i</sub> > Q<sub>c</sub>, so it encloses the origin and the phase winds a full 360°. The magnitude alone cannot tell over- from under-coupled.',
     takeaway: 'The IQ circle has diameter 2Q<sub>i</sub>/(Q<sub>i</sub> + Q<sub>c</sub>), 1.5 at Q<sub>i</sub> = 3Q<sub>c</sub> and 1.82 with the Over-coupled preset, so it goes around the origin and the phase winds a full 360°. Under-coupled with Q<sub>c</sub> = 3Q<sub>i</sub>, |S11| on resonance is the same 0.5, but the phase swings back. Only the phase tells the two apart.',
     check: () => ex.g === 'reflection' && chRatio() >= 3 },
@@ -1688,13 +1699,22 @@ if (window.QL && QL.challenges && !K.wantsGuided()) QL.challenges([
     predict: { q: 'Q<sub>i</sub> goes up 20×, from 10⁵ to 2×10⁶, with Q<sub>c</sub> = 10⁴. The linewidth will…', choices: ['get about 20× narrower', 'get about 2× narrower', 'barely change (under 10 %)'], answer: 2,
       explain: 'The width is f<sub>r</sub>/Q<sub>l</sub>, and 1/Q<sub>l</sub> = 1/Q<sub>i</sub> + 1/Q<sub>c</sub> is dominated by the larger loss, 1/Q<sub>c</sub> = 10⁻⁴.' },
     hint: '1/Q<sub>l</sub> = 1/Q<sub>i</sub> + 1/Q<sub>c</sub> is dominated by the larger loss, 1/Q<sub>c</sub>: Q<sub>l</sub> only goes from 9.1×10³ to 9.95×10³. That is why loss studies use weakly coupled resonators.',
-    takeaway: 'Q<sub>l</sub> only goes from 9.1×10³ to 9.95×10³, so the line is about 9 % narrower although Q<sub>i</sub> rose 20×. With Q<sub>i</sub> ≫ Q<sub>c</sub> the coupling sets the linewidth, which is why loss studies use weakly coupled resonators and readout resonators can be fast whatever the material.',
+    takeaway: `Q<sub>l</sub> only goes from 9.1×10³ to 9.95×10³, so the line is about 9 % narrower although Q<sub>i</sub> rose 20×. With Q<sub>i</sub> ≫ Q<sub>c</sub> the coupling sets the linewidth, which is why loss studies use weakly coupled resonators and readout resonators can be fast whatever the material. At 5 GHz, Q<sub>l</sub> = 10⁴ is κ/2π = 0.5 MHz, the linewidth the <a href="${STANDALONE ? SITE + 'qublitz/' : ''}readout.html">🎯 Readout Lab</a> matches to 2χ.`,
     check: () => ex.g === 'hanger' && ex.qc >= 5e3 && ex.qc <= 2e4 && ex.qi >= 1e6 && pins.some(p => p.g === 'hanger' && p.qc >= 5e3 && p.qc <= 2e4 && p.qi <= 2e5) },
+  { id: 'tls', target: '#tlsTR', depth: 'student+',
+    text: 'Open <b>Two-level-system loss</b> (below the plots on this tab) and, with the <b>Typical CPW on silicon</b> preset, drag <b>Temperature T</b> from 20 mK to at least 250 mK. Does Q<sub>i</sub> at ⟨n⟩ = 1 go up or down?',
+    predict: { q: 'Warming the chip from 20 mK to 300 mK. The TLS-limited Q<sub>i</sub> will…', choices: ['go down: warmer means more loss', 'go up', 'stay the same'], answer: 1,
+      explain: 'A defect absorbs a photon only from its ground state. Once k<sub>B</sub>T passes hf/2 they are thermally excited, absorb and emit equally, and stop draining the resonator.' },
+    hint: 'Watch the stat <b>Q<sub>i</sub> at ⟨n⟩ = 1</b> and the thermal factor tanh(hf/2k<sub>B</sub>T) beside the plots. At 5 GHz, hf = 2k<sub>B</sub>T at 120 mK.',
+    takeaway: `At 5 GHz, warming from 20 to 300 mK takes the thermal factor tanh(hf/2k<sub>B</sub>T) from 1.00 to 0.38, and Q<sub>i</sub> at one photon from 1.2×10⁶ to 2.7×10⁶. A qubit sits at the cold, single-photon end where this loss is worst. A Q of 10⁶ at 5 GHz is T₁ = Q/2πf ≈ 32 µs, the kind of T₁ you measure in the <a href="${QL.labLink ? QL.labLink() : 'qubit-simulator.html'}">⚛ Virtual Qubit Lab</a>. (Q<sub>other</sub> is held fixed here, so the warm end is optimistic.)`,
+    check: () => $('#tlsCard').open && tls.T >= 0.25 && tls.Qtls0 <= tls.Qother / 3 },
   { id: 'fit', target: '#tab-fit',
     text: 'Open the <b>2 · Fit a resonance</b> tab at the top, choose <b>🎯 Mystery resonator</b>, press <b>Run the fit</b>, then <b>Reveal the answer</b>. Is the truth within your error bars?',
+    predict: { q: 'Your fit gives Q<sub>i</sub> with a 1σ error bar. If the fit and its error bars are honest, how often does the true Q<sub>i</sub> fall inside ±1σ?', choices: ['Every time', 'About 2 times in 3', 'About half the time'], answer: 1,
+      explain: 'For a Gaussian error 68 % of the probability lies within ±1σ and 95 % within ±2σ. A truth just outside 1σ is normal, outside 3σ is a warning sign.' },
     hint: 'Choose Mystery resonator, keep the built-in model that matches its geometry, press Run the fit, then Reveal the answer. A good fit lands within 2σ about 19 times in 20.',
     takeaway: 'A fit gives each Q with a 1σ error bar. An honest fit lands within 1σ of the truth about 2 times in 3 and within 2σ about 19 times in 20, so "within 2σ" means the model and the error bars are right, not that the numbers match exactly.' },
-], { done: () => { toast('🏆 All five resonator challenges done!'); setTimeout(() => { if (window.QL && QL.offerQuiz) QL.offerQuiz('🏆 All five done! A 1-minute debrief checks what stuck and helps us improve this page.'); }, 2500); } });
+], { done: () => { toast('🏆 All resonator challenges done!'); setTimeout(() => { if (window.QL && QL.offerQuiz) QL.offerQuiz('🏆 All done! A 1-minute debrief checks what stuck and helps us improve this page.'); }, 2500); } });
 
 
 // A resonator opened from Coherence Vault (?qv=citekey~device~label&f=&qi=&qc=): say whose it is and check the link's numbers
