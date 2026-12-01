@@ -140,6 +140,8 @@ const at = (model, p, f) => { const s = R.sweep(model, p, new Float64Array([f]))
   const s1p = '# Hz S RI R 50\n5e9 0.5 -0.5\n5.1e9 0.4 -0.4\n';
   const t1 = R.parseTouchstone(s1p);
   check('Touchstone .s1p in Hz and real/imaginary', !t1.S.S21 && t1.S.S11.im[1] === -0.4 && close(t1.fGHz[1], 5.1, 1e-12));
+  const t2 = R.parseTouchstone('# S RI R 50\n5.0 0.5 -0.5\n'), t3 = R.parseTouchstone('5.0 0.5 0\n');
+  check('Touchstone without a unit reads GHz (the default)', close(t2.fGHz[0], 5, 1e-12) && close(t3.fGHz[0], 5, 1e-12));
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');

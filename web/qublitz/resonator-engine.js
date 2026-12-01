@@ -819,10 +819,11 @@
   /**
    * Parse a Touchstone version 1 file (.s1p, .s2p). Returns {fGHz, S: {S11: {re, im}, ...}, z0}.
    * The number of ports comes from the first data row (3 numbers for one port, 9 for two); two-port
-   * data are in the order S11 S21 S12 S22, as the format defines.
+   * data are in the order S11 S21 S12 S22, as the format defines. Without a unit on the option line (or with
+   * no option line at all) frequencies are in GHz, the Touchstone default, like the MA format and R 50.
    */
   function parseTouchstone(text) {
-    let unit = 1e-9, fmt = 'MA', z0 = 50, per = 0;
+    let unit = 1, fmt = 'MA', z0 = 50, per = 0;
     const nums = [];
     for (const raw of String(text).split(/\r?\n/)) {
       const line = raw.replace(/!.*$/, '').trim();

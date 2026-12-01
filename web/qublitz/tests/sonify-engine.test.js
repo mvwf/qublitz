@@ -82,6 +82,16 @@ const argmax = a => { let k = 0; for (let j = 1; j < a.length; j++) if (a[j] > a
   const z = S.rowSpectrum(env, dur, 0);
   check('rowSpectrum: f = 0 is the rfft over the columns', err(z.mag, S.rfftMag(env)) < 1e-12 && z.n === cols);
 }
+{
+  // A uniform row at 65.41 Hz over 4 s is 261.64 cycles, not a whole number. Unwindowed, the plotted spectrum leaks
+  // about 4 % of its power more than 1 Hz from the carrier, a skirt that looks like side peaks. The page's Hann window
+  // leaves almost none, and keeps a steady tone's height.
+  const env = new Float64Array(800).fill(0.8), far = sp => { let a = 0, t = 0; sp.mag.forEach((m, k) => { t += m * m; if (Math.abs(sp.freq[k] - 65.41) > 1) a += m * m; }); return a / t; };
+  const raw = S.rowSpectrum(env, 4, 65.41), han = S.rowSpectrum(env, 4, 65.41, { window: 'hann' });
+  check('rowSpectrum: a Hann window removes the leakage skirt of a uniform row', far(raw) > 0.03 && far(han) < 1e-4, `${(100 * far(raw)).toFixed(2)} % vs ${(100 * far(han)).toFixed(4)} %`);
+  const on = S.rowSpectrum(new Float64Array(674).fill(0.6), 4, 130, { window: 'hann' });
+  check('rowSpectrum: the Hann window keeps an on-bin tone\'s height', Math.abs(Math.max(...on.mag) - 0.6 * 674 / 2) / (0.6 * 674 / 2) < 0.01);
+}
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

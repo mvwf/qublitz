@@ -483,13 +483,32 @@
     return fail / shots;
   }
 
-  // a seedable generator (xorshift32), so tests and shared challenges are reproducible
-  function rng(seed) { let x = (seed >>> 0) || 0x9e3779b9; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+  // a seedable generator (xorshift32), so tests and shared challenges are reproducible. As in qcirc-engine.js the
+  // seed goes through a multiplicative hash and the generator is warmed up: a raw small seed made the first draws
+  // tiny (seed 11 gave 7e-4 first), so the first rounds of a run all had errors.
+  function rng(seed) {
+    let x = (Math.imul((seed >>> 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 0x9e3779b9;
+    const next = () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    for (let i = 0; i < 8; i++) next();
+    return next;
+  }
+
+  // Exact one-sided Poisson bounds on the mean number of failures, given k seen: { lo, hi } with
+  // P(X ≥ k | lo) = alpha and P(X ≤ k | hi) = alpha. Failures are rare (rate ≪ 1), so Poisson is a close and slightly
+  // conservative stand-in for the binomial. Divide by the number of rounds for bounds on the rate.
+  function poissonBounds(k, alpha) {
+    const cdf = (k, l) => {   // P(X ≤ k), summed in logs so large k and λ do not underflow
+      const lt = [-l]; for (let i = 1; i <= k; i++) lt.push(lt[i - 1] + Math.log(l) - Math.log(i));
+      const m = Math.max(...lt); let s = 0; for (const v of lt) s += Math.exp(v - m); return Math.min(1, s * Math.exp(m)); };
+    const solve = (f, lo, hi) => { for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (f(m)) lo = m; else hi = m; } return (lo + hi) / 2; };
+    const top = k + 10 + 10 * Math.sqrt(k + 1);
+    return { lo: k ? solve(l => 1 - cdf(k - 1, l) < alpha, 0, k) : 0, hi: solve(l => cdf(k, l) > alpha, 0, top) };
+  }
 
   const BUILD = { rep: repetition, surface: rotatedSurface, toric, steane, shor };
   const api = { zeros, fromSet, weight, add, dot, reduce, rank, inSpan, nullspace, finalize, repetition, rotatedSurface, toric,
     steane, shor, custom, pauli, syndrome, combine, classify, sample, graphFor, matchDefects, lightest, decode, decodeType,
-    distanceOf, logicalRate, rng, BUILD, branchSearch, tableFor, nonGraphQubit, trace, traceType, kd2n, bareRate, crossing, bivariateBicycle, bbSpec, parseBB, distanceBound, distanceAuto };
+    distanceOf, logicalRate, rng, poissonBounds, BUILD, branchSearch, tableFor, nonGraphQubit, trace, traceType, kd2n, bareRate, crossing, bivariateBicycle, bbSpec, parseBB, distanceBound, distanceAuto };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.QECEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -110,6 +110,9 @@ check('Φ(1.96) ≈ 0.975', close(R.Phi(1.96), 0.9750021, 1e-6));
   const q = P({ T1: 3, tau: 0.6, nbar: 3 }), bq = R.bestThreshold(q), mid = R.analyze(q);
   check('with T₁ decay the best line moves toward |0⟩ and beats the midpoint', bq.thrSigma < -0.3 && bq.F > mid.F + 1e-4, `s* = ${bq.thrSigma.toFixed(2)}σ, F ${bq.F.toFixed(4)} vs ${mid.F.toFixed(4)} at the midpoint`);
   check('... and no other scanned line does better', [-2, -1.5, -0.5, 0, 0.5].every(s => R.analyze(Object.assign({}, q, { thrSigma: s })).F <= bq.F + 1e-9));
+  // a long readout with T₁ = 10 µs puts the best line beyond −4σ: the search must leave its starting bracket
+  const lng = P({ T1: 10, tau: 5 }), bl = R.bestThreshold(lng), brute = Math.max(...Array.from({ length: 4001 }, (_, i) => R.analyze(Object.assign({}, lng, { thrSigma: -20 + 0.01 * i })).F));
+  check('T₁ = 10 µs, τ = 5 µs: best line near −8.4σ, F as a brute-force scan', close(bl.thrSigma, -8.42, 0.02) && bl.F >= brute - 1e-9, `s* = ${bl.thrSigma.toFixed(2)}σ, F ${bl.F.toFixed(4)} vs ${brute.toFixed(4)}`);
   const r = P({ thrSigma: -0.8, T1: 3, nbar: 1.2, tau: 0.5 }), e = R.analyze(r), n = 40000, s2 = R.shots(r, n, 7), se = v => 3.5 * Math.sqrt(v * (1 - v) / n);
   check('shots use the moved line: P(1|0) matches', Math.abs(s2.wrong[0] / n - e.p10) < se(e.p10), `${(s2.wrong[0] / n).toFixed(4)} vs ${e.p10.toFixed(4)}`);
   check('shots use the moved line: P(0|1) matches', Math.abs(s2.wrong[1] / n - e.p01) < se(e.p01), `${(s2.wrong[1] / n).toFixed(4)} vs ${e.p01.toFixed(4)}`);
