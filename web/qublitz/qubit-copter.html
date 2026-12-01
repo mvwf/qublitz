@@ -30,6 +30,8 @@
   h1{font-size:24px;margin:4px 0 2px;color:var(--green);font-weight:700}
   h1 span{font-weight:400;color:var(--muted);font-size:17px}
   .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:940px}
+  details.more{margin:-8px 0 12px;max-width:940px} details.more>summary{cursor:pointer;font-size:12.5px;color:var(--green);width:max-content}
+  details.more>.sub{margin:6px 0 0}
   button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:6px 11px;cursor:pointer}
   button:disabled{opacity:.35;cursor:not-allowed}
 
@@ -152,10 +154,13 @@
 <script src="../learning/copter.js"></script>
 <a class="back" id="back" href="../index.html#labs">&larr; All demos</a>
 <h1>🚁 Qubit Copter <span>turn a qubit about x, y and z</span></h1>
-<p class="sub">The drive is exactly on resonance, so <b>nothing moves unless you drive it</b>: no hidden precession. Each control turns the
-  Bloch vector about one axis, the way a real pulse does, and the three strips scroll its projections ⟨σx⟩, ⟨σy⟩ and ⟨σz⟩, which are what
-  repeated measurements along x, y and z would average to. Start with <b>Learn</b>, play in <b>Free flight</b>, then fly the courses.
+<p class="sub" id="intro"><b>Start here:</b> press <b>Start</b> in the game for lesson 1. Each button on the pad turns your qubit about one axis,
+  the way a real microwave pulse does, and <b>nothing moves unless you drive it</b>.</p>
+<details class="more" id="introMore"><summary>Learn more</summary>
+<p class="sub">The drive is exactly on resonance, so there is no hidden precession. The three strips scroll the projections ⟨σx⟩, ⟨σy⟩ and ⟨σz⟩,
+  which are what repeated measurements along x, y and z would average to. Start with <b>Learn</b>, play in <b>Free flight</b>, then fly the courses.
   Your moves open as a real pulse schedule in the <a id="labLinkTop" href="qubit-simulator.html">Virtual Qubit Lab</a>. <a href="#learnPanel">What you will learn, how to play and the goals ↓</a></p>
+</details>
 
 <div class="stage" id="stage">
   <canvas id="sphere" aria-label="The Bloch sphere: your qubit, the axis you are turning about, and the goal. Steer with the keys X, Y and Z (Shift turns the other way) or the pad below; pressing on the sphere to steer is optional. When asked to predict, answer with the keys 1 to 4."></canvas>
@@ -166,7 +171,7 @@
     <button class="go startbig" id="play">Start ▶</button>
     <div class="modes" role="group" aria-label="Mode">
       <button data-mode="learn" aria-pressed="true"><b>📘 Learn</b><span>Goal: finish six short lessons by resting in the gold ring</span></button>
-      <button data-mode="free" aria-pressed="false"><b>🧪 Free flight</b><span>No goal or time limit: try any rotation, time it, then replay it in the lab</span></button>
+      <button data-mode="free" aria-pressed="false"><b>🧪 Free flight</b><span>No time limit: three short challenges, time any rotation, then replay it in the lab</span></button>
       <button data-mode="targets" aria-pressed="false"><b>🎯 Play</b><span>Goal: hit as many targets as you can before 3 hearts run out</span></button>
     </div>
     <label id="circuitOpt" style="font-size:13px;color:#c7d3e6"><input type="checkbox" id="optCircuit"> targets from a real gate circuit (H, S, T, √X…)</label>
@@ -229,7 +234,9 @@
     <div class="move" id="move">Press a control to see what it does.</div>
     <div class="clock" id="driveClock" hidden aria-live="off"></div>
     <div class="goal" id="goalLine"></div>
-    <div class="lesson" id="lessonBox" hidden><span class="title" id="lessonTitle"></span> · <span id="lessonBrief"></span></div>
+    <div class="lesson" id="lessonBox" hidden><span class="title" id="lessonTitle"></span> · <span id="lessonBrief"></span>
+      <div class="labrow"><button id="hintBtn" title="Light up the pad button that brings the state closer fastest (key H)">Show hint (H)</button>
+        <span style="font-size:12px;color:var(--muted)" id="hintInfo"></span></div></div>
     <div class="labrow" id="freeRow" hidden><span class="chips" id="chips"><span style="font-size:12px;color:var(--muted)">Start from</span></span></div>
     <div class="labrow" id="labRow" hidden><a class="lab empty" id="labGo" target="_blank" rel="noopener" href="qubit-simulator.html">Open my moves in the Virtual Qubit Lab ↗</a>
       <span style="font-size:12px;color:var(--muted)" id="labInfo"></span></div>
@@ -359,6 +366,7 @@ addEventListener('keydown', e => {
     else if (performance.now() - overAt > 900) { if (phase === 'won') $('#next').click(); else start(); } return;
   }
   if (k === 'p' || k === 'escape') { if (phase === 'play') pause(); else if (phase === 'paused') resume(); return; }
+  if (k === 'h' && phase === 'play' && world && world.lesson) { e.preventDefault(); askHint(); return; }
   if (phase === 'play' && AXL.includes(k)) { e.preventDefault(); if (!allowed(k)) note(`This lesson uses only <b>${world.lesson.axes.map(a => a.toUpperCase()).join(', ')}</b>.`, 2.5); }
   keys.add(k);
 });
@@ -408,13 +416,15 @@ function syncPad() {
 }
 
 /* ---------------- sound ---------------- */
-let actx = null;
+let actx = null, aout = null;
+// every sound goes through one shared output chain with a limiter (web/shared/fx.js QFX.audioOut, G9)
+const audioDest = () => { if (!aout && window.QFX && QFX.audioOut) aout = QFX.audioOut(actx); return aout ? aout.input : actx.destination; };
 function tone(f0, f1, dur, type = 'sine', vol = 0.1, when = 0) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
     const t = actx.currentTime + when, o = actx.createOscillator(), a = actx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(a).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(a).connect(audioDest()); o.start(t); o.stop(t + dur + 0.02);
   } catch (e) { /* audio unavailable */ }
 }
 const SND = {
@@ -465,7 +475,7 @@ const STEP = 1 / 120, PAST = 2.5, FUTURE = 7;
 function show(id) { ['#menu', '#over', '#paused', '#won'].forEach(o => { $(o).hidden = o !== id; }); }
 const MENU_HELP = {
   learn: '<b>Goal: bring the state into the gold ring and stop driving.</b> Each lesson starts somewhere on the sphere and lets you use only some of the axes. No clock, no lives. After all six, a 1-minute debrief.',
-  free: '<b>No goal: explore.</b> Hold <b>X</b>, <b>Y</b> or <b>Z</b> (or use the pad below) and watch which strip stays flat. Fire exact π/2 and π pulses. Then open your moves in the lab.',
+  free: '<b>No time limit.</b> Three short challenges (in the Free flight panel) ask for a prediction, then you fly it. Or just explore: hold <b>X</b>, <b>Y</b> or <b>Z</b> (or use the pad below) and watch which strip stays flat. Fire exact π/2 and π pulses. Then open your moves in the lab.',
   targets: '<b>Goal: be inside all three gold windows when they reach the copter.</b> A miss or a wall costs a heart (you have 3); every 10 targets gives one back. Hold on the sphere to <b>point and steer</b>, or drive by axis. A red block on a strip is a forbidden cap on the sphere.',
   circuit: '<b>Goal: reach each target in time.</b> Each one is the state after the gate written above it, starting from |0⟩. A miss or a wall costs a heart (you have 3). Steer by axis or by pointing.',
 };
@@ -475,9 +485,9 @@ function goalText() {
   if (!w) return '<b>Goal:</b> pick a mode in the game menu and press Start.';
   if (w.lesson) {
     const g = w.lesson.goal, name = typeof g === 'string' ? g : `θ = ${g[0]}°, φ = ${g[1]}°`;
-    return `<b>Goal:</b> rest at ${name} (the gold ring) using ${w.lesson.axes.map(a => a.toUpperCase()).join(', ')}.`;
+    return `<b>Goal:</b> bring the state to ${name} using ${w.lesson.axes.map(a => a.toUpperCase()).join(', ')}, then let go. It counts within ${Math.round(C.P.WIN / D2R)}° of the target (inside the gold ring) once you stop driving.`;
   }
-  if (S.mode === 'free') return '<b>No goal:</b> explore, then open your moves in the Virtual Qubit Lab.';
+  if (S.mode === 'free') return '<b>Explore</b>, or try the Free flight challenges in the panel, then open your moves in the Virtual Qubit Lab.';
   return '<b>Goal:</b> be in the gold windows when they arrive. 3 hearts; a miss or a wall costs one.';
 }
 function syncMenu() {
@@ -500,6 +510,8 @@ document.querySelectorAll('#menu .modes button').forEach(b => b.addEventListener
 function start() {
   world = new C.World({ seed: 'r' + Math.random().toString(36).slice(2, 8), mode: gameMode(), lesson: S.lesson });
   hist = []; marks = []; noteT = 0; flash = 0; aim = null; move = lastMove = null; phase = 'play'; show(null); acc = 0; last = performance.now();
+  hintAsked = false; hintWas = null; syncHintBtn();
+  if (S.mode === 'free') { startState = world.r.slice(); freeChallenges(); }
   sc.classList.toggle('steer', isGame());
   $('#lessonBox').hidden = !world.lesson; $('#freeRow').hidden = S.mode !== 'free'; $('#labRow').hidden = isGame();
   $('#readMode').textContent = { learn: '· Learn', free: '· Free flight', targets: '· Play', circuit: '· Play (circuit)' }[gameMode()];
@@ -551,7 +563,8 @@ function endAsk() {
   if (!askQ) return;
   world.goal = askQ.goal; askQ = null; $('#ask').hidden = true; phase = 'play'; last = performance.now(); revealLesson();
 }
-$('#askSkip').addEventListener('click', endAsk); $('#askGo').addEventListener('click', endAsk);
+$('#askSkip').addEventListener('click', endAsk);
+$('#hintBtn').addEventListener('click', askHint); $('#askGo').addEventListener('click', endAsk);
 // The numbered answer markers, on the sphere (front and back).
 function drawAsk() {
   if (!askQ || !askQ.item.states) return;
@@ -701,6 +714,22 @@ function markTarget(v, r, strong) {
 // The held control that closes the angle to p fastest right now: turning about a changes r·p at the rate a·(r × p),
 // so it is the axis with the largest component of r × p, with that component's sign. In a lesson, only its axes count.
 let hintKey = '';
+// In Learn the hint (the glowing pad button and "fastest now") opens only on request (Show hint or H) or after HINT_AFTER s
+// on the lesson, so the player plans the turn instead of pressing whatever glows (ENGS 23 class feedback, G4 and G5:
+// "it was mostly clicking buttons until the arrow hit the ring"). Play keeps it on: there it is a steering aid.
+const HINT_AFTER = 25;
+let hintAsked = false, hintWas = null;
+const hintOpen = () => !world || !world.lesson || hintAsked || world.t >= HINT_AFTER;
+function askHint() {
+  if (!world || !world.lesson || hintOpen()) return;
+  hintAsked = true; ev('hint', { level: world.lesson.id, value: Math.round(world.t) }); syncHintBtn();
+}
+function syncHintBtn() {
+  const open = hintOpen();
+  if (open === hintWas) return; hintWas = open;
+  $('#hintBtn').disabled = open;
+  $('#hintInfo').textContent = open ? 'The glowing pad button turns the state toward the ring fastest.' : `Plan the turn first. The hint opens by itself after ${HINT_AFTER} s.`;
+}
 function bestControl(r, p, axes) {
   const rp = RE.cross(r, p); let best = null;
   ['x', 'y', 'z'].forEach((name, i) => { if (axes && !axes.includes(name)) return;
@@ -813,11 +842,11 @@ function drawSphere(t) {
     sg.fillStyle = '#ffd166'; sg.font = '700 13px Helvetica,Arial';
     sg.fillText(w.lesson ? `Lesson ${C.LESSONS.indexOf(w.lesson) + 1} · use ${w.lesson.axes.map(a => a.toUpperCase()).join(' ')}` : `Free flight · drive time ${(d => (d.xy + d.z).toFixed(2))(driveTotals())} s`, 14, 12);
     if (!w.driving) { sg.fillStyle = 'rgba(190,210,240,.75)'; sg.font = '12px Helvetica,Arial'; sg.fillText('not driving: the state stays put', 14, 30); }
-    if (w.goal) { const a = RE.angle(w.r, w.goal), inside = a <= C.P.WIN, h = inside ? null : bestControl(w.r, w.goal, w.lesson && w.lesson.axes);
+    if (w.goal) { const a = RE.angle(w.r, w.goal), inside = a <= C.P.WIN, h = inside ? null : bestControl(w.r, w.goal, w.lesson && w.lesson.axes), open = hintOpen();
       sg.textBaseline = 'bottom'; sg.font = '700 13px Helvetica,Arial';
       sg.fillStyle = inside ? '#9cf09f' : '#ffd166'; sg.fillText(inside ? `at the goal ✓` : `to the goal: ${(a / D2R).toFixed(0)}°`, 14, SW - 8);
-      if (h) { sg.font = '12px Helvetica,Arial'; sg.fillText(`fastest now: hold ${h.sign > 0 ? '+' : '−'}${h.name.toUpperCase()}`, 14, SW - 26); }
-      showHint(h); } else if (!isGame()) showHint(null);
+      if (h) { sg.font = '12px Helvetica,Arial'; sg.fillText(open ? `fastest now: hold ${h.sign > 0 ? '+' : '−'}${h.name.toUpperCase()}` : 'Stuck? Show hint (H)', 14, SW - 26); }
+      showHint(open ? h : null); } else if (!isGame()) showHint(null);
   }
   drawAsk();
 }
@@ -924,6 +953,55 @@ function drawClock() {
     + `${S.mode === 'free' ? ' A "Start from" chip resets the clock.' : ''}</small>`;
 }
 
+/* ---------------- Free flight challenges: predict, fly it, then see why (web/shared/outreach.js QL.challenges) ----------------
+ * They appear the first time Free flight starts. Numbers from copter-engine.js: Ω = C.P.OMEGA = 1.8 rad/s, so a π pulse is
+ * π/Ω = 1.75 s and a full Rabi cycle 2π/Ω = 3.49 s. The lab link plays the same moves at Ω_R/2π = 50 MHz (π in 10 ns,
+ * 2π in 20 ns). ENGS 23 class feedback G5: say what the player just did, and ask before the reveal. */
+let freeCh = false;
+const freeNow = () => S.mode === 'free' && !!world && phase === 'play' && !world.driving;
+const fromKet = name => RE.angle(startState, C.KETS.find(k => k[1] === name)[0]) < 1e-6;
+const p1Now = () => (1 - world.r[2]) / 2;
+// the signed turn about x alone and about y alone in this flight (moves that drive only that axis)
+function axisTurns() {
+  let x = 0, y = 0;
+  for (const s of world ? world.log : []) {
+    if (s.x && !s.y && !s.z) x += C.P.OMEGA * s.x * s.dur;
+    else if (s.y && !s.x && !s.z) y += C.P.OMEGA * s.y * s.dur;
+  }
+  return { x, y };
+}
+function freeChallenges() {
+  if (freeCh || !window.QL || !QL.challenges) return;
+  freeCh = true;
+  const piT = Math.PI / C.P.OMEGA, cyc = 2 * piT;
+  QL.challenges([
+    { id: 'ff-pi', target: '#pad',
+      text: 'In <b>Free flight</b>, turn the qubit from |0⟩ to |1⟩ with <b>+X</b> or <b>+Y</b> (or the <b>180°</b> button) and let go. Then read <b>⏱ Total drive time</b> under "Your qubit".',
+      predict: { q: `The qubit turns at Ω = ${C.P.OMEGA} rad/s while you drive. How long must the drive be on to take |0⟩ to |1⟩ (a 180° turn, a π pulse)?`,
+        choices: [`${(piT / 2).toFixed(2)} s`, `${piT.toFixed(2)} s`, `${cyc.toFixed(2)} s`, `${C.P.OMEGA} s`], answer: 1,
+        explain: `The turn angle is θ = Ωt, so a π turn takes t = π/Ω = π/${C.P.OMEGA} ≈ ${piT.toFixed(2)} s.` },
+      hint: 'Hold <b>+X</b> until P(1) reads 1.00, or press <b>180°</b> on the X row for an exact π pulse. Overshot? Press <b>|0⟩</b> under "Start from" to start again with the clock at zero.',
+      takeaway: `θ = Ωt, so the π pulse took π/Ω ≈ ${piT.toFixed(2)} s of drive here (more if you went the long way). A lab qubit with Ω<sub>R</sub>/2π = 50 MHz makes the same turn in 10 ns: <b>Open my moves in the Virtual Qubit Lab</b> plays your exact pulses there.`,
+      check: () => freeNow() && fromKet('|0⟩') && world.log.length > 0 && p1Now() >= 0.99 },
+    { id: 'ff-z', target: '#chips',
+      text: 'Press <b>|+⟩</b> under "Start from", then hold <b>+Z</b> for a quarter turn or more and let go. What did P(1) do?',
+      predict: { q: 'You start in |+⟩, where P(1) = 0.50, and hold +Z. What will P(1) do?',
+        choices: ['Climb to 1', 'Stay at 0.50', 'Fall to 0', 'Swing between 0 and 1'], answer: 1,
+        explain: 'A turn about z keeps ⟨σz⟩ fixed, and P(1) = (1 − ⟨σz⟩)/2. Only the phase φ moves.' },
+      hint: '"Start from" is in the Your qubit box. While you hold Z the ⟨σz⟩ strip goes flat, and that strip is P(1) in disguise.',
+      takeaway: 'The state swung around the equator (|+⟩ toward |+i⟩) but ⟨σz⟩ stayed 0, so P(1) = (1 − ⟨σz⟩)/2 stayed ½. A 0/1 measurement cannot see a Z turn, yet the next X or Y pulse can. Real processors do Z for free as a <b>virtual Z</b>, and that is how the lab link plays your Z turns.',
+      check: () => freeNow() && fromKet('|+⟩') && driveTotals().z * C.P.OMEGA >= 80 * D2R && Math.abs(p1Now() - 0.5) < 0.02 },
+    { id: 'ff-2pi', target: '#chips',
+      text: 'Press <b>|0⟩</b> under "Start from", then hold <b>+X</b> past |1⟩ and on round until the qubit is back at |0⟩. Let go there.',
+      predict: { q: `How many seconds of drive does one full 360° turn take at Ω = ${C.P.OMEGA} rad/s?`, answer: +cyc.toFixed(2), tol: 0.1, unit: 's',
+        explain: `t = 2π/Ω = 2π/${C.P.OMEGA} ≈ ${cyc.toFixed(2)} s, twice a π pulse.` },
+      hint: `Hold <b>+X</b> without letting go. P(1) rises to 1 at ${piT.toFixed(2)} s and falls back to 0 at ${cyc.toFixed(2)} s on ⏱ Total drive time. Two 180° presses on the X row do it too.`,
+      takeaway: `Holding the drive on is a Rabi oscillation, P(1) = sin²(Ωt/2): 0 at the start, 1 after ${piT.toFixed(2)} s, 0 again after 2π/Ω = ${cyc.toFixed(2)} s. In the lab the same cycle takes 20 ns. The state is now −|0⟩, an overall sign no measurement can see.`,
+      check: () => { if (!freeNow() || !fromKet('|0⟩')) return false; const t = axisTurns(); return Math.max(Math.abs(t.x), Math.abs(t.y)) >= 340 * D2R && p1Now() < 0.01; } },
+  // corner: start over the strips, top right, clear of the pad and the Your qubit box (honoured once #218 is merged)
+  ], { title: 'Free flight', corner: 'tr', done: () => QL.offerQuiz && QL.offerQuiz('Free flight challenges done. A 1-minute debrief?') });
+}
+
 /* ---------------- main loop ---------------- */
 let acc = 0, last = performance.now();
 function frame(now) {
@@ -947,6 +1025,7 @@ function frame(now) {
   if (flash > 0) flash -= dt;
   if (window.QFX && QFX.reducedMotion) flash = 0;   // no full-stage flashes under prefers-reduced-motion
   drawSphere(now / 1000); drawStrips(now / 1000); drawReadout(); drawClock();
+  if (world && world.lesson) syncHintBtn();
 }
 // every lab link goes through the kit (?from=copter, and a to_lab count on click); hrefs are refreshed as the moves change
 const PI_PULSE = 'free=5,50,10000,20000&tab=time&pulses=x:1.0000:5.000:10.000';   // one 10 ns π pulse at Ω_R/2π = 50 MHz
