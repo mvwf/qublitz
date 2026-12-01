@@ -1,7 +1,9 @@
 /* fridge.js: learning material for the Fridge Noise Explorer (qublitz/fridge-noise.html).
  * Numbers below come from fridge-engine.js with the page's default stage temperatures (300 K, 50 K, 4 K, 0.7 K,
  * 10 mK) at 5 GHz: n̄(300 K) ≈ 1250, n̄(4 K) ≈ 16, n̄(100 mK) ≈ 0.10; at 100 mK n̄ is 0.31 at 3 GHz and 0.06 at 6 GHz;
- * 20/20/20 dB at 4 K/Still/MXC leaves n_eff ≈ 0.027 at the MXC, 60 dB at 4 K alone ≈ 16, 60 dB at the MXC ≈ 1.3×10⁻³. */
+ * 20/20/20 dB at 4 K/Still/MXC leaves n_eff ≈ 0.027 at the MXC, 60 dB at 4 K alone ≈ 16, 60 dB at the MXC ≈ 1.3×10⁻³.
+ * Challenge text (fridge-noise.html): 30 dB at 4 K + 30 dB MXC ≈ 0.017, Still + MXC ≈ 0.0037 (43 mK, P_exc 0.37 %,
+ * T_φ ≈ 86 µs at χ/2π = 0.5 MHz, κ/2π = 1 MHz), 15/15/30 ≈ 0.0041, 50 K + MXC ≈ 0.21; MXC at 100 mK on 20/20/20 ≈ 0.13. */
 if (window.QL) QL.learning({
   id: 'fridge',
   title: 'Fridge Noise Explorer',
@@ -20,10 +22,10 @@ if (window.QL) QL.learning({
     'Type a value into an attenuator (0 to 60 dB) or a plate temperature, or press one of the <b>Try</b> presets. Every number updates at once.',
     'Read the right-hand column: n<sub>eff</sub> is the mean number of thermal photons in the line after that plate, and T<sub>eff</sub> is the temperature that would give the same n<sub>eff</sub>. The MXC row is what the qubit sees.',
     'Use the plot tabs to see the same quantities across the frequency band, and the reference-frequency slider to choose where the table and rows are evaluated.',
-    'Work through the challenges at the top. Each one ticks itself when the line meets its goal.',
+    'Follow the 🎯 Challenges panel. Each step asks for a prediction first, has 👉 Show me and a hint on request, ticks itself when the line meets its goal, and then says what the result means for a real qubit.',
   ],
   goals: [
-    'Complete the four challenges: see the bare line, waste 60 dB, spend 60 dB well (below 0.01 photons at the MXC with at most 30 dB there), and warm the MXC.',
+    'Complete the five challenges: see the bare line, waste 60 dB, spend 60 dB well (below 0.01 photons at the MXC with at most 30 dB there), win the drive back with the generator, and warm the MXC.',
     'Explain in one sentence why the last attenuator has to sit on a cold plate.',
   ],
   quiz: [
