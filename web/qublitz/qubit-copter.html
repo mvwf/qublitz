@@ -945,6 +945,7 @@ function frame(now) {
   }
   if (noteT > 0 && phase === 'play') { noteT -= dt; if (noteT <= 0) $('#note').classList.add('fade'); }
   if (flash > 0) flash -= dt;
+  if (window.QFX && QFX.reducedMotion) flash = 0;   // no full-stage flashes under prefers-reduced-motion
   drawSphere(now / 1000); drawStrips(now / 1000); drawReadout(); drawClock();
 }
 // every lab link goes through the kit (?from=copter, and a to_lab count on click); hrefs are refreshed as the moves change
