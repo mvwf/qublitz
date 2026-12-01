@@ -7,6 +7,7 @@
  *                                signal: (t0, fs, n) => Float64Array,   // optional, see below
  *                                running: () => bool });
  *   source.connect(ls.input(audioContext));   // instead of source.connect(audioContext.destination)
+ *   source.connect(ls.input(audioContext, out.input));   // or on to another node, e.g. a QFX.audioOut chain
  *
  * Two feeds:
  *   sound   ls.input() is an AnalyserNode that passes the sound on to the speakers; while sound comes
@@ -242,11 +243,12 @@
     }
     function kick() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } }
 
-    function input(actx) {
+    // dest: where the sound goes on to (default the speakers). The display shows the sound before dest.
+    function input(actx, dest) {
       if (!an || an.context !== actx) {
         an = actx.createAnalyser(); an.fftSize = FFT; an.smoothingTimeConstant = 0;
         an.minDecibels = FLOOR - 10; an.maxDecibels = HI;
-        an.connect(actx.destination); adata = new Float32Array(an.frequencyBinCount);
+        an.connect(dest || actx.destination); adata = new Float32Array(an.frequencyBinCount);
       }
       soundOn = true; quiet = 0; loud = null; loudPk = -Infinity; kick();
       return an;

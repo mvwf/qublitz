@@ -112,7 +112,7 @@ watch the spectrum scroll past. Everything runs locally in the browser and nothi
     <label class="lbl">Microphone</label>
     <button id="btnLive">🎙 Live mic</button>
     <span class="spacer"></span>
-    <button id="btnPlay" class="sound" disabled>▶ Play</button>
+    <button id="btnPlay" class="ql-play" aria-pressed="false" disabled>▶ Play</button>
     <span class="val" id="timeLbl">0.00 / 0.00 s</span>
     <span class="hint">Click the plot to seek (or focus it and use the arrow keys).</span>
   </div>
@@ -287,6 +287,21 @@ let spec=null; // {data(Float32 dB), nFrames, nBins, hop, maxDb}
 let entries=[];
 const audio=new Audio();
 audio.preload="auto";
+audio.crossOrigin="anonymous";   // archive.org sends CORS headers, and Web Audio needs them to hear the element
+// Playback goes through one shared output chain (QFX.audioOut in fx.js): a gain that brings each recording to the
+// same loudness, then a limiter (ENGS 23 class feedback, G9). Made on the first Play, since it needs the AudioContext.
+// The live microphone is only analysed, never played back, so it does not use it.
+let outChain=null;
+function ensureOut(){
+  if(outChain || !window.QFX || !QFX.audioOut) return outChain;
+  try{
+    if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=actx.createMediaElementSource(audio);
+    outChain=QFX.audioOut(actx); src.connect(outChain.input); levelOut();
+  }catch(e){ console.warn("audio output chain unavailable",e); }
+  return outChain;
+}
+function levelOut(){ if(outChain && mono) outChain.level(mono); }
 
 const $=id=>document.getElementById(id);
 const specCv=$("spec"), overCv=$("overlay");
@@ -313,7 +328,7 @@ async function loadEntry(entry){
     const resp=await fetch(entry.src);
     const ab=await resp.arrayBuffer();
     const buf=await actx.decodeAudioData(ab.slice(0));
-    mono=toMono(buf); sampleRate=buf.sampleRate; duration=buf.duration;
+    mono=toMono(buf); sampleRate=buf.sampleRate; duration=buf.duration; levelOut();
     const nyq=Math.round(sampleRate/2);
     $("fmax").max=nyq; if(+$("fmax").value>nyq) $("fmax").value=nyq;
     recompute();
@@ -358,7 +373,7 @@ function loadSynth(entry){
   const {fs,x}= doppler ? window.__dopSynth(entry) : synthSignal(entry.synth);
   if(!entry.src) entry.src=wavURL(x,fs);
   audio.src=entry.src;
-  mono=x; sampleRate=fs; duration=x.length/fs;
+  mono=x; sampleRate=fs; duration=x.length/fs; levelOut();
   const nyq=Math.round(fs/2);
   $("fmax").max=nyq; if(+$("fmax").value>nyq) $("fmax").value=nyq;
   $("fmaxLbl").textContent=(+$("fmax").value)+" Hz";
@@ -916,13 +931,16 @@ $("folderInput").addEventListener("change", e=>{
 });
 
 $("btnPlay").addEventListener("click", async ()=>{
+  ensureOut();
   if(actx&&actx.state==="suspended") await actx.resume();
   if(audio.paused){ audio.play(); qlNote("start"); }
   else audio.pause();
 });
-audio.addEventListener("play", ()=>{ $("btnPlay").textContent="❚❚ Pause"; $("btnPlay").className="sound"; raf(); });
-audio.addEventListener("pause",()=>{ $("btnPlay").textContent="▶ Play"; });
-audio.addEventListener("ended",()=>{ $("btnPlay").textContent="▶ Play"; drawPlayhead(); });
+// the shared Play button (class ql-play, QFX.setPlaying in fx.js), so it looks the same on every page
+function showPlaying(on){ const b=$("btnPlay"); if(window.QFX && QFX.setPlaying) QFX.setPlaying(b,on); else b.textContent=on?"⏸ Pause":"▶ Play"; }
+audio.addEventListener("play", ()=>{ showPlaying(true); raf(); });
+audio.addEventListener("pause",()=>showPlaying(false));
+audio.addEventListener("ended",()=>{ showPlaying(false); drawPlayhead(); });
 audio.addEventListener("timeupdate", drawPlayhead);
 
 // seek on click

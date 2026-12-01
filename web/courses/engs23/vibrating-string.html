@@ -169,7 +169,7 @@
   <div class="card dock" id="dock" role="region" aria-label="Controls">
     <div class="row tight drow">
       <b class="dockh">Controls</b>
-      <button id="play" class="primary">▶ Play</button>
+      <button id="play" class="ql-play" aria-pressed="false">▶ Play</button>
       <button id="reset">Reset to t = 0</button>
       <button id="sound" class="sound">♪ Listen</button>
       <label class="lbl chk" title="On: every mode keeps ringing at full strength, exactly like the simulation, which has no damping. Off: each mode dies away, the high ones faster, like a real guitar string."><input type="checkbox" id="sustain" checked> Sustain</label>
@@ -215,7 +215,8 @@
         mode decays like a real string (high modes faster), which sounds more like a guitar but no longer matches the plots.</p>
       <p><b>Amp gain</b> scales the pickup voltage before the amp (+20 dB is 10 times, +40 dB is 100 times). With Pure mode 1 and the
         pickup at 0.090 L, the sine's peaks reach the ±4.5 V rails near +32 dB and the amp clips them (see "Clipping, and why it
-        makes odd harmonics" below the FFT).</p>
+        makes odd harmonics" below the FFT). ♪ Listen plays every setting at about the same loudness, so turning up the gain
+        changes the tone you hear (the new harmonics), not its volume.</p>
     </details>
   </div>
 
@@ -816,12 +817,18 @@ if (window.QUBLITZ_STANDALONE) {
     anim=QFX.animate(sc, dt=>step(dt), { paused:!playing, fps: QFX.reducedMotion?15:0 }); }
   function frame(ts){ if(!playing) return; if(lastTS==null) lastTS=ts; const dt=Math.min(0.1,(ts-lastTS)/1000); lastTS=ts; step(dt); requestAnimationFrame(frame); }
   if(window.QFX && QFX.animate){ makeAnim(); if(QFX.onReducedMotion) QFX.onReducedMotion(makeAnim); }
-  function play(){ playing=true; lastTS=null; document.getElementById('play').textContent='❚❚ Pause';
+  // the shared Play button (class ql-play, QFX.setPlaying in fx.js), so it looks the same on every page
+  const showPlaying=on=>{ const b=document.getElementById('play'); if(window.QFX && QFX.setPlaying) QFX.setPlaying(b,on); else b.textContent=on?'⏸ Pause':'▶ Play'; };
+  function play(){ playing=true; lastTS=null; showPlaying(true);
     if(anim) anim.resume(); else requestAnimationFrame(frame); live.redraw(); }
-  function pause(){ playing=false; if(anim) anim.pause(); document.getElementById('play').textContent='▶ Play'; live.redraw(); }
+  function pause(){ playing=false; if(anim) anim.pause(); showPlaying(false); live.redraw(); }
 
   // ---------- audio (additive synthesis at physical pitch) ----------
-  let actx=null;
+  let actx=null, out=null;
+  // Every sound goes through one shared output chain (QFX.audioOut in fx.js): a gain that brings each sound to the
+  // same loudness, then a limiter. So a quiet pure mode is not lost and a clipped chord at +40 dB does not blast
+  // (ENGS 23 class feedback, G9). The live spectrogram still shows the signal before that gain.
+  function outNode(){ if(!out && window.QFX && QFX.audioOut) out=QFX.audioOut(actx); return out; }
   // live spectrogram of the sound; the markers are n·f1 of every played string, in its colour
   const liveFmax=()=>{ const pl=playedList(); return pl.length? Math.min(6000, Math.max(2200, 13*Math.max(...pl.map(i=>f1of(i))))) : 2200; };
   // without sound it runs silently on the amp output V_out(t) itself (clipping included) while Play is on
@@ -868,7 +875,8 @@ if (window.QUBLITZ_STANDALONE) {
       ch[i]=v*atk*rel;
     }
     const src=actx.createBufferSource(); src.buffer=buf;
-    src.connect(live.input(actx)); src.start();
+    const o=outNode(); if(o) o.level(ch);
+    src.connect(live.input(actx, o && o.input)); src.start();
   }
 
   // ---------- interaction: draw on string ----------

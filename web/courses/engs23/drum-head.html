@@ -155,7 +155,7 @@
       <button id="strikeBtn" type="button">Strike here</button>
     </div>
     <div class="row">
-      <button id="play" class="primary">❚❚ Pause</button>
+      <button id="play" class="ql-play ql-playing" aria-pressed="true">⏸ Pause</button>
       <button id="reset">Reset to t = 0</button>
       <button id="copyLink" title="Copy a link that reopens the page with these settings">Copy link</button>
       <span class="pill" id="ptrRead" title="Point at the head to read where you are">point at the head to read r and θ</span>
@@ -960,7 +960,15 @@ if (window.QUBLITZ_STANDALONE) {
   function drawAll(){ drawDrum(); drawTiles(); drawRace(); drawTraces(); drawScope(); drawPFFT(); drawLadder(); drawAmps(); }
 
   // ---------- sound ----------
-  let actx=null, voice=null;
+  let actx=null, voice=null, out=null;
+  // Every sound goes through one shared output chain (QFX.audioOut in fx.js): a gain that brings each sound to the
+  // same loudness, then a limiter (ENGS 23 class feedback, G9). The live spectrogram shows the sound before that gain.
+  function startVoice(buf){
+    if(!out && window.QFX && QFX.audioOut) out=QFX.audioOut(actx);
+    if(out) out.level(buf.getChannelData(0));
+    if(voice) try{ voice.stop(); }catch(e){}
+    voice=actx.createBufferSource(); voice.buffer=buf; voice.connect(live.input(actx, out && out.input)); voice.start();
+  }
   // partials: [{ratio, amp, phase}]; each rings as amp·cos(2π·ratio·ν10·t − phase), with a decay that is shorter
   // for higher partials (added for listening: the ideal membrane never stops)
   function playPartials(parts){
@@ -975,8 +983,7 @@ if (window.QUBLITZ_STANDALONE) {
     let pk=0; for(let i=0;i<N;i++) pk=Math.max(pk,Math.abs(x[i]));
     const att=Math.floor(0.003*sr);
     for(let i=0;i<N;i++){ x[i]*=0.35/(pk||1); if(i<att) x[i]*=i/att; if(i>N-400) x[i]*=(N-i)/400; }
-    if(voice) try{ voice.stop(); }catch(e){}
-    voice=actx.createBufferSource(); voice.buffer=buf; voice.connect(live.input(actx)); voice.start();
+    startVoice(buf);
   }
   // what the pickup reads, one partial per mode: a cos ωt + b sin ωt = amp·cos(ωt − phase)
   function drumPartials(){
@@ -1003,8 +1010,7 @@ if (window.QUBLITZ_STANDALONE) {
       for(let i=0;i<N;i++){ x[i]+=e*Math.cos(w*i); e*=dk; } });
     const att=Math.floor(0.01*sr), rel=Math.floor(0.15*sr);
     for(let i=0;i<N;i++){ if(i<att) x[i]*=i/att; if(i>N-rel) x[i]*=(N-i)/rel; }
-    if(voice) try{ voice.stop(); }catch(e){}
-    voice=actx.createBufferSource(); voice.buffer=buf; voice.connect(live.input(actx)); voice.start();
+    startVoice(buf);
   }
   function pairLabel(){ const f10=f10Hz(), [lo,hi]=pairModes(), name=md=>'('+md.m+','+md.n+')', r=hi.ratio/lo.ratio, fa=lo.ratio*f10;
     $('listenPair').textContent='♪ '+name(lo)+' + '+name(hi)+', ratio 1 : '+r.toFixed(3);
@@ -1037,7 +1043,8 @@ if (window.QUBLITZ_STANDALONE) {
     if(lastTS!=null) step(Math.min(0.1,(ts-lastTS)/1000));
     lastTS=ts; rafId=requestAnimationFrame(frame);
   }
-  function setPlaying(p){ playing=p; $('play').textContent=p?'❚❚ Pause':'▶ Play';
+  // the shared Play button (class ql-play, QFX.setPlaying in fx.js), so it looks the same on every page
+  function setPlaying(p){ playing=p; if(QF && QF.setPlaying) QF.setPlaying($('play'),p); else $('play').textContent=p?'⏸ Pause':'▶ Play';
     if(anim) anim.toggle(p); else if(p && !rafId){ lastTS=null; rafId=requestAnimationFrame(frame); }
     if(!p) drawAll(); live.redraw(); }
   if(QF && QF.onReducedMotion) QF.onReducedMotion(on=>{ if(on && playing) setPlaying(false); });
