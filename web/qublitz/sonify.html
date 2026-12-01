@@ -58,6 +58,16 @@
   audio{width:100%;margin:6px 0 2px}
   .plot{width:100%;height:270px}
   #heat{width:100%;height:440px}
+  .start{font-size:14px;margin:0 0 8px;padding:6px 10px;border-left:3px solid var(--green);background:var(--panel);border-radius:0 8px 8px 0;max-width:900px}
+  details.fold{margin:0 0 12px;font-size:13.5px}
+  details.fold>summary{cursor:pointer;color:var(--green)}
+  #specNote{margin:6px 0 0}
+  /* the controls and the player stay beside the plots while you scroll down to the spectrum (ENGS 23 feedback G1) */
+  @media(min-width:961px){aside.dock{position:sticky;top:8px}}
+  .pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:6px 18px;align-items:start}
+  @media(max-width:700px){.pick{grid-template-columns:1fr}}
+  .origFig{margin:0}.origFig .hint{margin:2px 0 0}
+  #orig{max-height:150px}
 </style>
 </head>
 <body>
@@ -69,12 +79,17 @@
 <script src="../learning/sonify.js"></script>
 <a class="back" id="back" href="../index.html#fun">&larr; All demos</a>
 <h1>🎵 Sonify Images</h1>
-<p class="sub">Turn an image's pixel rows into sound. Each row of the grayscale image is an envelope over time: brightness
-  becomes amplitude. Multiplying it by a carrier at the modulation frequency turns that envelope into a tone you can hear,
-  and its spectrum peaks at the carrier. Try the gallery, upload your own picture, or run a sound file the other way.</p>
-<div id="qlPanel"></div>
+<p class="sub">Turn an image's pixel rows into sound. Brightness becomes loudness.</p>
+<p class="start" id="startHere"><b>Start here.</b> Press ▶ in the <b>Audio</b> card, then follow the 🎯 <b>Challenges</b> panel.</p>
+<details class="sub fold" id="introMore"><summary>Learn more</summary>Each row of the grayscale image is an envelope e(t) over time,
+  with the columns as time. Multiplying it by a carrier at the modulation frequency f gives the tone e(t)·cos(2πft) you hear,
+  and its spectrum peaks at the carrier. A qubit is driven the same way, with a pulse envelope times a microwave carrier near the
+  qubit frequency (try it in the <a id="labLinkIntro" href="qubit-simulator.html?tab=time">Virtual Qubit Lab</a>, Time Domain tab).
+  Try the gallery, upload your own picture, or run a sound file the other way.</details>
+<details class="fold" id="learnFold"><summary>📖 What you’ll learn · how to play · debrief</summary><div id="qlPanel"></div></details>
 
-<div class="card">
+<div class="card pick">
+  <div>
   <h2>Choose an image</h2>
   <div class="seg" role="group" aria-label="Image source">
     <button data-mode="gallery" aria-pressed="true">Gallery</button>
@@ -90,6 +105,8 @@
       (64 identical rows), which you can then sonify again below.</p>
   </div>
   <p class="hint" id="status"></p>
+  </div>
+  <figure class="origFig"><img id="orig" alt="The original image"><figcaption class="hint" id="caption"></figcaption></figure>
 </div>
 
 <div class="layout">
@@ -106,11 +123,12 @@
   </div>
 </div>
 
-<aside>
+<aside class="dock">
   <div class="card">
-    <h2>Original image</h2>
-    <img id="orig" alt="">
-    <p class="hint" id="caption"></p>
+    <h2 id="audioTitle">Audio</h2>
+    <audio id="player" controls></audio>
+    <a id="dlWav" class="hint" download="sonified-row.wav" href="#">Download this row as WAV</a>
+    <p class="hint" id="specNote" aria-live="polite"></p>
   </div>
   <div class="card">
     <h2>Axis controls</h2>
@@ -124,17 +142,12 @@
       <button id="flip">Flip horizontally</button><button id="resetImg">Reset image</button><button id="randRow">Random row</button>
     </div>
   </div>
-  <div class="card">
-    <h2 id="audioTitle">Audio</h2>
-    <audio id="player" controls></audio>
-    <a id="dlWav" class="hint" download="sonified-row.wav" href="#">Download this row as WAV</a>
-  </div>
+</aside>
+</div>
   <p class="hint" id="offlineHint"><a href="sonify-offline.html" download="qublitz-sonify.html">Download this page</a>
     as a single HTML file that runs offline in any browser, gallery included.</p>
   <p class="hint">Also available as part of <a href="https://github.com/mvwf/qublitz" target="_blank" rel="noopener">Qublitz</a>,
     and contributions are welcome.</p>
-</aside>
-</div>
 </div>
 
 <script>
@@ -145,7 +158,7 @@ const $ = s => document.querySelector(s);
 // scripts/build_standalone.py sets QUBLITZ_STANDALONE in the single-file download. That copy
 // has no neighbouring pages, so its links point at the published site instead.
 const SITE = 'https://mvwf.github.io/qublitz/';
-if (window.QUBLITZ_STANDALONE) { $('#back').href = SITE + '#fun'; $('#offlineHint').hidden = true; }
+if (window.QUBLITZ_STANDALONE) { $('#back').href = SITE + '#fun'; $('#offlineHint').hidden = true; $('#labLinkIntro').href = SITE + 'qublitz/qubit-simulator.html?tab=time'; }
 
 // Python plotly's 'gray' scale, which the Streamlit page used.
 const GRAY = [[0,'rgb(0,0,0)'],[0.0909,'rgb(16,16,16)'],[0.1818,'rgb(38,38,38)'],[0.2727,'rgb(59,59,59)'],
@@ -287,6 +300,8 @@ function update() {
   let em = 0, em2 = 0; for (const v of env) { em += v; em2 += v * v; } em /= env.length; em2 /= env.length;
   const side = em < 0.05 ? '' : ` · side peaks ${Math.round(100 * (em2 - em * em) / em2)} % of the power`;
   plot('fft', fx, fy, `Peak @ ~${f.toFixed(1)} Hz (modulation frequency)${side}`, 'Frequency (Hz)', 'Magnitude');
+  // a compact copy of the spectrum's two numbers next to the player, so the last challenge can be read without scrolling
+  $('#specNote').innerHTML = `Spectrum of row ${row}: peak at ${f.toFixed(1)} Hz` + (side ? `, ${side.replace(' · ', '')}` : ', row nearly black');
 
   const wav = S.toWav(S.generateAudio(env, t, f, dur), S.DEFAULT_SR);
   if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -338,6 +353,7 @@ $('#gallery').addEventListener('change', e => { loadGallery(+e.target.value); ql
 const QLK = (() => { const Q = window.QL || {}, f = k => (...a) => (typeof Q[k] === 'function' ? Q[k](...a) : undefined);   // works with any kit version
   return { event: f('event'), panel: f('panel'), offerQuiz: f('offerQuiz'), context: f('context'), answer: f('answer'), toLab: f('toLab') }; })();
 QLK.panel(document.getElementById('qlPanel'));
+QLK.toLab($('#labLinkIntro'), 'tab=time');
 function qlNote(name, data) { QLK.event(name, data); if (name === 'preset' || name === 'mode') QLK.context({ level: name === 'mode' ? data.level : 'gallery', step: name === 'preset' ? data.level : undefined }); }
 QLK.context({ level: 'gallery' });
 // Each press of play counts once; after rows from a few different places have been heard, offer the debrief.
@@ -406,7 +422,7 @@ if (window.QL && QL.challenges) QL.challenges([
     takeaway: 'Only the envelope e(t) changed, so only the loudness pattern changed. The pitch is set by f alone, which is why every row of an image plays the same note.',
     check: () => new Set(ch.heard.map(h => chImg(h.img) + ':' + h.row)).size >= 2 },
   { id: 'octave', target: '#freq',
-    text: 'Type 130.81 into <b>Modulation frequency [Hz]</b> (under "Axis controls"), double the 65.41 Hz default, and play again.',
+    text: 'Type 130.81 into <b>Modulation frequency [Hz]</b> (under "Axis controls"), double the 65.41 Hz default, and play again (counts within ±1.3 Hz).',
     predict: { q: 'You double the modulation frequency from 65.41 Hz to 130.81 Hz. What will you hear?',
       choices: ['The same loudness pattern, one octave higher', 'The row played twice as fast', 'The same pitch, twice as loud', 'No change'], answer: 0,
       explain: 'f is the pitch, and doubling a frequency is one octave. The duration and the brightness pattern are set separately, so the timing and loudness stay the same.' },
@@ -421,9 +437,17 @@ if (window.QL && QL.challenges) QL.challenges([
     hint: 'Columns are time, so flipping plays the loudness pattern backwards. The carrier, and so the pitch, is unchanged.',
     takeaway: 'Flipping reverses the columns, so the envelope becomes e(T − t), the same loudness pattern played backwards over the T = 4 s row. f is unchanged, so the pitch and the spectrum peak stay where they were.',
     check: () => ch.heard.some(h => h.flipped) },
-  { id: 'sidebands', target: '#gallery',
-    text: 'Find a row whose spectrum is almost one clean peak (under 10 % of its power in side peaks), and a row with strong side peaks (over 40 %). Stay on each row for a second. The spectrum title shows the share. '
+  { id: 'sidebands', target: '#rowR',
+    text: 'Find a row whose spectrum is almost one clean peak (under 10 % of its power in side peaks), and a row with strong side peaks (over 40 %). Stay on each row for a second. The share is shown under the player and in the spectrum title. '
       + PICK('limit_cycle', 'Load the limit cycle') + ' ' + PICK('GW150914_H1_whitenbp', 'Load a gravitational-wave image'),
+    predict: { q: 'Before you look: which image will give the cleaner single peak?',
+      choices: ['A gravitational-wave image, whose rows are smooth', 'The limit cycle, whose rows switch between light and dark', 'Both the same: the peak is always at f'], answer: 0,
+      explain: 'Side peaks come from changes in brightness along the row. A smooth row is almost a constant times cos(2πft), a single tone at f.', reveal: 'pass' },
+    near: () => {
+      const r = img ? sideShare() : null; if (r == null) return null;
+      const need = [!ch.narrow && 'a clean peak (under 10 %)', !ch.wide && 'strong side peaks (over 40 %)'].filter(Boolean);
+      return { closeness: ch.narrow || ch.wide ? 0.5 : 0, note: `This row has ${Math.round(100 * r)} % of its power in side peaks. Still to find: ${need.join(' and ')}.` };
+    },
     hint: 'A nearly uniform row keeps over 90 % of its power in the carrier peak; big light–dark changes move power into side peaks at f ± their rate. In the <b>Image</b> list, the gravitational-wave images give a clean peak and the limit cycle strong side peaks.',
     takeaway: 'Multiplying by cos(2πft) moves the envelope\'s spectrum to f. The row\'s mean brightness becomes the peak at f, and its changes become side peaks at f ± their rate. By Parseval the side peaks hold var(e)/⟨e²⟩ of the power, under 2 % on the gravitational-wave rows and 39 to 57 % on the limit cycle rows.',
     check: () => ch.narrow && ch.wide },
