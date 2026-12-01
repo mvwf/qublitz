@@ -121,6 +121,29 @@
  *   quiz items, challenges, and howTo/goals entries written as { text, depth } take the same tag in a `depth` field.
  *   QL.depth() → current depth · QL.setDepth(d) · QL.onDepth(fn) (called with the new depth) · QL.atDepth(tag) → bool
  *   QL.progress(id) → { explored, done, total } for a page id, from this browser's own records (for the course map)
+ *
+ * EFFECTS (web/shared/fx.js, window.QFX). Opt-in helpers for animated, WebGL and canvas pages; include
+ *   <script src="../shared/fx.js"></script> after this file. Nothing runs until a page calls them.
+ *   QFX.animate(el, fn, opts)   run fn(dt, t, now) every frame from ONE shared requestAnimationFrame loop, only while
+ *                               el is on screen (IntersectionObserver, 100 px margin) and the tab is visible. dt is
+ *                               seconds since its last frame, capped at opts.maxDt (0.1), so nothing jumps after a
+ *                               pause; t is its own running time. Return false to stop. opts: { fps (cap), maxDt,
+ *                               always (ignore visibility on screen), inHidden (keep running in a hidden tab), paused }.
+ *                               Returns { stop(), pause(), resume(), toggle(on?), running, paused, onScreen, t }.
+ *                               The loop sleeps when no callback needs a frame.
+ *   QFX.reducedMotion           true while the visitor asks for reduced motion (prefers-reduced-motion), kept live;
+ *                               QFX.onReducedMotion(fn) is called with the new value. Pages slow, cap or pause
+ *                               flickering animations when it is true.
+ *   QFX.hasWebGL(kind)          can this browser make a 'webgl' (default) or 'webgl2' context? Tested once.
+ *   QFX.needWebGL(el, feature, opts)  true if WebGL works; otherwise shows a plain notice "<feature> needs WebGL …"
+ *                               with what to do, before el (or over it with opts.over), and returns false so the page
+ *                               skips that view. opts: { kind, over }. QFX.watchWebGL(canvas, feature) says so if the
+ *                               context is lost later.
+ *   QFX.isBlankCanvas(canvas, opts)  true when at least opts.share (0.985) of a downscaled copy is one colour, or the
+ *                               pixels cannot be read. QFX.checkCanvas(canvas, feature, opts) shows a notice naming the
+ *                               feature and the usual cause (a browser blocking canvas or audio reads, e.g. Brave
+ *                               Shields) when it is blank, removes it once it is not, and returns whether it has a picture.
+ *   QFX.message(el, html, { over })  the same plain notice for anything else (replaces an earlier one on el).
  */
 (function (root) {
   'use strict';
