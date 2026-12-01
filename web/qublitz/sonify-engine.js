@@ -129,6 +129,25 @@
     return out;
   }
 
+  // Spectrum of the sound a row makes, e(t)·cos(2πft), for the page's plot. One sample per image column is not
+  // enough: with cols/duration samples per second, a carrier above half that rate folds to |f − k·cols/duration|
+  // (an 800-column image over 4 s turns 130.81 Hz into 69.19 Hz). So the envelope is linearly interpolated between
+  // columns, as generateAudio() does, onto a grid fast enough for the top of the upper sideband, f + cols/(2·duration).
+  // The grid has a power-of-two length, the bins stay 1/duration apart, and the magnitudes are scaled by cols/N so
+  // they match an rfft over the columns. With f = 0 it is exactly that rfft. Returns { freq, mag, n }.
+  function rowSpectrum(env, duration, f) {
+    const cols = env.length, fsCol = cols / duration, fsNeed = 2 * Math.abs(f) + fsCol;
+    if (!(Math.abs(f) > 0)) {
+      const t = timeAxis(cols, 0, duration);
+      return { freq: rfftFreq(cols, duration / cols), mag: rfftMag(modulate(env, t, f)), n: cols };
+    }
+    let n = 1; while (n < cols || n < fsNeed * duration) n <<= 1;
+    const tEnv = timeAxis(cols, 0, duration), t = timeAxis(n, 0, duration);
+    const mag = rfftMag(modulate(interp(t, tEnv, env), t, f)), s = cols / n;
+    for (let k = 0; k < mag.length; k++) mag[k] *= s;
+    return { freq: rfftFreq(n, duration / n), mag, n };
+  }
+
   // utils/sound_to_image.audio_to_image_array, returning { rows, cols, data } (row-major).
   function audioToImage(audio, nRows = 64, maxCols = 16384) {
     let a = Float64Array.from(audio);
@@ -203,7 +222,7 @@
     return buf;
   }
 
-  const api = { DEFAULT_SR, timeAxis, linspace, modulate, fft, rfftMag, rfftFreq, interp, generateAudio,
+  const api = { DEFAULT_SR, timeAxis, linspace, modulate, fft, rfftMag, rfftFreq, interp, generateAudio, rowSpectrum,
     audioToImage, lumaFromRGBA, parseWav, toWav };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SonifyEngine = api;
