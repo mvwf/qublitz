@@ -9,7 +9,7 @@ if (window.QL) QL.learning({
   fun: 'you can hit a virtual drum anywhere, sprinkle sand on it to see the still lines, and hear for yourself why a drum and a guitar string sound so different.',
   objectives: [
     { id: 'separate', text: 'Explain how separating variables in polar coordinates with a clamped rim gives modes J<sub>n</sub>(k<sub>mn</sub>r/a) cos nθ, with J<sub>n</sub>(k<sub>mn</sub>) = 0.' },
-    { id: 'nodes', text: 'Identify a mode (m, n) from its nodal pattern: n nodal diameters and m − 1 nodal circles inside the rim.' },
+    { id: 'nodes', text: 'Identify a mode (m, n) from its nodal pattern: n nodal diameters and m − 1 nodal circles inside the rim. (The ENGS 23 class writes the same mode as (n, m), diameters first.)' },
     { id: 'inharm', text: 'Compute an overtone ratio from the Bessel zeros (ν<sub>11</sub>/ν<sub>10</sub> = k<sub>11</sub>/k<sub>10</sub> ≈ 1.59) and explain why a drum is not harmonic.' },
     { id: 'strike', text: 'Predict which modes a centre strike excites, and which ones a pickup at the centre can hear.' },
     { id: 'scale', text: 'Predict how the pitch changes with tension and radius (ν ∝ √(T/σ)/a).' },
@@ -18,8 +18,8 @@ if (window.QL) QL.learning({
     'Press <b>Lowest four</b> on the mode tiles. The four dials below turn at their own rates on one clock.',
     'Click a tile to add or remove a mode; drag the amplitude bars to mix them. Drag the drum to turn it.',
     'Switch to <b>Mallet strike</b> and click anywhere on the head. The tiles light up with each mode\'s share of the energy.',
-    'Select (2,0) alone, choose <b>Top</b> and tick <b>sand</b> to see the nodal circle.',
-    'Play <b>♪ Drum</b>, then <b>♪ Same partials, made harmonic</b>, and compare. For predictions with feedback, <a href="?guided=1">try the guided version</a>.',
+    'Select (2,0) alone, choose <b>Top</b> and tick <b>Sand</b> to see the nodal circle. Point at it to read its radius.',
+    'Under the drum, play <b>♪ Drum</b>, then <b>♪ Same partials, made harmonic</b>, and compare. For predictions with feedback, <a href="?guided=1">try the guided version</a>.',
   ],
   goals: [
     'Finish the four guided predictions.',

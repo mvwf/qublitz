@@ -175,5 +175,18 @@ const modes = D.buildModes(6, 5);
   check('ν_10 = k_10 √(T/σ) / (2πa)', close(f, 2.404825557695773 * Math.sqrt(16000) / (2 * Math.PI * 0.25), 1e-9), f.toFixed(3) + ' Hz');
 }
 
+// ---- numbers quoted in drum-head.html's challenges, takeaways and Learn more (ENGS 23 wave 3) ----
+{
+  const page = D.buildModes(23, 9).filter(md => md.ratio <= 12 + 1e-9), at = (m, n) => page.find(md => md.m === m && md.n === n);
+  check('(2,0) nodal circle at r/a = k10/k20 = 0.436', at(1, 0).k / at(2, 0).k > 0.4355 && at(1, 0).k / at(2, 0).k < 0.4365, (at(1, 0).k / at(2, 0).k).toFixed(4));
+  const n0 = rho => { const st = D.strike(page, rho, 0.5, 0.08, 'strike'), E = page.map((md, i) => D.modeEnergy(md, st[i]));
+    const tot = E.reduce((x, y) => x + y, 0); return E.reduce((s, e, i) => s + (page[i].n === 0 ? e : 0), 0) / tot; };
+  const sh = [0, 0.04, 0.55, 0.8].map(n0);
+  check('n = 0 share of a 0.08 a strike: 100 %, 89 %, 8.3 %, 5.7 % at r = 0, 0.04, 0.55, 0.8 a',
+    close(sh[0], 1, 1e-6) && close(sh[1], 0.889, 0.005) && close(sh[2], 0.083, 0.005) && close(sh[3], 0.057, 0.005), sh.map(x => (100 * x).toFixed(1) + ' %').join(', '));
+  const r0 = [2, 3, 4].map(m => at(m, 0).ratio);
+  check('centre-pickup partials 2.295, 3.598, 4.903 ν10', close(r0[0], 2.295, 5e-4) && close(r0[1], 3.598, 5e-4) && close(r0[2], 4.903, 5e-4), r0.map(x => x.toFixed(4)).join(', '));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nall drum engine checks passed');
