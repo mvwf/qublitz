@@ -85,6 +85,8 @@
   .tab[aria-selected="true"] .n{background:var(--green);border-color:var(--green);color:#fff}
   .tab:hover{color:var(--green);border-color:transparent}
   .tab[aria-selected="true"]:hover{border-color:var(--line)}
+  /* tab 2 says it is there until it has been opened once (ENGS 23 class feedback: students missed the second tab) */
+  .tab .new{font-size:11px;font-weight:700;color:#fff;background:var(--green);border-radius:999px;padding:1px 7px}
 
   .layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
   @media(max-width:980px){.layout{grid-template-columns:1fr}}
@@ -237,6 +239,11 @@
     <div id="qvResOut"></div>
     <div class="note" id="qvFromNote" role="status" hidden style="font-size:13px;margin-top:6px"></div>
     <div style="margin-top:6px"><span data-qv-real="resonator.Qi"></span></div>
+  </div>
+  <div class="card next" id="toFitCard">
+    <h2>Next: tab 2</h2>
+    <p class="hint" style="margin:0 0 8px">Measure one yourself. Fit a mystery resonator, or your own data, and get Q<sub>i</sub> and Q<sub>c</sub> with error bars.</p>
+    <button class="primary" id="toFit">Go to 2 · Fit a resonance →</button>
   </div>
 </aside>
 
@@ -686,11 +693,23 @@ function showTab(id, push) {
   TABS.forEach(t => { $('#' + t).hidden = t !== id; $('#tab-' + t).setAttribute('aria-selected', t === id); });
   if (push) { try { history.replaceState(null, '', location.search + '#' + id); } catch (e) { /* file:// */ } }
   if (id === 'fit') initFit();
+  syncFitBadge(id === 'fit');
   // Plotly cannot size a plot inside a hidden panel, so resize when its tab appears
   requestAnimationFrame(() => $$('#' + id + ' .js-plotly-plot').forEach(p => Plotly.Plots.resize(p)));
   if (window.QL && QL.event) QL.event('tab', { value: id });
 }
 $$('.tab').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab, true); window.scrollTo({ top: 0 }); }));
+// Tab 2 carries a "Try it" badge until it has been opened once in this browser, and the Explore tab ends its control
+// column with a "Next: tab 2" card, so the fitting half of the page is not missed.
+const FIT_SEEN = 'resonator:fitSeen';
+const fitSeen = () => { try { return localStorage.getItem(FIT_SEEN) === '1'; } catch (e) { return false; } };
+function syncFitBadge(open) {
+  if (open) { try { localStorage.setItem(FIT_SEEN, '1'); } catch (e) { /* private window */ } }
+  const tab = $('#tab-fit'), badge = tab.querySelector('.new');
+  if (fitSeen() || open) { if (badge) badge.hidden = true; }
+  else if (!badge) tab.insertAdjacentHTML('beforeend', '<span class="new">Try it</span>');
+}
+$('#toFit').addEventListener('click', () => { showTab('fit', true); window.scrollTo({ top: 0 }); });
 window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1);
   if (TABS.includes(h)) showTab(h);
@@ -1637,21 +1656,44 @@ $('#resExplore').addEventListener('click', () => {
 // |S21| = 1 − Q_l/Q_c, reflection S11 = 1 − 2Q_l/Q_c on resonance (circle diameter 2Q_l/Q_c). The page starts
 // critically coupled in the hanger geometry, which no check accepts.
 const chRatio = () => ex.qi / ex.qc;
+// Exact passing states (ex is the Explore state, pins the pinned curves):
+//   under    geometry Hanger and Qi/Qc ≤ 1/3.
+//   absorb   geometry Reflection, Qi within 12 % of Qc (|log10(Qi/Qc)| < 0.05) and asymmetry |φ| < 0.02 rad.
+//   wind     geometry Reflection and Qi/Qc ≥ 3.
+//   readout  Hanger, 5×10³ ≤ Qc ≤ 2×10⁴, Qi ≥ 10⁶, and a pinned hanger curve with Qc in that range and Qi ≤ 2×10⁵.
+//   fit      "Reveal the answer" pressed after fitting a Mystery resonator (QL.challengeDone in the check handler).
+const TYPE = 'Drag its slider, or type a value in its box: <b>2e4</b>, <b>2e6</b> and other powers of ten written like that are accepted.';
 if (window.QL && QL.challenges && !K.wantsGuided()) QL.challenges([
-  { id: 'under', text: 'Make the hanger <b>under-coupled</b>: lower Q<sub>i</sub> (or pick the preset) until Q<sub>i</sub> is at most a third of Q<sub>c</sub>. What happens to the dip?',
+  { id: 'under', target: '#qiNum',
+    text: 'Make the hanger <b>under-coupled</b>: under "Quality factors", set <b>Internal Q<sub>i</sub></b> to at most a third of <b>Coupling Q<sub>c</sub></b>, or click the <b>Under-coupled</b> preset. ' + TYPE,
+    predict: { q: 'Less of the energy now leaks back into the line. What will the dip do?', choices: ['Get deeper', 'Get shallower', 'Stay the same depth'], answer: 1,
+      explain: 'The dip depth is Q<sub>l</sub>/Q<sub>c</sub>, the share of the energy that leaks back into the line to interfere. With Q<sub>i</sub> small, most is lost inside first.' },
     hint: 'Click <b>Under-coupled</b>, or drag Q<sub>i</sub> left. The dip depth is Q<sub>l</sub>/Q<sub>c</sub>, the share of energy that leaks back into the line to interfere; most is now lost inside, so the dip gets shallow.',
+    takeaway: 'With the preset, Q<sub>i</sub> = 2×10⁴ and Q<sub>c</sub> = 2×10⁵, so Q<sub>l</sub> = 1.8×10⁴ and the dip only reaches |S21| = 1 − Q<sub>l</sub>/Q<sub>c</sub> = 0.91 (−0.8 dB). Most of the energy is lost inside before it can leak back out and interfere.',
     check: () => ex.g === 'hanger' && chRatio() <= 1 / 3 },
-  { id: 'absorb', text: 'Switch to <b>Reflection</b> and make it <b>critically coupled</b> (Q<sub>i</sub> = Q<sub>c</sub>). How much is reflected on resonance?',
+  { id: 'absorb', target: '#geoSeg',
+    text: 'Under "How it is measured", click <b>Reflection</b>, then make it <b>critically coupled</b> (Q<sub>i</sub> = Q<sub>c</sub>) with the <b>Critically coupled</b> preset or by typing the same value, such as 2e5, in both boxes.',
+    predict: { q: 'At critical coupling, how much of the incoming signal is reflected on resonance?', choices: ['All of it', 'Half of it', 'None of it'], answer: 2,
+      explain: 'S11 = (Q<sub>c</sub> − Q<sub>i</sub>)/(Q<sub>i</sub> + Q<sub>c</sub>) on resonance, which is 0 when Q<sub>i</sub> = Q<sub>c</sub>.' },
     hint: 'Pick Reflection, then the <b>Critically coupled</b> preset. On resonance S11 = 1 − 2Q<sub>l</sub>/Q<sub>c</sub> = 0 when Q<sub>i</sub> = Q<sub>c</sub>: the wave leaking out cancels the reflection and every photon is absorbed.',
+    takeaway: 'On resonance S11 = (Q<sub>c</sub> − Q<sub>i</sub>)/(Q<sub>i</sub> + Q<sub>c</sub>) = 0 when Q<sub>i</sub> = Q<sub>c</sub>. The wave leaking out of the resonator cancels the one reflected at its input, so every photon is absorbed inside. That is impedance matching.',
     check: () => ex.g === 'reflection' && Math.abs(Math.log10(chRatio())) < 0.05 && Math.abs(ex.phi) < 0.02 },
-  { id: 'wind', text: 'Still in Reflection, <b>over-couple</b> it (Q<sub>i</sub> at least 3× Q<sub>c</sub>) and watch the IQ circle swallow the origin.',
+  { id: 'wind', target: '#pIQ',
+    text: 'Still in <b>Reflection</b>, <b>over-couple</b> it: Q<sub>i</sub> at least 3× Q<sub>c</sub> (the <b>Over-coupled</b> preset, or type 1e6 for Q<sub>i</sub> and 1e5 for Q<sub>c</sub>). Watch the IQ circle swallow the origin.',
     hint: 'The IQ circle has diameter 2Q<sub>l</sub>/Q<sub>c</sub> = 2Q<sub>i</sub>/(Q<sub>i</sub> + Q<sub>c</sub>), above 1 once Q<sub>i</sub> > Q<sub>c</sub>, so it encloses the origin and the phase winds a full 360°. The magnitude alone cannot tell over- from under-coupled.',
+    takeaway: 'The IQ circle has diameter 2Q<sub>i</sub>/(Q<sub>i</sub> + Q<sub>c</sub>), 1.5 at Q<sub>i</sub> = 3Q<sub>c</sub> and 1.82 with the Over-coupled preset, so it goes around the origin and the phase winds a full 360°. Under-coupled with Q<sub>c</sub> = 3Q<sub>i</sub>, |S11| on resonance is the same 0.5, but the phase swings back. Only the phase tells the two apart.',
     check: () => ex.g === 'reflection' && chRatio() >= 3 },
-  { id: 'readout', text: 'Hanger, Q<sub>c</sub> ≈ 10⁴ (a readout resonator): 📌 <b>Pin</b> the curve at Q<sub>i</sub> ≈ 10⁵, then raise Q<sub>i</sub> past 10⁶. Does the line get narrower?',
-    hint: '1/Q<sub>l</sub> = 1/Q<sub>i</sub> + 1/Q<sub>c</sub> is dominated by the larger loss, 1/Q<sub>c</sub>: Q<sub>l</sub> only goes from 9.1×10³ to 9.9×10³. That is why loss studies use weakly coupled resonators.',
+  { id: 'readout', target: '#pinBtn',
+    text: 'A readout resonator: <b>Hanger</b>, type 1e4 into <b>Coupling Q<sub>c</sub></b> and 1e5 into <b>Internal Q<sub>i</sub></b>, press <b>📌 Pin curve</b> (above the plots), then type 2e6 into <b>Internal Q<sub>i</sub></b>. Does the line get narrower?',
+    predict: { q: 'Q<sub>i</sub> goes up 20×, from 10⁵ to 2×10⁶, with Q<sub>c</sub> = 10⁴. The linewidth will…', choices: ['get about 20× narrower', 'get about 2× narrower', 'barely change (under 10 %)'], answer: 2,
+      explain: 'The width is f<sub>r</sub>/Q<sub>l</sub>, and 1/Q<sub>l</sub> = 1/Q<sub>i</sub> + 1/Q<sub>c</sub> is dominated by the larger loss, 1/Q<sub>c</sub> = 10⁻⁴.' },
+    hint: '1/Q<sub>l</sub> = 1/Q<sub>i</sub> + 1/Q<sub>c</sub> is dominated by the larger loss, 1/Q<sub>c</sub>: Q<sub>l</sub> only goes from 9.1×10³ to 9.95×10³. That is why loss studies use weakly coupled resonators.',
+    takeaway: 'Q<sub>l</sub> only goes from 9.1×10³ to 9.95×10³, so the line is about 9 % narrower although Q<sub>i</sub> rose 20×. With Q<sub>i</sub> ≫ Q<sub>c</sub> the coupling sets the linewidth, which is why loss studies use weakly coupled resonators and readout resonators can be fast whatever the material.',
     check: () => ex.g === 'hanger' && ex.qc >= 5e3 && ex.qc <= 2e4 && ex.qi >= 1e6 && pins.some(p => p.g === 'hanger' && p.qc >= 5e3 && p.qc <= 2e4 && p.qi <= 2e5) },
-  { id: 'fit', text: 'Open <b>2 · Fit a resonance</b>, fit a 🎯 <b>Mystery resonator</b>, and press <b>Reveal the answer</b>. Is the truth within your error bars?',
-    hint: 'Choose Mystery resonator, keep the built-in model that matches its geometry, press Run the fit, then Reveal the answer. A good fit lands within 2σ about 19 times in 20.' },
+  { id: 'fit', target: '#tab-fit',
+    text: 'Open the <b>2 · Fit a resonance</b> tab at the top, choose <b>🎯 Mystery resonator</b>, press <b>Run the fit</b>, then <b>Reveal the answer</b>. Is the truth within your error bars?',
+    hint: 'Choose Mystery resonator, keep the built-in model that matches its geometry, press Run the fit, then Reveal the answer. A good fit lands within 2σ about 19 times in 20.',
+    takeaway: 'A fit gives each Q with a 1σ error bar. An honest fit lands within 1σ of the truth about 2 times in 3 and within 2σ about 19 times in 20, so "within 2σ" means the model and the error bars are right, not that the numbers match exactly.' },
 ], { done: () => { toast('🏆 All five resonator challenges done!'); setTimeout(() => { if (window.QL && QL.offerQuiz) QL.offerQuiz('🏆 All five done! A 1-minute debrief checks what stuck and helps us improve this page.'); }, 2500); } });
 
 
