@@ -1,3 +1,4 @@
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -52,7 +53,7 @@
   .cap{font-size:12px;color:var(--muted);margin:2px 0 5px}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
   .row.tight{gap:6px}
-  label.lbl{font-size:12.5px;color:var(--muted);min-width:fit-content}
+  .lbl{font-size:12.5px;color:var(--muted);min-width:fit-content}
   button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);
     border-radius:7px;padding:6px 11px;cursor:pointer;transition:.12s}
   button:hover{border-color:var(--green2);color:var(--green)}
@@ -95,6 +96,54 @@
   .dl[hidden]{display:none}
   ol{margin:6px 0 0;padding-left:20px}
   ol li{margin:4px 0}
+  /* One control bar (G1): sticky at the top while the lab's plots are on screen, so a control and the plot it
+     drives are visible together. On phones and short windows it scrolls normally. */
+  .wrap>.card:not(.dock){padding:10px 12px 8px}
+  .wrap{gap:12px}
+  .dock{grid-column:1/-1;position:sticky;top:0;z-index:30;padding:8px 12px 6px;align-self:start}
+  .card.dock{background:#fff}   /* opaque, so the plots scrolling under it do not show through */
+  html.retro .card.dock{background:linear-gradient(var(--r-panel),var(--r-panel)),var(--r-bg)}
+  .dock .drow{margin:3px 0;gap:6px 8px}
+  .dock button{padding:4px 9px}
+  .dockh{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--green);margin-right:4px}
+  .chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+  .num{width:66px;font:inherit;font-size:12.5px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}
+  .unit{font-size:12px;color:var(--muted)}
+  .grp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .trk{position:relative;width:220px;display:flex;align-items:center}
+  @media(max-width:480px){ .trk{width:150px} .grp{flex-wrap:wrap;white-space:normal} }
+  .trk input{width:100%;margin:0}
+  .ticks{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}
+  .ticks i{position:absolute;top:1px;bottom:1px;width:2px;margin-left:-1px;background:#c84b31;border-radius:1px;opacity:.85}
+  .ticks i::after{content:attr(data-l);position:absolute;top:-3px;left:3px;font:9px Helvetica,Arial,sans-serif;font-style:normal;color:#c84b31;white-space:nowrap}
+  details.more{margin-top:4px;font-size:12.5px}
+  details.more>summary{cursor:pointer;color:var(--green);font-size:12.5px;width:fit-content}
+  details.more p,details.more ol{font-size:12.5px;color:var(--muted)}
+  .lead{font-size:13px;margin:0 0 4px}
+  .blegend{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:11.5px;color:var(--muted);margin-top:5px}
+  .blegend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{display:inline-block;width:10px;height:12px;border-radius:1px;vertical-align:middle}
+  .sw.solid{background:#12855a}
+  .sw.hollow{border:1.5px solid #12855a;background:linear-gradient(to top,#12855a 0 25%,transparent 25%)}
+  .sw.flat{height:2px;width:12px;background:#12855a}
+  .xmark{color:#c84b31;font-size:12px}
+  /* Guided mode on a wide screen: the guided card and the control bar share a sticky column beside the plots, so
+     the question, the controls and the plots it asks about are on screen together. The card scrolls inside the
+     column when its explanation is long; the controls stay put under it. */
+  @media(min-width:1180px){
+    .lab.guided{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;align-items:start}
+    .lab.guided #gdSlot{position:sticky;top:4px;height:calc(100vh - 8px);display:flex;flex-direction:column;gap:10px}
+    .lab.guided #gdSlot .gd-panel{margin:0;flex:1 1 auto;min-height:120px;overflow:auto;padding:10px 12px}
+    .lab.guided #gdSlot .gd-choices button{padding:5px 9px;font-size:13px}
+    .lab.guided #gdSlot .dock{position:static;flex:none;max-height:58vh;overflow:auto}
+    .lab.guided #gdSlot .dock .grp{flex-wrap:wrap;white-space:normal;max-width:100%}
+    .lab.guided #gdSlot .dock .trk{width:160px}
+    .lab.guided #gdSlot .dock input[type=range]{max-width:100px}
+    .lab.guided #gdSlot .dock .trk input[type=range]{max-width:none}
+    .lab.guided #gdSlot .dock .num{width:54px}
+    .lab.guided #gdSlot .dock .drow{gap:4px 6px}
+  }
+  @media(max-width:700px),(max-height:560px){ .dock{position:static} }
 </style>
 
 <script src="../../shared/sitebar.js"></script>
@@ -102,6 +151,7 @@
 <script src="../../learning/manifest.js"></script>
 <script src="../../shared/outreach.js"></script>
 <script src="../../learning/string.js"></script>
+<script src="../../shared/fx.js"></script>
 <main>
 <a id="back" href="../../index.html#engs23" style="display:inline-block;margin:0 0 10px;font:13px Helvetica,Arial,sans-serif;color:#5a6b63;text-decoration:none">← All demos</a>
 <h1>The Vibrating String</h1>
@@ -111,121 +161,179 @@
 <div id="qlPanel"></div>
 <div class="eqn-wrap"><span class="eqn"><span class="frac"><span class="num">&part;<sup>2</sup><i>y</i></span><span class="den">&part;<i>x</i><sup>2</sup></span></span><span class="eqop">=</span><span class="frac"><span class="num">1</span><span class="den"><i>v</i><sup>2</sup></span></span><span class="frac"><span class="num">&part;<sup>2</sup><i>y</i></span><span class="den">&part;<i>t</i><sup>2</sup></span></span></span><span class="eqnum">(1)</span></div>
 
-<div class="card" id="fbCard" style="margin-bottom:16px">
-  <div class="flexcap"><h2 style="margin:0">Fretboard — click a string to fret it</h2>
-    <span class="pill" id="selPill">6th · E₂ · open</span></div>
-  <canvas id="fretboard" tabindex="0" role="group" aria-label="Fretboard: click a string to fret it, or use the arrow keys to move along the strings and frets, then Enter or Space to fret (fret 0 opens or mutes the string)" aria-describedby="fbHelp" data-retro-ink height="150"></canvas>
-  <div class="row tight" style="margin-top:6px">
-    <label class="lbl" style="min-width:fit-content">Detune</label>
-    <input id="detune" aria-label="Detune" type="range" min="-50" max="50" step="1" value="0" style="flex:1;max-width:340px">
-    <span class="val" id="detv" style="min-width:120px">0 cents · in tune</span>
-    <button id="retune">Reset tuning</button>
-    <span class="muted" style="font-size:12px">Tuning is dialed in — nudge to go flat or sharp.</span>
-  </div>
-  <p class="legend" id="fbHelp" style="margin:6px 0 0">Click a fret to play that string; click the gutter to open or mute it (×).
-    Fret several strings and they all vibrate and sound together. Low E is the bottom row, as in tab.</p>
-  <div class="row tight" id="visRow" style="margin-top:6px">
-    <span class="muted" style="font-size:12px">Isolate in the plots:</span>
-    <span id="visChips"></span>
-    <span class="muted" style="font-size:12px">(hides the string's trace only — the sound is unchanged)</span>
-  </div>
-</div>
-
-<div class="card" style="margin-bottom:16px">
-  <h2>Initial shape (plucked, released from rest)</h2>
-  <div class="row tight" id="plkRow">
-    <label class="lbl" style="min-width:74px">Bump position</label>
-    <input id="pr" aria-label="Bump position" type="range" min="0.05" max="0.95" step="0.01" value="0.5" style="flex:1;max-width:360px">
-    <span class="val" id="pv">0.50</span>
-  </div>
-  <div class="row tight">
-    <button data-pre="gauss">Gaussian bump</button>
-    <button data-pre="triangle">Triangular pluck</button>
-    <button data-pre="square">Box</button>
-    <button data-pre="clear">Clear</button>
-    <span style="width:14px"></span>
-    <label class="lbl" style="min-width:fit-content">Pure mode</label>
-    <select id="puremode" aria-label="Pure mode" style="font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></select>
-    <button id="puremodeset" class="primary">Set</button>
-    <span class="muted" style="font-size:12px">a single standing wave</span>
-  </div>
-</div>
-
+<div class="lab" id="lab">
+<div id="gdSlot"><div id="gdAnchor"></div></div>
 <div class="wrap">
-  <!-- Row 1: the string (left) and its Fourier modes (right), same size -->
-  <div class="card">
-    <div class="flexcap"><h2 style="margin:0">String — <span class="mvar">y</span>(<span class="mvar">x</span>, <span class="mvar">t</span>)</h2>
-      <span class="pill" id="timePill">t = 0.00 periods</span></div>
-    <canvas id="string" role="img" aria-label="String: y(x, t). Drag on it to draw a starting shape, or use the initial-shape buttons and the mode bars" data-retro-ink height="260"></canvas>
-    <div class="row">
+  <!-- One control bar for the whole lab. It stays at the top of the screen while the plots below are on screen,
+       so every control is visible together with the output it drives (ENGS 23 feedback G1). -->
+  <div class="card dock" id="dock" role="region" aria-label="Controls">
+    <div class="row tight drow">
+      <b class="dockh">Controls</b>
       <button id="play" class="primary">▶ Play</button>
       <button id="reset">Reset to t = 0</button>
-      <button id="copyLink" title="Copy a link that reopens the page with these settings">Copy link</button>
       <button id="sound" class="sound">♪ Listen</button>
+      <label class="lbl chk" title="On: every mode keeps ringing at full strength, exactly like the simulation, which has no damping. Off: each mode dies away, the high ones faster, like a real guitar string."><input type="checkbox" id="sustain" checked> Sustain</label>
       <span class="pill" id="pitchPill">f₁ = 82 Hz ≈ E2</span>
+      <label class="lbl" for="speed">Animation speed</label>
+      <input id="speed" aria-label="Animation speed" type="range" min="0.05" max="1.2" step="0.01" value="0.3" style="width:110px">
+      <button id="copyLink" title="Copy a link that reopens the page with these settings">Copy link</button>
     </div>
-    <div class="row tight">
-      <label class="lbl">Animation speed</label>
-      <input id="speed" aria-label="Animation speed" type="range" min="0.05" max="1.2" step="0.01" value="0.3" style="flex:1">
+    <div class="row tight drow">
+      <span class="lbl">Initial shape</span>
+      <button data-pre="gauss">Gaussian bump</button>
+      <button data-pre="triangle">Triangular pluck</button>
+      <button data-pre="square">Box</button>
+      <button data-pre="clear">Clear</button>
+      <span class="grp"><label class="lbl" for="pr" title="Where the Gaussian bump, Triangular pluck or Box is centred, as a fraction p of the vibrating length measured from the nut (the left end of the String plot). It sets the starting shape y(x, 0), so it sets every bar.">Bump position</label>
+      <input id="pr" aria-label="Bump position" type="range" min="0.05" max="0.95" step="0.01" value="0.5" style="width:150px">
+      <input type="number" class="num" id="prN" aria-label="Bump position, typed" min="0.05" max="0.95" step="0.01" value="0.5"><span class="unit">from nut</span></span>
+      <span class="grp"><label class="lbl" for="puremode">Pure mode</label>
+      <select id="puremode" aria-label="Pure mode" style="font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></select>
+      <button id="puremodeset" class="primary">Set</button></span>
     </div>
-    <div class="row tight">
-      <label class="lbl">Amp gain</label>
-      <input id="gain" aria-label="Amp gain" type="range" min="-40" max="40" step="0.5" value="0" style="flex:1">
-      <span class="val" id="gdb" style="min-width:48px">0 dB</span>
-      <span class="muted" style="font-size:12px">attenuate ← 0 dB → overdrive</span>
+    <div class="row tight drow">
+      <span class="grp"><label class="lbl" for="pk" title="The coil's distance from the bridge, in units of the full string length L. Mode n has a node every 1/n of the vibrating length, counted from either end, so the coil is deaf to mode n at 1/n, 2/n, … of it.">Pickup position</label>
+      <span class="trk"><input id="pk" aria-label="Pickup position" type="range" min="0.02" max="0.5" step="0.005" value="0.09"><span class="ticks" id="pkTicks" aria-hidden="true"></span></span>
+      <input type="number" class="num" id="pkN" aria-label="Pickup position, typed, in units of L from the bridge" min="0.02" max="0.5" step="0.005" value="0.09"><span class="unit" id="pkv">L from the bridge</span></span>
+      <span class="grp"><label class="lbl" for="nodeMode" id="nodeModeLab">ticks: nodes of</label>
+      <select id="nodeMode" aria-label="Show the nodes of this mode on the Pickup position track" style="font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:7px"></select></span>
+      <span class="grp"><label class="lbl" for="gain">Amp gain</label>
+      <input id="gain" aria-label="Amp gain" type="range" min="-40" max="40" step="0.5" value="0" style="width:150px">
+      <input type="number" class="num" id="gN" aria-label="Amp gain, typed, in dB" min="-40" max="40" step="0.5" value="0"><span class="unit">dB</span></span>
     </div>
-    <div class="row tight">
-      <label class="lbl">Pickup position</label>
-      <input id="pk" aria-label="Pickup position" type="range" min="0.02" max="0.5" step="0.005" value="0.09" style="flex:1">
-      <span class="val" id="pkv" style="min-width:210px">0.090 L from the bridge · x = 0.910 L</span>
-    </div>
-    <p class="legend" style="margin-top:2px">The ticks on each string are the nodes of the harmonics it carries (the bars below), small
-      and grey; the harmonics that have a node under the dashed pickup line turn red, and those are the ones the pickup cannot hear.
-      Predict which bar goes hollow before you slide: mode <span class="mvar">n</span> has nodes at <span class="mvar">j</span>/<span class="mvar">n</span> of the vibrating length.</p>
+    <details class="more"><summary>Learn more about these controls</summary>
+      <p><b>Bump position</b> sets the starting shape y(x, 0). It is where the Gaussian bump, Triangular pluck or Box is centred,
+        as a fraction p of the vibrating length measured from the nut (the left end of the String plot). The bars are the Fourier
+        coefficients of that shape, so moving the slider changes every bar at once. It has no effect on a Pure mode or on a shape
+        you drew or dragged.</p>
+      <p><b>Pickup position</b> is measured the other way, from the bridge, as on a real guitar: d = 0.090 L means the coil sits
+        0.090 L from the bridge, at x = L − d from the nut. Mode n has nodes every 1/n of the vibrating length, and that spacing is
+        the same counted from either end. So the coil is on a node of mode n when d = j/n of the vibrating length (j = 1, 2, …):
+        1/11 ≈ 0.091 for n = 11, 1/3 ≈ 0.333 for n = 3. On a fretted string the vibrating length is shorter, so the nodes move
+        toward the bridge. The red ticks on the track mark the nodes of the mode chosen in "ticks: nodes of".</p>
+      <p><b>Sustain</b> on makes ♪ Listen match the simulation, which is lossless: every mode rings at constant amplitude. Off, each
+        mode decays like a real string (high modes faster), which sounds more like a guitar but no longer matches the plots.</p>
+      <p><b>Amp gain</b> scales the pickup voltage before the amp (+20 dB is 10 times, +40 dB is 100 times). With Pure mode 1 and the
+        pickup at 0.090 L, the sine's peaks reach the ±4.5 V rails near +32 dB and the amp clips them (see "Clipping, and why it
+        makes odd harmonics" below the FFT).</p>
+    </details>
+  </div>
+
+  <div class="card" id="fbCard" style="grid-column:1/-1">
+    <div class="flexcap"><h2 style="margin:0">Fretboard: click a string to fret it</h2>
+      <span class="pill" id="selPill">6th · E₂ · open</span></div>
+    <canvas id="fretboard" tabindex="0" role="group" aria-label="Fretboard: click a string to fret it, or use the arrow keys to move along the strings and frets, then Enter or Space to fret (fret 0 opens or mutes the string)" aria-describedby="fbHelp" data-retro-ink height="164"></canvas>
+    <p class="legend" id="fbHelp" style="margin:6px 0 0">Click a fret to play that string, or the circle left of the board to open or mute it (×). Low E is the bottom row, as in tab.</p>
+    <details class="more"><summary>Learn more: chords, isolating a string, and Detune</summary>
+      <p>Fret several strings and they all vibrate and sound together. Each string's vibrating length is 2<sup>−fret/12</sup> of the
+        open length, so its f₁ = v/(2L) rises by a semitone per fret.</p>
+      <div class="row tight" id="visRow" style="margin-top:6px">
+        <span class="muted" style="font-size:12px">Isolate in the plots:</span>
+        <span id="visChips"></span>
+        <span class="muted" style="font-size:12px">(hides the string's trace only, the sound is unchanged)</span>
+      </div>
+      <div class="row tight" style="margin-top:6px">
+        <label class="lbl" for="detune" title="Shifts every string by the same number of cents: f × 2^(cents/1200). 100 cents is one semitone, so +50 cents raises every pitch by about 3 %. Pitch only: the harmonics and nodes do not change. None of the challenges or guided steps need it.">Detune</label>
+        <input id="detune" aria-label="Detune" type="range" min="-50" max="50" step="1" value="0" style="flex:1;max-width:340px">
+        <span class="val" id="detv" style="min-width:120px">0 cents · in tune</span>
+        <button id="retune">Reset tuning</button>
+      </div>
+      <p><b>Detune</b> is optional and none of the steps use it. It plays the whole guitar sharp or flat by the same number of cents:
+        every frequency is multiplied by 2<sup>cents/1200</sup> (100 cents = one semitone, so ±50 cents is about ±3 %). It changes the
+        pitch only. Which harmonics are present, and where their nodes sit, stay the same.</p>
+    </details>
+  </div>
+
+  <!-- Row 1: the string (left) and its Fourier modes (right), same size -->
+  <div class="card" id="stringCard">
+    <div class="flexcap"><h2 style="margin:0">String: <span class="mvar">y</span>(<span class="mvar">x</span>, <span class="mvar">t</span>)</h2>
+      <span class="pill" id="timePill">t = 0.00 periods</span></div>
+    <canvas id="string" role="img" aria-label="String: y(x, t). Drag on it to draw a starting shape, or use the initial-shape buttons and the mode bars" data-retro-ink height="180"></canvas>
+    <details class="more"><summary>Learn more: node ticks and the pickup line</summary>
+      <p class="legend">The ticks on each string are the nodes of the harmonics it carries (the bars), small and grey. The harmonics
+        that have a node under the dashed pickup line turn red, and those are the ones the pickup cannot hear. Mode
+        <span class="mvar">n</span> has nodes every 1/<span class="mvar">n</span> of the vibrating length, counted from the nut or
+        from the bridge, so with the pickup d from the bridge it is deaf to mode <span class="mvar">n</span> when
+        d = <span class="mvar">j</span>/<span class="mvar">n</span> of the vibrating length. Drag on the string to draw your own
+        starting shape (one string at a time).</p>
+    </details>
   </div>
 
   <div class="card" id="barsCard">
-    <div class="flexcap"><h2 style="margin:0">Fourier modes of the string — drag the bars</h2>
-      <span class="pill">displacement a<sub>n</sub></span></div>
-    <canvas id="bars" tabindex="0" role="group" aria-label="Fourier modes of the string: drag the bars, or use Left and Right to choose a mode, Up and Down to change it (Shift for bigger steps), Home or 0 to zero it" data-retro-ink height="260"></canvas>
+    <div class="flexcap"><h2 style="margin:0">Fourier modes of the string: drag the bars</h2>
+      <span class="pill" id="barRead">hover a bar to read a<sub>n</sub></span></div>
+    <canvas id="bars" tabindex="0" role="group" aria-label="Fourier modes of the string: drag the bars, or use Left and Right to choose a mode, Up and Down to change it (Shift for bigger steps), Home or 0 to zero it" data-retro-ink height="180"></canvas>
     <span class="sr-only" id="kbLive" aria-live="polite"></span>
-    <div class="row tight" style="margin-top:4px"><span class="pill" id="barRead">hover a bar to read a<sub>n</sub></span>
-      <span style="flex:1"></span><button id="dlCoeffs">Download a<sub>n</sub> (CSV)</button></div>
-    <p class="legend">How much of each mode <span class="mvar">n</span> (numbered along the bottom) is in the string's shape: the
-      Fourier sine coefficient <span class="mvar">a<sub>n</sub></span> = 2∫<sub>0</sub><sup>1</sup> <span class="mvar">y</span>(ξ,0) sin(<span class="mvar">n</span>πξ) dξ, in units
-      of the plucked height. Bar height is the true amplitude (taller = louder); the motion is the sum of these modes. The solid part
-      of each bar is what the pickup reads, <span class="mvar">a<sub>n</sub></span>|sin(<span class="mvar">n</span>π<span class="mvar">x</span><sub>p</sub>)|,
-      with the rest hollow; a bar marked ✕ is on the string but has a node at the pickup, so it is missing from the sound and the FFT (the
-      velocity coil also multiplies each mode by <span class="mvar">n</span>, not shown here).</p>
+    <div class="blegend" id="barLegend">
+      <span><i class="sw solid"></i>solid = heard</span>
+      <span><i class="sw hollow"></i>hollow = on the string, pickup near a node</span>
+      <span><i class="sw flat"></i>flat = not on the string</span>
+      <span><b class="xmark">✕</b> = silent</span>
+    </div>
+    <details class="more"><summary>Learn more: what the bars mean</summary>
+      <p class="legend">Bar <span class="mvar">n</span> is how much of mode <span class="mvar">n</span> is in the string's shape: the
+        Fourier sine coefficient <span class="mvar">a<sub>n</sub></span> = 2∫<sub>0</sub><sup>1</sup> <span class="mvar">y</span>(ξ,0) sin(<span class="mvar">n</span>πξ) dξ, in units
+        of the plucked height. The outline is the true amplitude (taller = louder on the string), and the motion is the sum of these
+        modes. The solid part is what the pickup reads, <span class="mvar">a<sub>n</sub></span>|sin(<span class="mvar">n</span>π<span class="mvar">x</span><sub>p</sub>)|,
+        so a mostly hollow bar is on the string but barely heard. A bar with no height at all (just the flat baseline) is not on the
+        string, for example the even modes of a pluck at the middle. A bar marked ✕ has a node right at the pickup, so it is missing
+        from the sound and the FFT. The velocity coil also multiplies each mode by <span class="mvar">n</span>, not shown here.
+        <button id="dlCoeffs" style="margin-left:6px">Download a<sub>n</sub> (CSV)</button></p>
+    </details>
   </div>
 
   <!-- Row 2: the pickup signal (left) and its FFT (right), same size -->
   <div class="card" id="scopeCard">
-    <div class="flexcap"><h2 style="margin:0">Pickup signal — this is what you hear</h2>
+    <div class="flexcap"><h2 style="margin:0">Pickup signal: this is what you hear</h2>
       <span class="pill" style="display:inline-flex;gap:0 6px;align-items:center">coil senses
         <select id="sense" aria-label="What the pickup senses" style="font:inherit;font-size:12px;border:1px solid #d8e2dc;border-radius:6px;padding:1px 4px">
           <option value="vel" selected>velocity (magnetic coil)</option><option value="pos">position</option></select></span></div>
-    <p class="cap">Each string's contribution (its colour) and the clipped output <span class="mvar">V</span><sub>out</sub>(<span class="mvar">t</span>) you hear (dark), in volts. Raise the <b>Amp gain</b> (dB) to drive it into the ±4.5 V rail.</p>
-    <div id="scopePlot" style="width:100%;height:220px"></div>
-    <canvas id="scope" role="img" aria-label="Pickup signal: this is what you hear" data-retro-ink height="200" style="display:none"></canvas>
-    <p class="legend">A magnetic pickup's voltage is the induced EMF, −dΦ/dt, so it follows the string's <b>velocity</b> at the coil,
-      not its position. Differentiating in time multiplies mode <span class="mvar">n</span> by its frequency, so higher harmonics
-      come out <span class="mvar">n</span> times stronger than in the position picture: that is why an electric guitar sounds bright.
-      Switch to <i>position</i> to compare. The gain knob drives the sum through a soft clipper (tanh); the dark <b>sum</b> trace is
-      exactly the sound. Click a name in the legend to hide that string.</p>
+    <div id="scopePlot" style="width:100%;height:180px"></div>
+    <canvas id="scope" role="img" aria-label="Pickup signal: this is what you hear" data-retro-ink height="190" style="display:none"></canvas>
+    <p class="cap">Each string's pickup voltage (its colour) and the clipped output <span class="mvar">V</span><sub>out</sub>(<span class="mvar">t</span>) you hear (dark), in volts.</p>
+    <details class="more"><summary>Learn more: why the coil reads velocity</summary>
+      <p class="legend">A magnetic pickup's voltage is the induced EMF, −dΦ/dt, so it follows the string's <b>velocity</b> at the coil,
+        not its position. Differentiating in time multiplies mode <span class="mvar">n</span> by its frequency, so higher harmonics
+        come out <span class="mvar">n</span> times stronger than in the position picture: that is why an electric guitar sounds bright.
+        Switch to <i>position</i> to compare. "Amp gain" drives the sum through a soft clipper (tanh) with ±4.5 V rails, and the dark
+        <b>sum</b> trace is exactly the sound. Click a name in the legend to hide that string.</p>
+    </details>
   </div>
 
   <div class="card" id="fftCard">
     <div class="flexcap"><h2 style="margin:0">FFT of the pickup signal</h2>
       <span class="pill">frequency components</span></div>
-    <p class="cap">Each string's own pickup FFT (its colour) plus the FFT of the superimposed, clipped output (bold). Raw spectra.</p>
-    <div id="fftPlot" style="width:100%;height:220px"></div>
-    <canvas id="spectrum" role="img" aria-label="FFT of the pickup signal" data-retro-ink height="200" style="display:none"></canvas>
-    <p class="legend">Each string's FFT is one trace, with the superimposed total overlaid. Click a name in the legend to
-      isolate a string. When clean the per-string spectra add to the total; turn the gain up and the total grows extra
-      harmonics the strings never had — clipping manufactures frequencies, which is how a guitar amp makes distortion.
-      The dashed line is the mean frequency ⟨<span class="mvar">f</span>⟩ = Σ <span class="mvar">f</span>|<span class="mvar">V</span>|² / Σ |<span class="mvar">V</span>|² of the output: where its
-      power sits on average. Pluck nearer the bridge, switch the coil to velocity or add gain, and it moves up: the sound gets brighter.</p>
+    <div id="fftPlot" style="width:100%;height:180px"></div>
+    <canvas id="spectrum" role="img" aria-label="FFT of the pickup signal" data-retro-ink height="190" style="display:none"></canvas>
+    <p class="cap">Each string's own FFT (its colour) and the FFT of the clipped output you hear (bold).</p>
+    <details class="more"><summary>Learn more: reading the FFT and ⟨f⟩</summary>
+      <p class="legend">Click a name in the legend to isolate a string. When clean, the per-string spectra add to the total. Turn the
+        gain up and the total grows extra harmonics the strings never had: clipping manufactures frequencies, which is how a guitar
+        amp makes distortion. The dashed line is the mean frequency ⟨<span class="mvar">f</span>⟩ = Σ <span class="mvar">f</span>|<span class="mvar">V</span>|² / Σ |<span class="mvar">V</span>|² of the output: where its
+        power sits on average. Pluck nearer the bridge, switch the coil to velocity or add gain, and it moves up: the sound gets brighter.</p>
+    </details>
+  </div>
+
+  <div class="card" id="clipCard" style="grid-column:1/-1">
+    <h2>Clipping, and why it makes odd harmonics</h2>
+    <p class="lead"><b>Clipping</b> is what an amplifier does when the gain asks for more voltage than its supply rails allow (here
+      ±4.5 V): the tops and bottoms of the wave are flattened. Clip a pure tone equally on both sides and only odd harmonics
+      (3f, 5f, 7f, …) appear.</p>
+    <details class="more" id="clipMore"><summary>Learn more: why only odd harmonics</summary>
+      <ol>
+        <li>This amp computes V<sub>out</sub> = 4.5 V · tanh(gain · V<sub>in</sub> / 4.5 V). Small inputs pass almost unchanged, large
+          ones level off near ±4.5 V. That bend is what makes it <i>nonlinear</i>, and only a nonlinear system can create frequencies
+          that are not in its input.</li>
+        <li>The clipper is <i>symmetric</i>: it treats +V and −V the same way, so f(−V) = −f(V) (tanh is an odd function).</li>
+        <li>A pure tone has half-wave symmetry, V<sub>in</sub>(t + T/2) = −V<sub>in</sub>(t). Push it through an odd function and the
+          output keeps that symmetry: V<sub>out</sub>(t + T/2) = f(−V<sub>in</sub>(t)) = −V<sub>out</sub>(t).</li>
+        <li>Shifting by half a period multiplies harmonic k (frequency kf) by e<sup>iπk</sup> = (−1)<sup>k</sup>. For the whole signal to
+          flip sign, every harmonic present must have (−1)<sup>k</sup> = −1, so k is odd. Even harmonics cannot appear.</li>
+        <li>You can also see it from the series tanh(u) ≈ u − u³/3: the cube of a sine is sin³(ωt) = ¾ sin(ωt) − ¼ sin(3ωt), a new line at
+          3f. Higher odd powers add 5f, 7f, …, and an odd function has no even powers, which would give 2f, 4f.</li>
+        <li>An amp that clips the top and bottom differently is not odd, breaks the half-wave symmetry, and adds even harmonics too.</li>
+      </ol>
+    </details>
   </div>
 
   <div class="card" id="liveCard" style="grid-column:1/-1">
@@ -233,33 +341,40 @@
       <span class="pill">inferno: dark = quiet, yellow = loud</span></div>
     <canvas id="lspec" role="img" aria-label="Live spectrogram of the pickup" data-retro-ink height="230"></canvas>
     <canvas id="lline" role="img" aria-label="Instantaneous spectrum of the pickup" data-retro-ink height="170" class="subcanvas"></canvas>
-    <p class="legend">The same short-time FFT as the Spectrogram Explorer. Without sound it runs silently on the amp's output
-      <span class="mvar">V</span><sub>out</sub>(<span class="mvar">t</span>), so it changes as you fret, pluck or turn the gain; press ♪ Listen and it
-      shows the sound as you hear it (the last 8192 samples per column). Each harmonic is a horizontal line at <span class="mvar">n</span>·f₁, evenly spaced, and the
-      high ones fade first. The ticks on the right and the dashed lines below mark <span class="mvar">n</span>·f₁ for every played string
-      (its colour). Turn up the gain and listen again: clipping paints new lines between them.</p>
+    <p class="cap">Each harmonic is a horizontal line at <span class="mvar">n</span>·f₁. Turn up the gain and listen again: clipping paints new lines between them.</p>
+    <details class="more"><summary>Learn more about the live spectrogram</summary>
+      <p class="legend">The same short-time FFT as the Spectrogram Explorer. Without sound it runs silently on the amp's output
+        <span class="mvar">V</span><sub>out</sub>(<span class="mvar">t</span>), so it changes as you fret, pluck or turn the gain. Press ♪ Listen and it
+        shows the sound as you hear it (the last 8192 samples per column). The harmonics are evenly spaced, and with Sustain off the
+        high ones fade first. The ticks on the right and the dashed lines below mark <span class="mvar">n</span>·f₁ for every played string
+        (its colour).</p>
+    </details>
   </div>
+</div>
 </div>
 
 <div class="hint" style="margin-top:16px">
-  <b>Exercise — find the Fourier transform hiding in the pickup</b>
+  <b>Exercise: find the Fourier transform hiding in the pickup</b>
+  <p style="margin:4px 0 0">Six short steps from one pure tone to a distorted chord.</p>
+  <details class="more"><summary>Show the six steps</summary>
   <ol>
-    <li>Mute every string but the open low E (click the gutter ×). Set <b>Pure mode → 1</b>, press Set, then ♪ Listen.
+    <li>Mute every string but the open low E (click the circle left of the board). Set "Pure mode" to mode 1, press "Set", then ♪ Listen.
       One mode on the string, one line in the FFT, one pure tone. Note its frequency f₁.</li>
     <li>Step the pure mode to 2, 3, 4 … Each single standing wave gives one spectral line at <span class="mvar">n</span>·f₁.
-      A sinusoid in time transforms to a single spike — the simplest Fourier transform there is.</li>
-    <li>Keep that single mode and slowly raise the <b>Amp gain</b> (dB). The round sine in the scope grows flat tops as it
+      A sinusoid in time transforms to a single spike, the simplest Fourier transform there is.</li>
+    <li>Keep that single mode and slowly raise "Amp gain" (dB). The round sine in the scope grows flat tops as it
       hits the ±4.5 V rail. In the FFT, new peaks appear at 3f₁, 5f₁, 7f₁ … Listen: the pure tone turns into a buzzy overdrive.
       Where did those frequencies come from if the string only has one mode?</li>
     <li>At 0 dB the FFT peaks track the mode bars (except modes with a node at the coil), multiplied by <span class="mvar">n</span>
-      for the velocity-sensing coil; switch the coil to <i>position</i> and they match the bars directly. Now crank the gain — the FFT
-      sprouts harmonics the string never had. Clipping is a <i>nonlinear</i> operation; it manufactures frequencies,
+      for the velocity-sensing coil. Switch the coil to <i>position</i> and they match the bars directly. Now crank the gain: the FFT
+      sprouts harmonics the string never had. Clipping is a <i>nonlinear</i> operation. It manufactures frequencies,
       which is exactly how a guitar amp makes distortion.</li>
-    <li>Read it off quantitatively: the labelled peaks are at integer multiples of f₁ (in Hz). Odd multiples dominate
-      for symmetric clipping — predict the next peak's frequency before you look.</li>
-    <li>Fret a second string and press Play. Each string adds its own comb of lines in its colour; the sound and its
+    <li>Read it off quantitatively: the peaks are at integer multiples of f₁ (in Hz). Odd multiples dominate
+      for symmetric clipping. Predict the next peak's frequency before you look.</li>
+    <li>Fret a second string and press Play. Each string adds its own comb of lines in its colour, and the sound and its
       FFT are the superposition. You have built a chord's spectrum from scratch.</li>
   </ol>
+  </details>
 </div>
 
 <div class="footer">
@@ -345,7 +460,8 @@ if (window.QUBLITZ_STANDALONE) {
     const pl=playedList();
     const notes=pl.map(i=>noteName(f1of(i)));
     f1 = pl.length? Math.min(...pl.map(i=>f1of(i))) : FREF;   // lowest sounding fundamental, for the ladder label
-    document.getElementById('pitchPill').textContent = pl.length? (pl.length>1?'Chord: ':'Pitch: ')+notes.join(' ') : 'all strings muted';
+    const hz=pl.map(i=>f1of(i).toFixed(1)+' Hz');
+    document.getElementById('pitchPill').textContent = pl.length? (pl.length>1?'Chord: '+notes.join(' ') : 'Pitch: '+notes[0]+' · f₁ = '+hz[0]) : 'all strings muted';
     const tab=[0,1,2,3,4,5].map(i=>played[i]==null?'×':played[i]).join(' ');
     const sp=document.getElementById('selPill'); if(sp) sp.textContent = tab + (pl.length?('  ·  '+notes.join(' ')):'');
     if(typeof buildVisChips==='function') buildVisChips();
@@ -410,9 +526,9 @@ if (window.QUBLITZ_STANDALONE) {
     cv.width=w*dpr; cv.height=h*dpr; const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return {w,h}; }
 
   let SDIM, BDIM, SCDIM, SPDIM;
-  function layout(){ SDIM=sizeCanvas(sc,260); BDIM=sizeCanvas(bc,260);
-    if(scv) SCDIM=sizeCanvas(scv,200); if(spv) SPDIM=sizeCanvas(spv,200); }
-  function layoutFret(){ FBDIM=sizeCanvas(fb,150); }   // sized separately so drawAll()'s layout() never clears it
+  function layout(){ SDIM=sizeCanvas(sc,180); BDIM=sizeCanvas(bc,180);
+    if(scv) SCDIM=sizeCanvas(scv,190); if(spv) SPDIM=sizeCanvas(spv,190); }
+  function layoutFret(){ FBDIM=sizeCanvas(fb,164); }   // sized separately so drawAll()'s layout() never clears it
 
   const AMPU=0.72; // FIXED vertical scale: a unit-amplitude (|y|=1) shape fills this fraction of the half-band (same every time, no autoscale)
   const PADX=26;
@@ -442,7 +558,7 @@ if (window.QUBLITZ_STANDALONE) {
       sx.stroke();
       endGlyph(Xl,mid); endGlyph(Xb,mid);
       sx.fillStyle=SCOL[i]; sx.font='11px -apple-system,sans-serif'; sx.textAlign='left'; sx.textBaseline='alphabetic';
-      sx.fillText(SNAME[i]+'  '+noteName(f1of(i))+(played[i]>0?'  fret '+played[i]:'  open'), Xl+4, mid-half+11);
+      sx.fillText(SNAME[i]+'  '+noteName(f1of(i))+(played[i]>0?'  fret '+played[i]:'  open'), Xl+4, mid-half+(idx===0?22:11));   // below the nut label
     });
     // nut (far left, full scale) and bridge (right) frame the whole string; pickup is a fixed spot near the bridge
     sx.save(); sx.strokeStyle='#cfdbd4'; sx.lineWidth=1; sx.setLineDash([2,3]);
@@ -461,7 +577,7 @@ if (window.QUBLITZ_STANDALONE) {
     sx.beginPath(); sx.moveTo(Xp,2); sx.lineTo(Xp,h-2); sx.stroke(); sx.restore();
     sx.font='10px -apple-system,sans-serif';
     sx.fillStyle='#9bb0a6'; sx.textAlign='left'; sx.fillText('nut', Xnut+2, 10);
-    sx.fillStyle='#c84b31'; sx.textAlign='center'; sx.fillText('pickup', Xp, 10);
+    sx.fillStyle='#c84b31'; sx.textAlign='right'; sx.fillText('pickup', Xp-3, 10);   // left of its line, clear of "bridge"
     sx.fillStyle='#9bb0a6'; sx.textAlign='right'; sx.fillText('bridge', Xb-1, 10); sx.textAlign='left';
   }
   function drawLive(curve){ // single-string draw preview over that string's segment
@@ -688,17 +804,21 @@ if (window.QUBLITZ_STANDALONE) {
   function updateTimePill(){ document.getElementById('timePill').textContent='t = '+clock.toFixed(2)+' periods'; }
 
   // ---------- animation ----------
-  function frame(ts){
+  function step(dt){
     if(!playing) return;
-    if(lastTS==null) lastTS=ts;
-    const dt=(ts-lastTS)/1000; lastTS=ts;
     clock += dt*speed;
     drawStrings(); if(!USE_PLOTLY) scopeCanvas(); updateTimePill();   // canvas playhead; Plotly scope is static
-    requestAnimationFrame(frame);
   }
+  // One shared requestAnimationFrame loop (web/shared/fx.js): it pauses while the string is off screen or the tab is
+  // hidden, and under prefers-reduced-motion it draws at most 15 frames a second. Without fx.js, a plain loop.
+  let anim=null;
+  function makeAnim(){ if(anim) anim.stop();
+    anim=QFX.animate(sc, dt=>step(dt), { paused:!playing, fps: QFX.reducedMotion?15:0 }); }
+  function frame(ts){ if(!playing) return; if(lastTS==null) lastTS=ts; const dt=Math.min(0.1,(ts-lastTS)/1000); lastTS=ts; step(dt); requestAnimationFrame(frame); }
+  if(window.QFX && QFX.animate){ makeAnim(); if(QFX.onReducedMotion) QFX.onReducedMotion(makeAnim); }
   function play(){ playing=true; lastTS=null; document.getElementById('play').textContent='❚❚ Pause';
-    requestAnimationFrame(frame); live.redraw(); }
-  function pause(){ playing=false; document.getElementById('play').textContent='▶ Play'; live.redraw(); }
+    if(anim) anim.resume(); else requestAnimationFrame(frame); live.redraw(); }
+  function pause(){ playing=false; if(anim) anim.pause(); document.getElementById('play').textContent='▶ Play'; live.redraw(); }
 
   // ---------- audio (additive synthesis at physical pitch) ----------
   let actx=null;
@@ -712,6 +832,7 @@ if (window.QUBLITZ_STANDALONE) {
       pl.forEach((i,idx)=>{ const f1i=f1of(i);
         modes.forEach(md=>{ const f=f1i*md.ratio; if(f>0 && f<=F) out.push({f, color:SCOL[i], label: idx===0? (Math.round(md.ratio*100)/100)+'×' : ''}); }); });
       return out; }});
+  const sustainOn=()=>{ const el=document.getElementById('sustain'); return !el || el.checked; };
   function listen(){
     try{
       actx=actx||new (window.AudioContext||window.webkitAudioContext)();
@@ -723,6 +844,7 @@ if (window.QUBLITZ_STANDALONE) {
     const sr=actx.sampleRate, dur=3.6, nS=Math.floor(sr*dur), nyq=0.45*sr;
     const pl=playedList(); if(!pl.length){ console.warn('no strings selected'); return; }
     const buf=actx.createBuffer(1,nS,sr); const ch=buf.getChannelData(0);
+    // Sustain on (default): no decay, so the sound matches the lossless simulation. Off: each mode dies away, high ones faster.
     // What you hear IS the pickup signal: each mode contributes at its physical frequency f1_i*ratio
     // with amplitude = coeff * (mode shape at the pickup). So a harmonic with a node at the coil is
     // absent from both the spectrum and the sound. A small strum offset low->high sounds strummed.
@@ -733,14 +855,14 @@ if (window.QUBLITZ_STANDALONE) {
         if(!isFinite(fk)||fk<20||fk>Math.min(18000,nyq)) continue;
         const amp=a*shapeAt(k,u)*(senseVel()?r/VEL_NORM:1);  // coil output: velocity (∝ ratio) or position
         if(Math.abs(amp)<1e-4) continue;
-        comps.push({f:fk, amp, tau:Math.max(0.35,3.0/(1+0.10*(r-1))), t0}); } });
+        comps.push({f:fk, amp, tau: sustainOn()? Infinity : Math.max(0.35,3.0/(1+0.10*(r-1))), t0}); } });
     if(!comps.length){ console.warn('nothing audible for this shape'); return; }
     // gain knob (dB) into the tanh soft clipper at the amp rail: 0 dB = clean, higher = overdrive.
     const gg=g(), atkN=Math.floor(sr*0.004), relN=Math.floor(sr*0.08);
     for(let i=0;i<nS;i++){
       const t=i/sr; let s=0;
       for(const c of comps){ const td=t-c.t0; if(td<0) continue;
-        s+= c.amp*Math.sin(2*Math.PI*c.f*td)*Math.exp(-td/c.tau); }
+        s+= c.amp*Math.sin(2*Math.PI*c.f*td)*(c.tau===Infinity?1:Math.exp(-td/c.tau)); }
       let v=Math.tanh(gg*VREF*s/VCLIP);
       const atk=i<atkN?i/atkN:1, rel=i>nS-relN?(nS-i)/relN:1;
       ch[i]=v*atk*rel;
@@ -823,13 +945,38 @@ if (window.QUBLITZ_STANDALONE) {
   document.getElementById('reset').addEventListener('click',()=>{ clock=0; pause(); drawStrings(); updateTimePill(); });
   document.getElementById('sound').addEventListener('click',()=>{ listen(); qlNote('sound'); });
   document.getElementById('speed').addEventListener('input',e=>{ speed=+e.target.value; });
+  // The slider and its typed box (G9) show the same value; the unit text says where it is measured from.
   function pickupLabel(){ document.getElementById('pk').value=pickupPos;
-    document.getElementById('pkv').textContent=pickupPos.toFixed(3)+' L from the bridge · x = '+(1-pickupPos).toFixed(3)+' L'; }
-  document.getElementById('pk').addEventListener('input',e=>{ pickupPos=+e.target.value; pickupLabel(); drawAll(); });
+    const nb=document.getElementById('pkN'); if(document.activeElement!==nb) nb.value=pickupPos.toFixed(3);
+    document.getElementById('pkv').title='x = '+(1-pickupPos).toFixed(3)+' L from the nut';
+    drawTicks(); }
+  // Red ticks on the Pickup position track at the nodes of the mode chosen in "ticks: nodes of", for the first played
+  // string (the same string the bars read). A node at z of the vibrating length from the nut is d = (1 − z)·ℓ from the
+  // bridge, ℓ = vibrating length / L. Hidden while a guided step keeps the silent mode secret.
+  const nodeSel=document.getElementById('nodeMode');
+  function drawTicks(){ const box=document.getElementById('pkTicks'); if(!box) return; box.innerHTML='';
+    const pl=playedList(), n=+(nodeSel&&nodeSel.value||3), k=n-1;
+    const lab=document.getElementById('nodeModeLab'); if(lab) lab.style.opacity=hideSilent?0.4:1; if(nodeSel) nodeSel.disabled=hideSilent;
+    if(hideSilent || !pl.length || !modes[k]) return;
+    const ell=lenFrac(pl[0]), lo=0.02, hi=0.5;
+    modeNodes(k).forEach(z=>{ const d=(1-z)*ell; if(d<lo-1e-9||d>hi+1e-9) return;
+      const t=document.createElement('i'); t.style.left=(100*(d-lo)/(hi-lo))+'%'; t.title='node of mode '+n+' at '+d.toFixed(3)+' L';
+      box.appendChild(t); }); }
+  if(nodeSel){ for(let n=1;n<=N;n++){ const o=document.createElement('option'); o.value=n; o.textContent='mode '+n; nodeSel.appendChild(o); }
+    nodeSel.value=3; nodeSel.addEventListener('change',drawTicks); }
+  function setPickup(v){ if(!isFinite(v)) return; pickupPos=Math.max(0.02,Math.min(0.5,v)); pickupLabel(); drawAll(); }
+  document.getElementById('pk').addEventListener('input',e=>setPickup(+e.target.value));
   document.getElementById('pk').addEventListener('change',()=>{ qlNote('mode',{level:'pickup'}); });
+  // typed values: applied on Enter or when the box loses focus, clamped to the slider's range
+  function typed(id,fn){ const el=document.getElementById(id); if(!el) return;
+    const go=()=>{ const v=parseFloat(el.value); if(isFinite(v)) fn(v); };
+    el.addEventListener('change',go); el.addEventListener('keydown',e=>{ if(e.key==='Enter'){ go(); el.blur(); } }); }
+  typed('pkN',v=>{ setPickup(v); document.getElementById('pkN').value=pickupPos.toFixed(3); qlNote('mode',{level:'pickup'}); });
   document.getElementById('sense').addEventListener('change',e=>{ drawAll(); qlNote('mode',{level:e.target.value}); });
-  document.getElementById('gain').addEventListener('input',e=>{ gainDb=+e.target.value;
-    document.getElementById('gdb').textContent=(gainDb>0?'+':'')+gainDb.toFixed(Math.abs(gainDb)<10?1:0)+' dB'; drawScope(); drawSpectrum(); });
+  function setGain(v){ if(!isFinite(v)) return; gainDb=Math.max(-40,Math.min(40,Math.round(v*2)/2));
+    document.getElementById('gain').value=gainDb; document.getElementById('gN').value=gainDb; drawScope(); drawSpectrum(); }
+  document.getElementById('gain').addEventListener('input',e=>setGain(+e.target.value));
+  typed('gN',setGain);
   const L0=0.648;              // guitar scale length (25.5 in)
   const NFRET=24;   // realistic electric-guitar neck (two octaves)
   // standard tuning, drawn low-to-high top-to-bottom; thickness ~ string gauge
@@ -842,10 +989,13 @@ if (window.QUBLITZ_STANDALONE) {
     {lab:'1 · e₄',f:329.63,th:1.1, wound:false},
   ];
   const fb=document.getElementById('fretboard'), fbx=fb.getContext('2d'); let FBDIM;
+  // left margin: the string names (x 4 to GUT), then a gutter column for the open (○) and muted (×) markers, so the
+  // two never overlap (ENGS 23 feedback V9)
+  const GUT=34, GUTW=26, gutX=g=>g.left-GUTW/2-1;
   // fret n distance from nut, normalized so the LAST fret fills the board
   const XDEN=1-Math.pow(2,-NFRET/12);
   const xfrac=n=>(1-Math.pow(2,-n/12))/XDEN;
-  function fbGeom(){ const {w,h}=FBDIM; const left=42,right=w-14,top=12,bot=h-22;
+  function fbGeom(){ const {w,h}=FBDIM; const left=GUT+GUTW,right=w-14,top=10,bot=h-26;
     return {w,h,left,right,top,bot,rowH:(bot-top)/6,
       xpix:n=>left+(right-left)*xfrac(n), rowY:i=>top+((5-i)+0.5)*(bot-top)/6}; }  // low E on the bottom (tab order)
 
@@ -868,22 +1018,23 @@ if (window.QUBLITZ_STANDALONE) {
     for(let i=0;i<6;i++){ const y=g.rowY(i); fbx.strokeStyle=STRINGS[i].wound?'#c9a86b':'#dcdce2';
       fbx.lineWidth=STRINGS[i].th; fbx.beginPath(); fbx.moveTo(g.left-10,y); fbx.lineTo(g.right,y); fbx.stroke();
       // label
-      fbx.fillStyle='#5a6b63'; fbx.font='11px -apple-system,sans-serif'; fbx.textAlign='right'; fbx.textBaseline='middle';
-      fbx.fillText(STRINGS[i].lab.split(' · ')[1], g.left-13, y); }
+      fbx.fillStyle=window.RETRO&&window.RETRO.palette?'#cfe3da':'#33443c'; fbx.font='bold 13px -apple-system,Helvetica,sans-serif'; fbx.textAlign='left'; fbx.textBaseline='middle';
+      fbx.fillText(STRINGS[i].lab.split(' · ')[1], 4, y); }
     // fret numbers
-    fbx.fillStyle='#9bb0a6'; fbx.font='10px -apple-system,sans-serif'; fbx.textAlign='center'; fbx.textBaseline='top';
-    fbx.fillText('0', g.left-20, g.bot+5);
-    [3,5,7,9,12,15,17,19,21,24].forEach(n=>{ if(n>NFRET) return; const x=(g.xpix(n-1)+g.xpix(n))/2; fbx.fillText(n, x, g.bot+5); });
+    fbx.fillStyle=window.RETRO&&window.RETRO.palette?'#b8ccc3':'#5a6b63'; fbx.font='bold 12px -apple-system,Helvetica,sans-serif'; fbx.textAlign='center'; fbx.textBaseline='top';
+    fbx.fillText('0', gutX(g), g.bot+6);
+    let lastX=-1e9; [3,5,7,9,12,15,17,19,21,24].forEach(n=>{ if(n>NFRET) return; const x=(g.xpix(n-1)+g.xpix(n))/2;
+      if(x-lastX<22 && n!==12 && n!==24) return; lastX=x; fbx.fillText(n, x, g.bot+6); });   // skip a label that would touch its neighbour (phones)
     // per-string selection markers: muted = × in gutter, open = ring, fretted = green dot
     for(let i=0;i<6;i++){ const yy=g.rowY(i), fr=played[i];
-      if(fr==null){ fbx.strokeStyle='#b0574a'; fbx.lineWidth=2; const gx=g.left-22;
+      if(fr==null){ fbx.strokeStyle='#b0574a'; fbx.lineWidth=2; const gx=gutX(g);
         fbx.beginPath(); fbx.moveTo(gx-4,yy-4); fbx.lineTo(gx+4,yy+4); fbx.moveTo(gx+4,yy-4); fbx.lineTo(gx-4,yy+4); fbx.stroke(); }
-      else if(fr===0){ fbx.strokeStyle='#00693e'; fbx.lineWidth=2.4; fbx.beginPath(); fbx.arc(g.left-22,yy,6,0,7); fbx.stroke(); }
+      else if(fr===0){ fbx.strokeStyle='#00693e'; fbx.lineWidth=2.4; fbx.beginPath(); fbx.arc(gutX(g),yy,6,0,7); fbx.stroke(); }
       else { const cx=(g.xpix(fr-1)+g.xpix(fr))/2; fbx.fillStyle='#00693e'; fbx.beginPath(); fbx.arc(cx,yy,7.5,0,7); fbx.fill();
         fbx.strokeStyle='#fff'; fbx.lineWidth=2; fbx.stroke(); }
     }
     if(kbFocus(fb)){   // keyboard cursor
-      const yy=g.rowY(fbCur.i), x0= fbCur.fr===0 ? g.left-32 : g.xpix(fbCur.fr-1), x1= fbCur.fr===0 ? g.left-12 : g.xpix(fbCur.fr);
+      const yy=g.rowY(fbCur.i), x0= fbCur.fr===0 ? g.left-GUTW : g.xpix(fbCur.fr-1), x1= fbCur.fr===0 ? g.left-2 : g.xpix(fbCur.fr);
       fbx.save(); fbx.strokeStyle='#f2c14e'; fbx.lineWidth=2; fbx.setLineDash([3,2]);
       fbx.strokeRect(x0+1, yy-g.rowH/2+1, x1-x0-2, g.rowH-2); fbx.restore(); }
   }
@@ -896,7 +1047,7 @@ if (window.QUBLITZ_STANDALONE) {
   }
   function fretAt(i,fr){   // fr = 0 is the gutter: toggles mute / open; otherwise fret that string
     if(fr===0){ played[i]=(played[i]==null)?0:null; } else played[i]=fr;
-    clock=0; if(playing) pause(); updateChord(); drawFretboard(); drawStrings(); drawScope(); drawSpectrum();
+    clock=0; if(playing) pause(); updateChord(); drawFretboard(); drawStrings(); drawBars(); drawScope(); drawSpectrum(); drawTicks();
   }
   const fbText=()=>{ const {i,fr}=fbCur, nm=STRINGS[i].lab.split(' · ')[1], p=played[i];
     const st= p==null ? 'muted' : p===0 ? 'open' : 'fretted at '+p;
@@ -918,19 +1069,23 @@ if (window.QUBLITZ_STANDALONE) {
   document.getElementById('retune').addEventListener('click',()=>{ cents=0;
     document.getElementById('detune').value=0;
     document.getElementById('detv').textContent='0 cents · in tune'; updateChord(); drawStrings(); drawScope(); drawSpectrum(); });
-  document.getElementById('pr').addEventListener('input',e=>{ pluckPos=+e.target.value; document.getElementById('pv').textContent=pluckPos.toFixed(2);
-    if(['gauss','triangle','square'].includes(shapeTag)){ if(playing) pause(); setPreset(shapeTag); } });
+  function setBump(v){ if(!isFinite(v)) return; pluckPos=Math.max(0.05,Math.min(0.95,Math.round(v*100)/100));
+    document.getElementById('pr').value=pluckPos; document.getElementById('prN').value=pluckPos.toFixed(2);
+    if(['gauss','triangle','square'].includes(shapeTag)){ if(playing) pause(); setPreset(shapeTag); } }
+  document.getElementById('pr').addEventListener('input',e=>setBump(+e.target.value));
+  typed('prN',setBump);
   document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{ if(playing) pause(); setPreset(b.dataset.pre); qlNote('preset',{level:b.dataset.pre}); }));
 
   // pure-mode selector: set the initial condition to a single mode n
   const pmSel=document.getElementById('puremode');
   function applyPure(){ if(playing) pause(); const n=+pmSel.value;
-    coeffs=new Array(modes.length).fill(0); coeffs[Math.min(n-1,modes.length-1)]=1; shapeTag='mode'+n; drawAll(); }
+    coeffs=new Array(modes.length).fill(0); coeffs[Math.min(n-1,modes.length-1)]=1; shapeTag='mode'+n;
+    if(nodeSel){ nodeSel.value=n; } drawAll(); drawTicks(); }
   if(pmSel){ for(let n=1;n<=N;n++){ const o=document.createElement('option'); o.value=n; o.textContent='mode '+n; pmSel.appendChild(o); }
     pmSel.addEventListener('change',applyPure);
     const pb=document.getElementById('puremodeset'); if(pb) pb.addEventListener('click',()=>{ applyPure(); qlNote('preset',{level:'mode'+pmSel.value}); }); }
 
-  window.addEventListener('resize',()=>{ layout(); layoutFret(); drawFretboard(); drawStrings(); drawBars(); drawScope(); drawSpectrum(); updateChord(); live.redraw(); });
+  window.addEventListener('resize',()=>{ drawTicks(); layout(); layoutFret(); drawFretboard(); drawStrings(); drawBars(); drawScope(); drawSpectrum(); updateChord(); live.redraw(); });
 
   // ---------- init ----------
   // Plotly present (opened in a browser) -> interactive plots; absent (Cowork sandbox) -> canvas fallback
@@ -970,16 +1125,16 @@ if (window.QUBLITZ_STANDALONE) {
     if(st.fr) played=st.fr.slice();
     if(st.c!=null){ cents=st.c; document.getElementById('detune').value=cents;
       document.getElementById('detv').textContent = cents===0?'0 cents · in tune' : (cents>0?'+':'')+cents+' cents · '+(cents>0?'sharp':'flat'); }
-    if(st.g!=null){ gainDb=st.g; document.getElementById('gain').value=gainDb;
-      document.getElementById('gdb').textContent=(gainDb>0?'+':'')+gainDb.toFixed(Math.abs(gainDb)<10?1:0)+' dB'; }
+    if(st.g!=null){ gainDb=st.g; document.getElementById('gain').value=gainDb; document.getElementById('gN').value=gainDb; }
     if(st.sense) document.getElementById('sense').value=st.sense;
     if(st.pk!=null){ pickupPos=st.pk; pickupLabel(); }
-    if(st.p!=null){ pluckPos=st.p; document.getElementById('pr').value=pluckPos; document.getElementById('pv').textContent=pluckPos.toFixed(2); }
+    if(st.p!=null){ pluckPos=st.p; document.getElementById('pr').value=pluckPos; document.getElementById('prN').value=pluckPos.toFixed(2); }
     if(st.a){ coeffs=new Array(modes.length).fill(0); st.a.forEach((v,k)=>{ if(k<coeffs.length) coeffs[k]=v; }); shapeTag='custom'; }
     else if(st.shape && /^mode/.test(st.shape)){ const n=+st.shape.slice(4); pmSel.value=n;
       coeffs=new Array(modes.length).fill(0); coeffs[Math.min(n-1,modes.length-1)]=1; shapeTag=st.shape; }
     else if(st.shape){ setPreset(st.shape); }
-    updateChord(); drawFretboard(); drawAll();
+    updateChord(); drawFretboard(); drawAll(); drawTicks();
+    if(window.QL && QL.challengesRecheck) QL.challengesRecheck();
   }
   document.getElementById('copyLink').addEventListener('click',e=>PageKit.copyLink(e.target,'courses/engs23/vibrating-string.html',shareQuery()));
 
@@ -1022,11 +1177,11 @@ if (window.QUBLITZ_STANDALONE) {
       explain:'sin(nπ/3) = 0 for n = 3, 6, 9, …, the modes with a node at a third. Because the slider gives 0.33 rather than exactly ⅓, a<sub>3</sub> is small but not zero: |sin(0.99π)| ≈ 0.03. Guitarists use this: picking near the bridge (small p) keeps many harmonics and sounds bright, picking near the middle sounds round.' },
     { title:'What the pickup cannot hear',
       setup:{fr:OPEN_E,shape:'triangle',p:0.5,g:0,sense:'vel',pk:0.09}, cover:['#fftCard'],
-      intro:'The pickup coil sits 9 % of the scale length from the bridge, and it reads the string only at that one point. Mode n contributes in proportion to sin(nπx) at the coil.',
+      intro:'"Pickup position" reads 0.090 L: the coil sits 0.09 L from the bridge, where L is the string\'s length, and it reads the string only at that one point. Mode n contributes in proportion to sin(nπx/L) at the coil. Its nodes are every L/n, counted from the nut or from the bridge, so the coil is deaf to mode n when 0.09 L is a whole number of L/n steps.',
       ask:'Which harmonic number n is (nearly) silent in the pickup, even though the string carries it?',
       answer:11, tol:0, unit:'',
       explain:'At x = 0.91 of the open string, sin(11π × 0.91) = sin(10.01π) ≈ 0.03: the coil sits almost exactly on a node of mode 11 (1/11 ≈ 0.091). The 11th harmonic, at 11 × 82.4 ≈ 906 Hz, is missing from the FFT. The 2nd, 4th, … are missing too, but for a different reason: the middle pluck never put them on the string.',
-      try:'Test it: the red ticks on the string are the nodes of mode 11, and bar 11 is marked ✕. Now predict, then slide <b>Pickup position</b> to 0.200 L (x = 0.8 L = 4/5): which bars hollow out? Then try 0.330 L.' },
+      try:'Test it: the red ticks on the string are the nodes of mode 11, and bar 11 is marked ✕. Now predict, then set "Pickup position" (in the Controls bar) to 0.200 L, which is L/5 from the bridge: which bars hollow out? Then try 0.330 L. Pick a mode in "ticks: nodes of" to see its nodes on the slider track.' },
     { title:'The 12th fret',
       setup:{fr:OPEN_E,shape:'triangle',p:0.5,g:0}, reveal:{fr:[12,null,null,null,null,null]}, cover:[],
       ask:'The open low E sounds at 82.4 Hz. Fret it at the 12th fret. What fundamental frequency do you expect?',
@@ -1034,21 +1189,32 @@ if (window.QUBLITZ_STANDALONE) {
       explain:'Each fret shortens the string by a factor 2<sup>−1/12</sup>, so 12 frets halve it. With the same tension and mass per length, f<sub>1</sub> = v/2L doubles to 164.8 Hz: one octave. The pitch readout above the string shows E3.' },
     { title:'Turn it up until it clips',
       setup:{fr:OPEN_E,shape:'mode1',g:0,sense:'vel'}, reveal:{g:40}, cover:['#scopeCard','#fftCard'],
-      intro:'The string now holds a single mode, so the pickup sends a pure sine into the amp. The amp clips symmetrically: V<sub>out</sub> = 4.5 V · tanh(gain × V<sub>in</sub> / 4.5 V).',
+      intro:'The string now holds a single mode, so the pickup sends a pure sine into the amp. <b>Clipping</b> means the amp cannot go past its ±4.5 V rails, so a big input has its tops and bottoms flattened. This amp clips symmetrically: V<sub>out</sub> = 4.5 V · tanh(gain × V<sub>in</sub> / 4.5 V).',
       ask:'The gain goes all the way up, to +40 dB. Which new frequencies appear in the output?',
       choices:['None, it just gets louder','Even harmonics only (2f, 4f, …)','Odd harmonics only (3f, 5f, …)','All harmonics'], answer:2,
-      explain:'tanh flattens the top and bottom of the sine by the same amount, so the output still satisfies V(t + T/2) = −V(t). Any signal with that half-wave symmetry has only odd harmonics. Clipping invents frequencies the string never had: that is distortion. An amp that clips the top and bottom differently would add even harmonics too.' },
+      explain:'tanh flattens the top and bottom of the sine by the same amount, so the output still satisfies V(t + T/2) = −V(t). Any signal with that half-wave symmetry has only odd harmonics. Clipping invents frequencies the string never had: that is distortion. An amp that clips the top and bottom differently would add even harmonics too. The full argument is under "Clipping, and why it makes odd harmonics", below the FFT.' },
   ];
   const PICKUP_STEP=2;   // 0-based index of 'What the pickup cannot hear'
-  function setHideSilent(v){ if(hideSilent===v) return; hideSilent=v; drawStrings(); drawBars(); }
+  function setHideSilent(v){ if(hideSilent===v) return; hideSilent=v; drawStrings(); drawBars(); drawTicks(); }
+  // The control bar lives at the top of the plot grid, except in guided mode on a wide screen, where it moves into the
+  // sticky side column under the guided card (see the CSS for .lab.guided).
+  const wideMQ=window.matchMedia?matchMedia('(min-width:1180px)'):null;
+  function placeDock(){ const dock=document.getElementById('dock'), wrap=document.querySelector('.wrap'), lab=document.getElementById('lab');
+    const side= lab.classList.contains('guided') && wideMQ && wideMQ.matches;
+    if(side && dock.parentNode!==document.getElementById('gdSlot')) document.getElementById('gdSlot').appendChild(dock);
+    else if(!side && dock.parentNode!==wrap) wrap.insertBefore(dock, wrap.firstChild);
+    window.dispatchEvent(new Event('resize')); }
+  if(wideMQ){ if(wideMQ.addEventListener) wideMQ.addEventListener('change',placeDock); else if(wideMQ.addListener) wideMQ.addListener(placeDock); }
   function startGuided(){ QLK.event('mode',{level:'guided'});
     const ql=qlGuided(GUIDED, 'vibrating-string', {1:'pluck',2:'pluck',5:'clip'});
-    PageKit.guided({ steps:GUIDED, apply:applyState, before:document.querySelector('.wrap'), key:'vibrating-string', ...ql,
+    document.getElementById('lab').classList.add('guided'); placeDock();   // wide screens: the guided card and the controls become a sticky column beside the plots
+    PageKit.guided({ steps:GUIDED, apply:applyState, before:document.getElementById('gdAnchor'), key:'vibrating-string', ...ql,
       onStep:(i,answered)=>{ ql.onStep(i); setHideSilent(i<=PICKUP_STEP && !(answered && answered[PICKUP_STEP])); },
-      onAnswer:(i,ok,pick)=>{ ql.onAnswer(i,ok,pick); if(i===PICKUP_STEP) setHideSilent(false); },
-      onExit:()=>setHideSilent(false) }); }
+      onAnswer:(i,ok,pick)=>{ ql.onAnswer(i,ok,pick); if(i===PICKUP_STEP){ setHideSilent(false); if(nodeSel){ nodeSel.value=11; drawTicks(); } } },   // show mode 11's nodes on the Pickup track: one sits at 1/11 ≈ 0.091
+      onExit:()=>{ setHideSilent(false); document.getElementById('lab').classList.remove('guided'); placeDock(); } });
+    window.dispatchEvent(new Event('resize')); }
 
-  layout(); layoutFret(); buildBasis(); updateChord(); drawFretboard(); setPreset('mode1');
+  layout(); layoutFret(); buildBasis(); updateChord(); drawFretboard(); setPreset('mode1'); pickupLabel();
   { const st=readQuery(); if(Object.keys(st).length) applyState(st); }
   /* ---------- challenges: the page's goals as a live checklist (QL.challenges, web/shared/outreach.js) ----------
      Each check reads the page's own state. Triangular pluck at p: a_n ∝ sin(nπp)/n², so p = ½ kills every even n and
@@ -1058,29 +1224,69 @@ if (window.QUBLITZ_STANDALONE) {
   document.getElementById('sound').addEventListener('click',()=>{ chPlayed=true; });
   const chPluck=()=> ['triangle','gauss','square'].includes(shapeTag);
   const chA=n=> Math.abs(coeffs[n-1]||0);
+  // The shape is a single mode n, however it was made (Pure mode + Set, or the bars dragged by hand).
+  const chPure=n=>{ const a=chA(n); if(!(a>1e-6)) return false; for(let k=0;k<coeffs.length;k++) if(k!==n-1 && Math.abs(coeffs[k])>1e-3*a) return false; return true; };
   function chThirdRatio(){   // amplitude of 3 f1 over f1 in the amp's output (the page's own DFT of Vout)
     const pl=playedList(); if(!pl.length) return 0; const f=f1of(pl[0]);
     const S=spectrumAmps(Vout, f, 4*f), K=S.freqs.length-1, at=x=>{ let m=0; for(let k=0;k<=K;k++) if(Math.abs(S.freqs[k]-x)<=0.08*f) m=Math.max(m,S.amps[k]); return m; };
     const a1=at(f); return a1? at(3*f)/a1 : 0; }
+  // Pickup on a node of mode n for the first played string: the same test as the ✕ on bar n (|sin(nπu)| < SILENT).
+  const chOnNode=n=>{ const pl=playedList(); return pl.length>0 && Math.abs(shapeAt(n-1,pickupU(pl[0])))<SILENT; };
+  // Nearest node of mode n to the pickup, in the slider's units (L from the bridge).
+  function chNearestNode(n){ const pl=playedList(); if(!pl.length) return null; const ell=lenFrac(pl[0]); let best=null;
+    modeNodes(n-1).forEach(z=>{ const d=(1-z)*ell; if(!best||Math.abs(d-pickupPos)<Math.abs(best.d-pickupPos)) best={d,ell}; }); return best; }
+  const Q=s=>'“'+s+'”';
   if (window.QL && QL.challenges && !PageKit.wantsGuided()) QL.challenges([
-    { id:'play', text:'Press <b>▶ Play</b> (or <b>♪ Listen</b>) to set the low E string vibrating in its first mode.',
-      hint:'The ▶ Play button is just under the string picture. Mode 1 swings as one arch between the two fixed ends.',
+    { id:'play', target:'#play',
+      text:'In the Controls bar, press '+Q('▶ Play')+' (or '+Q('♪ Listen')+') to set the low E string vibrating in its first mode.',
+      hint:'The Controls bar stays at the top of the screen while the plots are in view. Mode 1 swings as one arch between the two fixed ends.',
+      takeaway:'Mode 1 is sin(πx/L), one arch between the fixed ends, and it swings as cos(2πf₁t) with f₁ = v/(2L) = 82.4 Hz for the open low E. Every other mode n fits n arches and rings at n·f₁.',
       check:()=> chPlayed },
-    { id:'octave', text:'Fret the low E at the <b>12th fret</b> (click the fretboard). What happens to the pitch?',
-      hint:'Each fret shortens the string by 2<sup>−1/12</sup>, so 12 frets halve it and f<sub>1</sub> = v/2L doubles: 82.4 Hz → 164.8 Hz (E3), one octave.',
+    { id:'octave', target:'#fretboard',
+      text:'On the '+Q('Fretboard')+', click the low E string (bottom row) at fret 12, then read the pitch in the Controls bar.',
+      predict:{ q:'The open low E rings at 82.4 Hz. What f₁ do you expect at the 12th fret?', answer:164.8, tol:2, unit:'Hz',
+        explain:'12 frets halve the vibrating length, and f₁ = v/(2L) doubles.' },
+      hint:'Fret 12 is the one with the double dot. Each fret shortens the string by a factor 2<sup>−1/12</sup>.',
+      takeaway:'Each fret shortens the vibrating length by 2<sup>−1/12</sup>, so 12 frets halve L. The tension and mass per length do not change, so v = √(T/μ) stays the same and f₁ = v/(2L) doubles: 82.4 Hz becomes 164.8 Hz (E2 to E3), one octave.',
       check:()=> played[0]===12 },
-    { id:'middle', text:'Choose <b>Triangular pluck</b> at position <b>0.50</b>. Which bars drop to zero?',
-      hint:'a<sub>n</sub> ∝ sin(nπp)/n². At p = ½ every even mode (2, 4, 6, …) has a node in the middle, and you cannot excite a mode by pushing on its node.',
+    { id:'middle', target:'[data-pre=triangle]',
+      text:'In the Controls bar, press '+Q('Triangular pluck')+' and set '+Q('Bump position')+' to 0.50. Which bars in '+Q('Fourier modes of the string')+' drop to zero?',
+      predict:{ q:'A triangular pluck at the exact middle. Which modes are missing?', choices:['Even modes (2, 4, 6, …)','Odd modes (3, 5, 7, …)','Every third mode','None'], answer:0,
+        reveal:'pass', explain:'The even modes have a node at the middle.' },
+      hint:'You can type 0.5 in the box next to the '+Q('Bump position')+' slider. Watch the bars: some go flat.',
+      takeaway:'A triangular pluck at p has a<sub>n</sub> ∝ sin(nπp)/n². At p = 0.5, sin(nπ/2) = 0 for every even n: those modes have a node at the middle, and pushing on a node cannot excite a mode. The odd bars shrink as 1/n² (a<sub>3</sub> = −a<sub>1</sub>/9).',
       check:()=> shapeTag==='triangle' && Math.abs(pluckPos-0.5)<0.005 && chA(1)>0 && chA(2)<1e-3*chA(1) && chA(4)<1e-3*chA(1) },
-    { id:'no-third', text:'Make a pluck with <b>no 3rd harmonic</b>: slide the pluck position until bar 3 vanishes.',
-      hint:'Mode 3 has nodes at ⅓ and ⅔ of the string. Pluck there: sin(3π·⅓) = 0. Try 0.33.',
+    { id:'no-third', target:'#pr',
+      text:'Keep '+Q('Triangular pluck')+' and slide '+Q('Bump position')+' until bar 3 is (nearly) zero. Do not drag bar 3 by hand: '+Q('Bump position')+' sets the starting shape y(x, 0), and every bar follows from it.',
+      predict:{ q:'Mode 3 has nodes at 1/3 and 2/3 of the string. Which '+Q('Bump position')+' removes it?', choices:['0.25','0.33 or 0.67','0.50','0.75'], answer:1,
+        explain:'Plucking on a node of mode 3 cannot excite it.' },
+      hint:'Bump position is measured from the nut (the left end of the String plot). Try 0.33 or 0.67.',
+      near:()=>{ if(shapeTag==='custom') return { closeness:0, note:'You changed the bars by hand. Press '+Q('Triangular pluck')+' and use '+Q('Bump position')+' instead.' };
+        if(!chPluck()) return null;
+        const r=chA(1)>0? chA(3)/chA(1) : 1; const m=QL.nearMiss([{ name:'a<sub>3</sub>/a<sub>1</sub> = '+r.toFixed(3), value:r, target:0, tol:0.01 }]);
+        return { closeness:m.closeness, worst:m.ok?null:m.worst }; },
+      takeaway:'a<sub>3</sub> ∝ sin(3πp)/9 vanishes where sin(3πp) = 0, at p = 1/3 or 2/3, the nodes of mode 3. At the slider\'s 0.33, |sin(0.99π)| ≈ 0.03, so a<sub>3</sub> is under 1 % of a<sub>1</sub>. Guitarists use the same rule when they choose where to pick.',
       check:()=> chPluck() && chA(1)>0 && chA(3)<0.01*chA(1) && chA(2)>0.05*chA(1) },
-    { id:'pickup-node', text:'Set <b>Pure mode → 3</b>, then slide the <b>Pickup position</b> onto one of its nodes: bar 3 hollows out and ♪ Listen goes nearly silent.',
-      hint:'Mode 3 has nodes at ⅓ and ⅔ of the vibrating length. The slider measures from the bridge, so 0.330 L puts the coil at x = 0.67 L ≈ ⅔: sin(3π × 0.67) ≈ 0.03.',
-      check:()=>{ const pl=playedList(), k=coeffs.findIndex(a=>Math.abs(a)>1e-6); return shapeTag==='mode3' && pl.length>0 && k>=0 && Math.abs(shapeAt(k,pickupU(pl[0])))<SILENT; } },
-    { id:'clip', text:'Set a pure <b>mode 1</b>, then turn the <b>amp gain</b> up until the FFT shows a <b>3rd harmonic</b>.',
-      hint:'Pick “mode 1” and press Set, then drag the gain far right. The amp clips the top and bottom of the sine equally (tanh), so it adds odd harmonics 3f, 5f, … that the string never had.',
-      check:()=> shapeTag==='mode1' && gainDb>10 && chThirdRatio()>0.05 },
+    { id:'pickup-node', target:'#pk',
+      text:'Make the pickup deaf to mode 3. Set '+Q('Pure mode')+' to mode 3 and press '+Q('Set')+', so the string vibrates in mode 3 only. Then move '+Q('Pickup position')+' onto a node of mode 3 (a red tick on its track). Bar 3 turns hollow with a ✕, and '+Q('♪ Listen')+' goes nearly silent.',
+      predict:{ q:Q('Pickup position')+' is the coil\'s distance from the bridge, in units of L (0.02 to 0.5). Mode 3 has a node every L/3, counted from either end. For the open string, at what reading is the coil on a node?', answer:0.333, tol:0.01, unit:'L',
+        explain:'d = L/3 from the bridge is x = 2L/3 from the nut, where sin(3π · 2/3) = sin(2π) = 0.' },
+      hint:'You can type 0.333 in the box next to the slider. If the string is fretted, its nodes move toward the bridge: follow the red ticks.',
+      near:()=>{ if(!chPure(3)) return { closeness:0, note:'First set '+Q('Pure mode')+' to mode 3 and press '+Q('Set')+'.' };
+        const b=chNearestNode(3); if(!b) return { closeness:0, note:'No string is playing. Click the fretboard to open one.' };
+        const m=QL.nearMiss([{ name:Q('Pickup position')+' (nearest node at '+b.d.toFixed(3)+' L)', value:pickupPos, target:b.d, tol:0.0106*b.ell }]);
+        return { closeness:m.closeness, worst:m.ok?null:m.worst }; },
+      takeaway:'The pickup reads y at one point, and mode 3 contributes a<sub>3</sub> sin(3πx/L) there. On the open string, 0.333 L from the bridge is x = 2L/3, and sin(2π) = 0. The string still vibrates, but the point under the coil stays still, so the coil hears nothing. Mode n is silent wherever the coil is a whole number of 1/n of the vibrating length from the bridge.',
+      check:()=> chPure(3) && chOnNode(3) },
+    { id:'clip', target:'#gain',
+      text:'Set '+Q('Pure mode')+' to mode 1 and press '+Q('Set')+', then raise '+Q('Amp gain')+' until the '+Q('FFT of the pickup signal')+' shows a peak at 3f₁ (247 Hz).',
+      predict:{ q:'A pure 82.4 Hz tone goes into an amp that clips its top and bottom equally. Which new frequencies come out?', choices:['None, it just gets louder','Even harmonics (165, 330 Hz, …)','Odd harmonics (247, 412 Hz, …)','Every harmonic'], answer:2,
+        reveal:'pass', explain:'A symmetric clipper keeps the half-wave symmetry V(t + T/2) = −V(t), which allows only odd harmonics.' },
+      hint:'You can type a gain in dB in the box next to the slider. The 3rd harmonic shows once the sine\'s peaks reach the ±4.5 V rails in '+Q('Pickup signal')+', at about +32 dB.',
+      takeaway:'V<sub>out</sub> = 4.5 V · tanh(gain · V<sub>in</sub> / 4.5 V) is an odd function, so the clipped sine still obeys V(t + T/2) = −V(t), and that symmetry allows only odd harmonics: 3f₁ = 247 Hz, 5f₁ = 412 Hz, … The string still holds one mode. The amp made the new lines. See '+Q('Clipping, and why it makes odd harmonics')+' below the FFT.',
+      near:()=>{ if(!chPure(1)) return { closeness:0, note:'First set '+Q('Pure mode')+' to mode 1 and press '+Q('Set')+'.' };
+        const r=chThirdRatio(); return { closeness:r<0.05?Math.min(0.99,r/0.05):1, worst: r<0.05 ? 'the 3f₁ peak is '+(100*r).toFixed(2)+' % of f₁, it needs 5 %' : null }; },
+      check:()=> chPure(1) && gainDb>10 && chThirdRatio()>0.05 },
   ]);
 
   if(PageKit.wantsGuided()) startGuided(); else PageKit.guidedEntry(document.getElementById('intro'), startGuided);

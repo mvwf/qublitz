@@ -15,8 +15,8 @@ if (window.QL) QL.learning({
     { id: 'clip', text: 'Explain why clipping a pure tone creates new frequencies, and why symmetric clipping gives odd harmonics only.' },
   ],
   howTo: [
-    'Press <b>▶ Play</b> to watch the open low E string, then <b>♪ Listen</b> to hear it at its real pitch.',
-    'Choose <b>Triangular pluck</b> and slide <b>Bump position</b>. Read the mode bars: at some positions, some go to zero.',
+    'Every control is in the <b>Controls</b> bar, which stays at the top of the screen beside the plots. Press <b>▶ Play</b> to watch the open low E string, then <b>♪ Listen</b> to hear it at its real pitch (<b>Sustain</b> keeps it ringing without damping, as in the simulation).',
+    'Choose <b>Triangular pluck</b> and slide <b>Bump position</b> (where the pluck is, measured from the nut). Read the mode bars: at some positions, some go to zero.',
     'Set <b>Pure mode</b> to 1, 2, 3 … and watch each one give a single line in the FFT at n·f<sub>1</sub>.',
     'Raise <b>Amp gain</b> on a pure mode and watch new peaks appear in the FFT. Listen again.',
     'Click the fretboard to fret notes, several strings for a chord. For predictions with feedback, <a href="?guided=1">try the guided version</a>.',
