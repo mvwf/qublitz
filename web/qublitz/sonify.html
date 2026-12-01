@@ -76,6 +76,7 @@
 <script src="../shared/outreach-config.js"></script>
 <script src="../learning/manifest.js"></script>
 <script src="../shared/outreach.js"></script>
+<script src="../shared/fx.js"></script>
 <script src="../learning/sonify.js"></script>
 <a class="back" id="back" href="../index.html#fun">&larr; All demos</a>
 <h1>🎵 Sonify Images</h1>
@@ -267,7 +268,22 @@ const rowLine = () => [
   { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: row, y1: row, line: { color: 'rgba(7,10,22,0.9)', width: 5 } },
   { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: row, y1: row, line: { color: '#f5b73c', dash: 'dash', width: 2 } }];
 
-let audioUrl = null;
+let audioUrl = null, rowAudio = null;
+// The player's sound goes through the shared output chain (QFX.audioOut in fx.js): a gain that brings every row to
+// the same comfortable loudness, then a limiter (ENGS 23 class feedback, G9). The downloaded WAV is not changed.
+// Made on the first play, which is a click, so the AudioContext may start.
+let actx = null, outChain = null;
+function ensureOut() {
+  if (!outChain && window.QFX && QFX.audioOut) {
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = actx.createMediaElementSource($('#player'));
+      outChain = QFX.audioOut(actx); src.connect(outChain.input);
+    } catch (e) { console.warn('audio output chain unavailable', e); }
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+  if (outChain && rowAudio) outChain.level(rowAudio);
+}
 function update() {
   if (!img) return;
   // Clamp to what the page can play: up to 30 s of audio, and carriers below the 11 kHz Nyquist limit of 22.05 kHz audio.
@@ -303,7 +319,9 @@ function update() {
   // a compact copy of the spectrum's two numbers next to the player, so the last challenge can be read without scrolling
   $('#specNote').innerHTML = `Spectrum of row ${row}: peak at ${f.toFixed(1)} Hz` + (side ? `, ${side.replace(' · ', '')}` : ', row nearly black');
 
-  const wav = S.toWav(S.generateAudio(env, t, f, dur), S.DEFAULT_SR);
+  rowAudio = S.generateAudio(env, t, f, dur);
+  const wav = S.toWav(rowAudio, S.DEFAULT_SR);
+  if (outChain) outChain.level(rowAudio);
   if (audioUrl) URL.revokeObjectURL(audioUrl);
   audioUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
   $('#player').src = audioUrl; $('#dlWav').href = audioUrl; $('#dlWav').download = `sonified-row-${row}.wav`;
@@ -359,6 +377,7 @@ QLK.context({ level: 'gallery' });
 // Each press of play counts once; after rows from a few different places have been heard, offer the debrief.
 const qlHeard = new Set();
 $('#player').addEventListener('play', () => {
+  ensureOut();
   qlNote('start');
   qlHeard.add($('#caption').textContent.slice(0, 40) + '|' + row);
   if (qlHeard.size >= 4) QLK.offerQuiz('You have heard ' + qlHeard.size + ' rows. A 1-minute debrief: a few questions and what you thought.');
