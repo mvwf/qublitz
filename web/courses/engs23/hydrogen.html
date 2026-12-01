@@ -1160,7 +1160,7 @@ function updateChecks() {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.ql-ch-foot button');
   if (b && /Start over/.test(b.textContent)) { Object.assign(checks, { survey: false, lines: new Set(), natural: false, saturate: false, balmer: false, mystery: false, pulse: false, pump: false, empty: false }); okBefore = null; } }, true);
 if (window.QL && QL.challenges) QL.challenges(ITEMS.map(it => ({ id: it.id, text: it.text, hint: it.hint, target: it.target, takeaway: it.takeaway, check: it.ok })),
-  { title: 'Lab checklist', done: () => QL.offerQuiz && QL.offerQuiz('Lab checklist done. One-minute debrief?') });
+  { title: 'Lab checklist', corner: 'br', done: () => QL.offerQuiz && QL.offerQuiz('Lab checklist done. One-minute debrief?') });
 
 // ───────── laser controls ─────────
 function laserUI() { inLab(laserUIraw); }
