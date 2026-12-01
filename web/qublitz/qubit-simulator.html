@@ -93,6 +93,9 @@
   .pq-ch button:disabled{opacity:1;cursor:default}
   .pq-fb{margin:8px 0 0}
   .pq-cover{filter:blur(8px) grayscale(.5);pointer-events:none;user-select:none}
+  .start{font-size:14px;margin:0 0 10px;padding:6px 10px;border-left:3px solid var(--green);background:var(--panel, #f5f8f6);border-radius:0 8px 8px 0;max-width:980px}
+  .mirror{font-size:13px;margin:8px 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+  .where{font-size:13px;margin:0 0 12px;max-width:980px} .where summary{cursor:pointer;color:var(--muted)} .where p{margin:6px 0 0}
   .welcome{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;border-radius:9px;padding:9px 12px;margin:0 0 12px;
     background:#e9f6ef;border:1px solid #b9dcc8;color:var(--ink)}
   .welcome p{margin:0;flex:1}.welcome button{font-size:12.5px;padding:3px 10px}
@@ -117,16 +120,21 @@
 <script src="../shared/outreach-config.js"></script>
 <script src="../learning/manifest.js"></script>
 <script src="../shared/outreach.js"></script>
+<script src="../shared/fx.js"></script>
 <script src="../learning/qubit-lab.js"></script>
 <script src="../shared/cvault.js"></script>
 <a class="back" id="back" href="../index.html#labs">&larr; All demos</a>
 <h1>⚛ Qublitz <span style="font-weight:400;color:var(--muted);font-size:17px">Virtual Qubit Lab</span></h1>
 <p class="sub">Characterize a qubit the way a lab does. Sweep the drive frequency to find the resonance, fit the Rabi
   oscillation, measure T₁ from the decay after a π pulse, then run a Ramsey sequence to pin down ω<sub>q</sub> and T₂. The dynamics
-  come from the full Lindblad master equation in the lab frame, solved in your browser.
-  Also part of Qublitz: <a id="arenaTop" href="arena.html">⚔️ the QuBlitz Arena</a> (a qubit battle game),
-  <a id="copterTop" href="qubit-copter.html">🚁 Qubit Copter</a> (turn a qubit about x, y and z by hand), <a id="riderTop" href="rabi-rider.html">🌀 Rabi Rider</a> and the
-  <a href="https://qublitz-qubit-lab.streamlit.app/" target="_blank" rel="noopener">original Streamlit lab</a>.</p>
+  come from the full Lindblad master equation in the lab frame, solved in your browser.</p>
+<p class="start" id="startHere"><b>Start here.</b> Press <b>Run frequency sweep</b> on the <b>Frequency Domain</b> tab below. The 🎯 <b>Challenges</b> card (bottom left) then walks you through each experiment and says which game it comes from.</p>
+<details class="where" id="whereFits"><summary>Where this fits: the games and labs that lead here</summary>
+  <p>Each experiment here is a move you made in a game. A π pulse is the flip in <a id="riderTop" href="rabi-rider.html">🌀 Rabi Rider</a>,
+    <a id="copterTop" href="qubit-copter.html">🚁 Qubit Copter</a> (turn a qubit about x, y and z by hand) and <a id="beamTop" href="beamline.html">Beamline</a>.
+    The T₁ decay is Rider's race against the clock. Counting shots is the Born rule of <a id="arenaTop" href="arena.html">⚔️ the QuBlitz Arena</a> (a qubit battle game).
+    How a single shot is read out is the <a id="readoutTop" href="readout.html">🎯 Readout Lab</a>, and the resonator that does it is the <a id="resTop" href="resonator.html">📡 Resonator Lab</a>.
+    There is also the <a href="https://qublitz-qubit-lab.streamlit.app/" target="_blank" rel="noopener">original Streamlit lab</a>.</p></details>
 <div class="welcome" id="welcome" role="status" hidden><p id="welcomeText"></p><button type="button" id="welcomeGo" hidden></button><button type="button" id="welcomeX" aria-label="Dismiss">✕</button></div>
 <details id="qlWrap" class="qlwrap" open><summary>What you will learn, how to play, and the goals</summary><div id="qlPanel"></div></details>
 
@@ -325,6 +333,7 @@
         <span class="hint" id="qpNote" style="display:block;margin-top:4px"></span>
       </span>
     </div>
+    <p class="mirror" id="tdMirror" aria-live="polite" hidden></p>
     <p class="hint" id="resHint"></p>
     <p class="hint">Each square pulse turns the Bloch vector about an axis in the equator, the σx and σy channels about perpendicular axes (the plots use the textbook Bloch sphere: |0⟩ at the top with ⟨σz⟩ = +1, right-handed axes, a σx pulse turning the vector about +x and a σy pulse about +y, the same as Qubit Copter), and
       both at once about the axis between them. A pulse of duration <i>t</i> turns it by 2π(Ω<sub>R</sub>/2π)<i>t</i>. To feel what each
@@ -341,7 +350,7 @@
       <div id="expPlot" class="plot"></div>
       <div id="blochPlot" class="plot"></div>
     </div>
-    <div class="scrub"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" max="1000" value="1000"><span class="val" id="scrubVal"></span></div>
+    <div class="scrub"><button id="play" class="ql-play" aria-pressed="false">▶ Play</button><input id="scrub" type="range" min="0" max="1000" value="1000"><span class="val" id="scrubVal"></span></div>
     <div id="p1Plot" class="plot"></div>
     <div class="metrics" id="tdMetrics"></div>
     <div id="tdMsgs"></div>
@@ -360,6 +369,7 @@
     <div class="row">
       <div class="field"><label for="durMax">Longest pulse [<span class="u-t">ns</span>]</label><input id="durMax" type="number" min="1" max="2000" step="1" value="25"></div>
       <div class="field"><label for="durN">Number of durations</label><input id="durN" type="number" min="20" max="2001" step="1" value="126"></div>
+      <div class="field"><label for="durShots">Shots</label><input id="durShots" type="number" min="32" max="4096" step="32" value="256" style="width:90px" title="The same Shots as in the Your qubit card"></div>
       <button class="primary" id="durRun">Run duration sweep</button>
       <span class="hint" id="durUses"></span>
     </div>
@@ -411,6 +421,7 @@
   <div id="rNotice"></div>
   <div id="rEmpty" class="empty">Run the chevron to see Ramsey fringes versus detuning and idle time.</div>
   <div id="rOut" hidden>
+    <p class="mirror" id="rMirror" aria-live="polite"></p>
     <div id="chevPlot" class="plot"></div>
     <h3>Fit a vertical cut</h3>
     <div class="row">
@@ -601,6 +612,7 @@ if (STANDALONE) {
   $('#arenaTop').href = SITE + 'qublitz/arena.html';
   $('#riderTop').href = SITE + 'qublitz/rabi-rider.html';
   $('#copterTop').href = SITE + 'qublitz/qubit-copter.html'; $('#copterSched').href = SITE + 'qublitz/qubit-copter.html';
+  ['beamline', 'readout', 'resonator'].forEach((f, i) => { $(['#beamTop', '#readoutTop', '#resTop'][i]).href = SITE + 'qublitz/' + f + '.html'; });
   $('#offlineHint').hidden = true;
 }
 
@@ -654,7 +666,7 @@ function useQubit(q) {
   if (q.real) { QVS = { who: '', k: 1, t1: q.real.t1, t2: q.real.t2, kind: q.real.kind, f01: null, f01x: q.omegaQ, mystery: true }; tsDraw(); }
   else if (q.code !== 'FREE' && QVS) { QVS = null; tsDraw(); }
   // _clear_results_and_pulses()
-  state.freq = null; state.freqFit = null; state.chev = null;
+  state.freq = null; state.freqFit = null; state.chev = null; state.lastCut = null;
   state.td.sx = state.td.sy = null; state.td.history = []; state.td.out = null; state.td.fits = null; state.dur = null;
   $('#reveal').checked = false;
   ckReset();
@@ -671,12 +683,17 @@ $('#copyLink').onclick = async () => {
   setTimeout(() => ($('#copyLink').textContent = 'Copy link'), 1500);
 };
 const shots = () => clamp(int(getMode() === 'free' ? '#shotsF' : '#shots', 256), 1, 4096);
+// The Pulse-duration sweep card repeats the Shots field, so the shot-noise step has its control beside its plot.
+const shotsField = () => (getMode() === 'free' ? '#shotsF' : '#shots');
+['#shots', '#shotsF'].forEach(id => $(id).addEventListener('input', () => { if (id === shotsField()) { $('#durShots').value = $(id).value; renderDur(); } }));
+$('#durShots').addEventListener('input', e => { $(shotsField()).value = e.target.value; renderDur(); });
 
 /* ---------------- modes: mystery qubit, free play, instructor ---------------- */
 const getMode = segmented('#mode', m => {
   ql('mode', { level: m }); setTimeout(ckContext, 0);
   $('#modeMystery').hidden = m !== 'mystery'; $('#modeFree').hidden = m !== 'free'; $('#modeInstructor').hidden = m !== 'instructor';
   if (m === 'free') applyFree();
+  $('#durShots').value = $(shotsField()).value;
   if (m === 'mystery' && state.qubit && state.qubit.code === 'FREE') setQubit(Q.randomCode());
 });
 // Live dephasing budget for the free-play fields: 1/T₂ = 1/(2T₁) + 1/Tφ, so Tφ = 1/(1/T₂ − 1/(2T₁)), ∞ when T₂ = 2T₁.
@@ -698,8 +715,10 @@ function applyFree(fromQV) {
   if (num('#fdT', 25) < needT) $('#fdT').value = needT;
   // ω_q is known in free play, so shift the sweep window (by under half a step) to put one drive frequency exactly on it:
   // then the peak trace is on resonance, and the Rabi rate fitted from it is Ω_R itself, not the faster √(Ω_R² + Δ²).
-  { const wq = state.qubit.omegaQ, a = num('#fdStart', 3.5), b = num('#fdStop', 6.5), n = clamp(int('#fdN', 41), 5, 201);
-    const step = (b - a) / (n - 1);
+  // A window left zoomed on another qubit is moved back around this one first, so the sweep always finds it.
+  { const wq = state.qubit.omegaQ, n = clamp(int('#fdN', 41), 5, 201);
+    if (!(wq > num('#fdStart', 3.5) && wq < num('#fdStop', 6.5))) { $('#fdStart').value = +(wq - 1.5).toFixed(6); $('#fdStop').value = +(wq + 1.5).toFixed(6); }
+    const a = num('#fdStart', 3.5), b = num('#fdStop', 6.5), step = (b - a) / (n - 1);
     if (step > 0 && wq > a - step && wq < b + step) { const k = Math.round((wq - a) / step), a2 = wq - k * step;
       $('#fdStart').value = +a2.toFixed(6); $('#fdStop').value = +(a2 + (n - 1) * step).toFixed(6); } }
   $('#reveal').checked = true; renderReveal();
@@ -965,6 +984,10 @@ function runTD() {                                                 // run_time_d
   let last = -1;
   for (let i = n - 1; i >= 0 && last < 0; i--) if (td.sx[i] !== 0 || td.sy[i] !== 0) last = i;
   const pEnd = last >= 0 ? 0.5 * (1 + r.z[last]) : 0, t1 = td.fits.t1;
+  { const after = last >= 0 ? td.tFinal - r.t[last] : 0;
+    $('#tdMirror').hidden = false;
+    $('#tdMirror').innerHTML = `<b>Last run</b> (plots below): P(|1⟩) = ${pEnd.toFixed(2)} when the last pulse ends`
+      + (t1 ? ` · fitted T₁ = ${formatPM(t1.T1Ns, t1.T1NsErr, UT())} · the run continues ${fmtG(after / t1.T1Ns, 2)} T₁ after the pulse` : ' · no T₁ fit yet, so leave more time after the pulse'); }
   if (pEnd >= 0.9) {
     ckDone('flip', `P(|1⟩) = ${pEnd.toFixed(2)} when the pulse ends. Now watch it relax back toward |0⟩.`);
     if (t1 && t1.A >= 0.5 && Math.abs(t1.T1Ns - q.T1) <= 0.2 * q.T1)
@@ -995,10 +1018,12 @@ function bloch(o) {
   ];
 }
 
+// The Bloch sphere is a Plotly 3D (WebGL) plot: without WebGL say so in its place instead of leaving it blank.
+const BLOCH_GL = !window.QFX || QFX.needWebGL($('#blochPlot'), 'The 3D Bloch sphere', { over: true });
 function renderTD() {
   const o = state.td.out, f = state.td.fits;
   $('#tdEmpty').hidden = !!o; $('#tdResults').hidden = !o;
-  if (!o) { stopPlay(); return; }
+  if (!o) { stopPlay(); $('#tdMirror').hidden = true; return; }
   const t = Array.from(o.t), tf = state.td.tFinal;
   const vline = { type: 'line', xref: 'x', yref: 'paper', x0: tf, x1: tf, y0: 0, y1: 1, line: { color: C.red, width: 1.2, dash: 'dot' } };
   Plotly.react('expPlot', [
@@ -1009,7 +1034,7 @@ function renderTD() {
     height: 440, xaxis: { title: { text: tAx('Time [ns]') }, gridcolor: '#eef2ef' }, yaxis: { title: { text: 'Expectation value' }, range: [-1.05, 1.05], gridcolor: '#eef2ef' },
     shapes: [vline], legend: { orientation: 'h', y: 0.98, yanchor: 'top', x: 0.99, xanchor: 'right', bgcolor: window.RETRO && window.RETRO.palette ? 'rgba(7,10,22,0.72)' : 'rgba(255,255,255,0.85)' },
   }), PLOT_CFG);
-  Plotly.react('blochPlot', bloch(o), layout('State vector on the Bloch sphere', {
+  if (BLOCH_GL) Plotly.react('blochPlot', bloch(o), layout('State vector on the Bloch sphere', {
     height: 440, margin: { t: 40, b: 0, l: 0, r: 0 }, showlegend: false,
     scene: { aspectmode: 'cube', camera: { eye: { x: 1.35, y: 1.35, z: 0.8 } },
       xaxis: { title: { text: '⟨σx⟩' }, range: [-1.2, 1.2], showbackground: false },
@@ -1045,24 +1070,28 @@ function setScrub(v) {
   const i = Math.max(0, Math.min(o.t.length - 1, Math.round((Number.isFinite(+v) ? +v : 1000) / 1000 * (o.t.length - 1)))), tt = o.t[i];
   if (!Number.isFinite(tt)) return;
   $('#scrubVal').textContent = `t = ${tt.toFixed(2)} ${UT()}`;
-  Plotly.restyle('blochPlot', { x: [[0, o.x[i]]], y: [[0, o.y[i]]], z: [[0, o.z[i]]] }, [3]);
+  if (BLOCH_GL) Plotly.restyle('blochPlot', { x: [[0, o.x[i]]], y: [[0, o.y[i]]], z: [[0, o.z[i]]] }, [3]);
   const sh = { 'shapes[0].x0': tt, 'shapes[0].x1': tt };
   Plotly.relayout('expPlot', sh); Plotly.relayout('p1Plot', sh);
 }
 $('#scrub').addEventListener('input', e => { stopPlay(); setScrub(+e.target.value); });
+// Play runs on the site's one animation loop (QFX.animate in web/shared/fx.js): it pauses while the plots are off screen
+// or the tab is hidden, and its frame time is capped, so it resumes where it was instead of jumping.
 let playing = null;
-function stopPlay() { if (playing) cancelAnimationFrame(playing); playing = null; $('#play').textContent = '▶ Play'; }
+const setPlayBtn = on => { if (window.QFX) QFX.setPlaying($('#play'), on); else $('#play').textContent = on ? '⏸ Pause' : '▶ Play'; };
+function stopPlay() { if (playing) playing.stop(); playing = null; setPlayBtn(false); }
 $('#play').onclick = () => {
   if (playing) return stopPlay();
-  let v = +$('#scrub').value >= 1000 ? 0 : +$('#scrub').value, last = performance.now();
-  $('#play').textContent = '❚❚ Pause';
-  const step = now => {
-    v = Math.min(1000, v + (now - last) * 0.12); last = now;   // ~8 s for the full run
+  let v = +$('#scrub').value >= 1000 ? 0 : +$('#scrub').value;
+  setPlayBtn(true);
+  const step = dt => {
+    v = Math.min(1000, v + dt * 120);                             // ~8 s for the full run
     $('#scrub').value = v; setScrub(v);
-    if (v >= 1000) return stopPlay();
-    playing = requestAnimationFrame(step);
+    if (v >= 1000) { stopPlay(); return false; }
   };
-  playing = requestAnimationFrame(step);
+  if (window.QFX) playing = QFX.animate($('#tdResults'), step);
+  else { let last = performance.now(), id = 0; const f = now => { const r = step((now - last) / 1000); last = now; if (r !== false) id = requestAnimationFrame(f); };
+    id = requestAnimationFrame(f); playing = { stop: () => cancelAnimationFrame(id) }; }
 };
 
 $('#tdDl').onclick = () => {
@@ -1092,6 +1121,7 @@ $('#durRun').onclick = () => {
   const r = Q.rabiDurationSweep({ omegaQ: q.omegaQ, omegaRabi: q.omegaRabi, omegaD: wd, amp, tMax, nDur, T1: q.T1, T2: q.T2 });
   const meas = Q.sampleShots(r.p1, ns);
   state.dur = { t: r.t, p1: r.p1, meas, fit: Q.fitRabiFormula(Array.from(r.t), Array.from(meas)), wd, amp, shots: ns };
+  if (ns <= 64) ck.durLo = true; if (ns >= 2048) ck.durHi = true;
   ckRun('duration');
   renderDur();
 };
@@ -1243,11 +1273,15 @@ function renderCut() {
     height: 400, xaxis: { title: { text: tAx('Idle time τ [ns]') }, gridcolor: '#eef2ef' }, yaxis: { title: { text: 'P(|1⟩)' }, range: [-0.05, 1.05], gridcolor: '#eef2ef' },
     legend: { orientation: 'h', y: 0.98, yanchor: 'top', x: 0.99, xanchor: 'right', bgcolor: window.RETRO && window.RETRO.palette ? 'rgba(7,10,22,0.72)' : 'rgba(255,255,255,0.85)' },
   }), PLOT_CFG);
+  $('#rMirror').innerHTML = `Cut at Δ = ${det >= 0 ? '+' : ''}${det.toFixed(3)} ${UF()} (click the map to move it): `
+    + (fit ? `fringe ${fmtG(fit.freqMHz)} ${UF()}, T₂ = ${fmtG(fit.T2Ns)} ${UT()}` + (isFinite(c.refF) ? `, so ω<sub>q</sub>/2π is ${chipF(c.refF + 1e-3 * (det - fit.freqMHz)).toFixed(CU() ? 9 : 6)} or ${chipF(c.refF + 1e-3 * (det + fit.freqMHz)).toFixed(CU() ? 9 : 6)} GHz${labFrame()}` : '') + '. Details below.'
+      : 'no Ramsey fit at this cut, so pick one with a few clear fringes.');
   $('#rFit').innerHTML = fit
     ? metric('Fitted T₂', formatPM(fit.T2Ns, fit.T2NsErr, UT()) + onChip(fit.T2Ns, fit.T2NsErr, 't2')) + metric('Fitted Ramsey fringe frequency', formatPM(fit.freqMHz, fit.freqMHzErr, UF()))
       + (isFinite(c.refF) ? metric('So ω<sub>q</sub>/2π is ω<sub>d</sub> ± fringe' + labFrame(),
         `${chipF(c.refF + 1e-3 * (det - fit.freqMHz)).toFixed(CU() ? 9 : 6)} or ${chipF(c.refF + 1e-3 * (det + fit.freqMHz)).toFixed(CU() ? 9 : 6)} GHz`) : '')
     : '<div class="note">Ramsey fit unavailable for this vertical cut.</div>';
+  state.lastCut = fit ? { fit, free, qubit: state.qubit } : null;
   if (fit && free) {
     const T1 = state.qubit.T1, tphiSet = Q.dephasingTime(T1, state.qubit.T2), fmtT = v => (v === Infinity ? '∞' : fmtG(v) + ' ' + UT());
     $('#rFit').innerHTML += metric('Pure dephasing T<sub>φ</sub> from the fit: 1/(1/T₂ − 1/2T₁)', fmtT(tphiFit) + `<span class="chipT">set: T<sub>φ</sub> = ${fmtT(tphiSet)}${tphiFit === Infinity && tphiSet !== Infinity ? ' (the fitted T₂ came out ≥ 2T₁ within the noise)' : ''}</span>`);
@@ -1441,6 +1475,91 @@ $('#qvQubitBtn').addEventListener('click', async () => {
   qvQubitLoad({ citekey: qv.citekey, device_id: qv.device, label: qv.label, f01_GHz: sp.get('f01'), T1_us: sp.get('t1'),
     T2R_us: sp.get('t2kind') === 'r' ? t2 : '', T2E_us: sp.get('t2kind') === 'r' ? '' : t2 }, null, true);
 })();
+
+/* ---------------- guided challenges (QL.challenges, web/shared/outreach.js) ---------------- */
+// The four checklist experiments plus three that tie the lab to the games: each step names the exact control, has a Show me
+// (which first opens the right tab or mode), a hint on request, a takeaway, and a prediction where the inline "Predict first"
+// checkpoints do not already ask one. Exact passing states:
+//   sweep    the checklist's step 1: a frequency sweep whose peak is inside the window (ck.done 'sweep').
+//   flip     the checklist's step 2: P(|1⟩) ≥ 0.9 when the last pulse ends (ck.done 'flip').
+//   t1       the checklist's step 3: a T₁ fit within 20 % of the true T₁ after that flip (ck.done 't1').
+//   rabi     a Pulse-duration sweep whose Rabi-formula fit has contrast Ω²/Ω_R² ≥ 0.9 (driven within about Ω/3 of resonance).
+//   ramsey   the checklist's step 4: one Ramsey ω_q candidate within 1 MHz of the truth (1 kHz in chip units) (ck.done 'ramsey').
+//   shots    Pulse-duration sweeps run with Shots ≤ 64 and with Shots ≥ 2048, in either order.
+//   dephase  Free play with T₂ ≤ 0.75·2T₁ (real pure dephasing) and a fitted Ramsey cut on that qubit.
+// The default page (mystery qubit, nothing run) passes none of them.
+const sib = f => (STANDALONE ? SITE + 'qublitz/' : '') + f;
+let qlShowMe = false;     // a Show me press opens the step's tab (or mode) before the outreach code scrolls to the control
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.ql-showme-btn')) { qlShowMe = true; setTimeout(() => (qlShowMe = false), 0); } }, true);
+function onTab(step, tab, sel, mode) {
+  Object.defineProperty(step, 'target', { enumerable: true, get() {
+    if (qlShowMe) {
+      qlShowMe = false;
+      if (mode && getMode() !== mode) $(`#mode [data-v="${mode}"]`).click();
+      if (tab && curTab !== tab) $(`.tab[data-tab="${tab}"]`).click();
+    }
+    return sel;
+  } });
+  return step;
+}
+const freeNow = () => state.qubit && state.qubit.code === 'FREE';
+if (window.QL && QL.challenges) QL.challenges([
+  onTab({ id: 'sweep',
+    text: 'On the <b>Frequency Domain</b> tab, press <b>Run frequency sweep</b>. Where does the green <b>Max P(|1⟩)</b> curve peak? It passes when the peak lands inside the swept window, not at its edge.',
+    hint: 'A flat curve means the qubit is outside <b>Start ω<sub>d</sub>/2π</b> to <b>Stop ω<sub>d</sub>/2π</b>, so widen them. The qubit only flips fully when the drive matches its own frequency, so the tallest point marks ω<sub>q</sub>.',
+    takeaway: 'Driven at ω<sub>d</sub> = ω<sub>q</sub>, the qubit turns about an axis on the equator and reaches |1⟩. Detuned by Δ it turns about a tilted axis at √(Ω<sub>R</sub>² + Δ²), faster, and P(|1⟩) only reaches Ω<sub>R</sub>²/(Ω<sub>R</sub>² + Δ²). Every pulse in Qubit Copter, Beamline and Rabi Rider assumes you sit on this peak.',
+    check: () => ck.done.has('sweep') }, 'freq', '#fdRun'),
+  onTab({ id: 'flip',
+    text: 'On the <b>Time Domain</b> tab, press <b>Use sweep peak</b>, then <b>+ π pulse</b> (in <b>Pulse schedule</b>). Is P(|1⟩) above 0.9 when the pulse ends?',
+    predict: { q: 'A π pulse on resonance. Where does the red arrow on the Bloch sphere end up?', choices: ['At the top, |0⟩', 'At the bottom, |1⟩', 'On the equator'], answer: 1,
+      explain: 'A π pulse turns the state by 180° about the x axis, from the north pole |0⟩ to the south pole |1⟩. A π/2 pulse would stop on the equator.' },
+    hint: '<b>+ π pulse</b> appears once a sweep has fitted a Rabi rate. Its length is 1/(2·Ω<sub>R</sub>/2π), half a Rabi period. If P(|1⟩) stays low, the drive is off resonance, so zoom in on the sweep peak first.',
+    takeaway: 'The arrow swings from |0⟩ at the top to |1⟩ at the bottom: P(|1⟩) = sin²(θ/2) with θ = π. This is the flip you steer by hand in Qubit Copter and fire in Rabi Rider and Beamline. It ends a little below 1 because the qubit already decays during the pulse.',
+    check: () => ck.done.has('flip') }, 'time', '#qPi'),
+  onTab({ id: 't1',
+    text: 'Measure <b>T₁</b>. With the π pulse in place, raise <b>Duration Δt</b> until P(|1⟩) has nearly reached 0 after the pulse, and read the red dotted T₁ fit. It passes within 20 % of the true T₁.',
+    predict: { q: 'How much of P(|1⟩) is left 3 T₁ after the pulse? Give a fraction, such as 0.5.', answer: 0.05, tol: 0.02,
+      explain: 'P(|1⟩) = e<sup>−t/T₁</sup>, and e<sup>−3</sup> ≈ 0.05. So run Δt to at least 3 T₁ past the pulse, or the fit sees only the start of the decay.' },
+    hint: 'If the fit is off, the record is too short. Make <b>Duration Δt</b> several times the decay you see, so the curve flattens out near 0 before the run ends.',
+    takeaway: 'P(|1⟩) falls as e<sup>−t/T₁</sup>, to 37 % one T₁ after the pulse and 5 % after three. This is the clock you race in Rabi Rider: every gate and the readout must finish well inside T₁. A real transmon\'s T₁ is tens to hundreds of µs, which is why the mystery codes show µs.',
+    check: () => ck.done.has('t1') }, 'time', '#tdT'),
+  onTab({ id: 'rabi',
+    text: 'Calibrate the pulse the way a lab does. At the bottom of the <b>Time Domain</b> tab, in <b>Pulse-duration sweep</b>, press <b>Run duration sweep</b>. How long is a π pulse? It passes when the fitted contrast is at least 0.9 (driven on resonance).',
+    predict: { q: 'The fit reports the drive strength Ω/2π. If Ω/2π = 25 MHz, how long is a π pulse, in ns?', answer: 20, tol: 1, unit: 'ns',
+      explain: 'The rotation angle grows as θ = 2π·(Ω/2π)·t. One full Rabi period, 1/(25 MHz) = 40 ns, brings the qubit back to |0⟩, so a π pulse is half of it, 20 ns, and a π/2 pulse 10 ns.' },
+    hint: 'Run it with ω<sub>d</sub>/2π at the sweep peak (<b>Use sweep peak</b>). If the contrast stays below 0.9 the drive is off resonance by the fitted |Δ|, so move ω<sub>d</sub> by about that much and run again.',
+    near: () => { const f = state.dur && state.dur.fit; if (!f) return null;
+      const r = QL.nearMiss([{ name: 'contrast Ω²/Ω<sub>R</sub>²', value: f.contrast, target: 1, tol: 0.1 }]);
+      return { closeness: r.closeness, worst: r.ok ? null : r.worst, note: `Contrast ${f.contrast.toFixed(2)}, fitted |Δ|/2π = ${fmtG(f.dMHz, 2)} ${UF()}.` }; },
+    takeaway: 'P(|1⟩) = sin²(θ/2) with θ = 2π·(Ω/2π)·t, so the π pulse is half a period, 1/(2·Ω/2π), and the π/2 pulse a quarter. That angle is the pulse area of Beamline and Rabi Rider. Off resonance the contrast drops below 1 and the oscillation runs faster, which is why a Rabi rate read off a detuned sweep gives a π pulse that is too short.',
+    check: () => !!(state.dur && state.dur.fit && state.dur.fit.contrast >= 0.9) }, 'time', '#durRun'),
+  onTab({ id: 'ramsey',
+    text: 'On the <b>Ramsey Sequence</b> tab, set <b>π/2 duration source</b> to <b>Fitted Rabi rate</b>, press <b>Run Ramsey chevron</b>, then click the chevron away from its center to fit a cut. Does one ω<sub>q</sub> candidate land within 1 MHz of the truth (1 kHz in chip units)?',
+    predict: { q: 'Near the center of the chevron, where the drive sits right on ω<sub>q</sub>, the Ramsey fringes are…', choices: ['the fastest', 'the slowest, with none at all exactly on resonance', 'the same speed everywhere'], answer: 1,
+      explain: 'Between the two π/2 pulses the qubit drifts in phase at |ω<sub>d</sub> − ω<sub>q</sub>|. On resonance nothing drifts, so there is no fringe, and the fringes speed up linearly away from the center.' },
+    hint: 'Pick a cut a few MHz from the center, where several fringes fit inside the idle time. The fringe frequency gives |Δ| only, so the page lists ω<sub>d</sub> − fringe and ω<sub>d</sub> + fringe, and one of them is ω<sub>q</sub>.',
+    takeaway: 'The fringe frequency is the detuning |ω<sub>d</sub> − ω<sub>q</sub>|, measured to a precision set by how long you wait, far finer than the sweep\'s linewidth. The envelope e<sup>−τ/T₂</sup> is how long a superposition keeps its phase, which the equator moves in Qubit Copter rely on.',
+    check: () => ck.done.has('ramsey') }, 'ramsey', '#rRun'),
+  onTab({ id: 'shots',
+    text: 'Every P(|1⟩) here is counted from single shots. In <b>Pulse-duration sweep</b>, set <b>Shots</b> to 32 and press <b>Run duration sweep</b>, then set <b>Shots</b> to 4096 and run it again. How much smaller is the scatter?',
+    predict: { q: 'From 32 to 4096 shots is 128 times more. By what factor does the scatter of the blue dots shrink?', answer: 11.3, tol: 1.5, unit: '×',
+      explain: 'Each shot gives 0 or 1, so the counted P(|1⟩) scatters by √(p(1 − p)/N). The scatter falls as 1/√N, and √128 ≈ 11.3.' },
+    hint: 'The <b>Shots</b> box beside <b>Run duration sweep</b> is the same setting as the one in the <b>Your qubit</b> card. Compare the blue dots with the thin grey exact curve after each run.',
+    takeaway: `Each shot gives 0 or 1 with probability p, the Born rule you play with in the QuBlitz Arena, so the counted P(|1⟩) scatters by √(p(1 − p)/N), ±0.088 at p = 0.5 with 32 shots and ±0.008 with 4096. This lab assumes every shot is read correctly. In the <a href="${sib('readout.html')}">🎯 Readout Lab</a> each shot is a dot in the IQ plane, and when the two clouds overlap some shots are misread.`,
+    check: () => !!(ck.durLo && ck.durHi && state.dur) }, 'time', '#durShots'),
+  onTab({ id: 'dephase', depth: 'student+',
+    text: 'Choose <b>Free play</b>, keep <b>T₁</b> at 150, set <b>T₂</b> to 100 and press <b>Use this qubit</b>. Run the frequency sweep, then fit a Ramsey cut. How does the red fitted envelope compare with the dotted T₁-only one? It passes when the fitted T₂ is within 50 % of the T₂ you set.',
+    predict: { q: 'With T₁ = 150 ns and T₂ = 100 ns, what is the pure dephasing time T<sub>φ</sub>, in ns? Use 1/T₂ = 1/(2T₁) + 1/T<sub>φ</sub>.', answer: 150, tol: 5, unit: 'ns',
+      explain: '1/T<sub>φ</sub> = 1/100 − 1/300 = 1/150 per ns, so T<sub>φ</sub> = 150 ns. Energy loss alone would allow T₂ = 2T₁ = 300 ns.' },
+    hint: 'T₂ must be below 2T₁ for any pure dephasing. On the Ramsey tab, <b>Fitted Rabi rate</b> sets the π/2 pulse from the sweep, and a cut 1 to 2 MHz from the center shows a few fringes before they die out.',
+    near: () => { if (!freeNow()) return null; const q = state.qubit, c = state.lastCut;
+      if (q.T2 > 0.75 * 2 * q.T1) return { closeness: 0.3, worst: 'T₂', note: `T₂ = ${fmtG(q.T2)} ${UT()} is close to 2T₁ = ${fmtG(2 * q.T1)} ${UT()}, so there is little pure dephasing to see. Lower T₂.` };
+      if (!(c && c.qubit === q)) return { closeness: 0.6, note: 'This qubit has pure dephasing. Now run the sweep and a Ramsey cut.' };
+      const r = QL.nearMiss([{ name: 'fitted T₂', value: c.fit.T2Ns, target: q.T2, tol: 0.5 * q.T2 }]);
+      return r.ok ? null : { closeness: r.closeness, worst: r.worst, note: `The fit gives T₂ = ${fmtG(c.fit.T2Ns)} ${UT()} for a set ${fmtG(q.T2)} ${UT()}. Click a cut with a few clear fringes, 1 to 2 ${UF()} from the center.` }; },
+    takeaway: '1/T₂ = 1/(2T₁) + 1/T<sub>φ</sub>. With T₁ = 150 ns and T₂ = 100 ns, T<sub>φ</sub> = 150 ns, and the gap between the red and dotted envelopes is that pure dephasing. In real transmons it comes from flux and charge noise. This model has no slow noise, so Ramsey gives T₂ itself, while a real Ramsey gives the shorter T₂* and a spin echo recovers T₂.',
+    check: () => { const q = state.qubit, c = state.lastCut; return freeNow() && q.T2 <= 0.75 * 2 * q.T1 && !!(c && c.qubit === q && c.free) && Math.abs(c.fit.T2Ns - q.T2) <= 0.5 * q.T2; } }, 'freq', '#fT2', 'free'),
+], { done: () => { if (window.QL && QL.offerQuiz) setTimeout(() => QL.offerQuiz('🏆 All the guided experiments done! A 1-minute debrief checks what stuck and helps us improve the lab.'), 1500); } });
 
 /* ---------------- arrivals from the games (?from=<id>, set by QL.labLink) ---------------- */
 // A short welcome that names the activity and points at the matching experiment; other parameters work as usual.

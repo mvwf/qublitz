@@ -21,6 +21,7 @@ if (window.QL) QL.learning({
     '<b>Time Domain</b> tab: press <b>Use sweep peak</b>, then <b>+ π pulse</b>. Watch the Bloch vector flip from |0⟩ to |1⟩ and decay back. The red dotted curve is the T₁ fit.',
     { text: '<b>Pulse-duration sweep</b> (bottom of the Time Domain tab): the Rabi calibration a lab runs. Fit it at the sweep peak, then move ω<sub>d</sub> by a few <span class="u-f">MHz</span> and run again: the fitted Ω stays, |Δ| appears, the oscillation gets faster and the contrast drops below 1.', depth: 'student+' },
     '<b>Ramsey Sequence</b> tab: choose <b>Fitted Rabi rate</b> for the π/2 length and press <b>Run Ramsey chevron</b>. Click the chevron to pick a vertical cut and read the fringe frequency and T₂.',
+    'The 🎯 <b>Challenges</b> card (bottom left) walks through the experiments in order. Each step has a <b>Show me</b> link that opens the right tab, a hint on request, and a short "why it works" that ties the result to the game it came from.',
     'Check yourself with <b>Reveal parameters</b> at the bottom of the Ramsey tab (hidden on links your instructor assigned), or try <b>Free play</b> to set the qubit yourself. There, lowering T₂ below 2T₁ adds pure dephasing: the page shows T<sub>φ</sub> from 1/T₂ = 1/(2T₁) + 1/T<sub>φ</sub>, and the Ramsey cut draws the T₁-only envelope e<sup>−τ/2T₁</sup> next to the fitted one.',
   ],
   goals: [
