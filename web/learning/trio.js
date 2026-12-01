@@ -14,15 +14,15 @@ if (window.QL) QL.learning({
     { id: 'beat', text: 'Compute the beat period of two Schrödinger modes from the <i>difference</i> of their energies.' },
   ],
   howTo: [
-    'Start with the <b>Localized bump</b> and press <b>▶ Play</b>. Watch all three panels from t = 0.',
-    'Drag the <b>Time</b> slider to t = 1: the heat bump is gone, the wave has reformed. Set <b>Schrödinger rate</b> to 1 and look again.',
-    'Pick <b>Single mode n = 3</b> and compare how fast it fades in the heat panel with n = 1.',
+    'Start with the <b>Localized bump</b> and press <b>▶ Play</b> in the bar above the three plots. Watch all three panels from t = 0.',
+    'Drag the <b>Time</b> slider (or type a time in the box beside it) to t = 1: the heat bump is gone, the wave has reformed. Tick <b>Allow up to 1</b>, set <b>Schrödinger rate</b> to 1 and look again.',
+    'Set <b>Initial shape u(x,0)</b> to <b>Single mode</b>, then set <b>n</b> to 3, and compare how fast it fades in the heat panel with n = 1.',
     'Drag the Fourier bars, or draw your own shape on the strip, and see each equation act on the same c<sub>n</sub>.',
     'For a step-by-step version with predictions, <a href="?guided=1">try the guided version</a>.',
   ],
   goals: [
     'Finish the six guided predictions (the dots turn green when your prediction holds).',
-    'Find a time when the Schrödinger packet is back exactly where it started.',
+    'Find a time when the Schrödinger packet is back exactly where it started, and press Mark this time.',
     'Finish with the 1-minute debrief.',
   ],
   quiz: [

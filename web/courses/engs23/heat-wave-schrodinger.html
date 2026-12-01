@@ -1,3 +1,4 @@
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,7 +46,7 @@
   .pan .tag{font-size:11.5px;color:var(--muted);font-family:'Latin Modern Roman',Georgia,serif}
   .pan.heat h3{color:var(--heat)} .pan.wave h3{color:var(--wave)} .pan.sch h3{color:var(--sch)}
   canvas{display:block;width:100%;border-radius:8px;background:var(--panel);border:1px solid var(--line);margin-top:8px}
-  .mini{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px;min-height:16px}
+  .mini{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px;min-height:16px}
   .note{font-size:12.5px;color:var(--muted);max-width:960px}
   .note b{color:var(--ink)}
   .barwrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -59,26 +60,59 @@
   .dl{font-size:12.5px;color:var(--muted);margin:10px 0 0}
   .dl[hidden]{display:none}
   .sw{width:13px;height:3px;border-radius:2px;display:inline-block}
+  .lead{margin:0 0 6px;font-size:14px}
+  details.more{margin:6px 0 0;max-width:960px}
+  details.more>summary{cursor:pointer;font-size:12.5px;color:var(--green);width:max-content}
+  details.more>.note{margin:6px 0 0}
+  /* G1: the controls stay above the three plots while this section is on screen */
+  .ctlbar{background:inherit;border-bottom:1px solid var(--line);margin:0 -14px 10px;padding:2px 14px 4px;z-index:4}
+  .ctlbar .row{margin:4px 0;gap:8px 10px}
+  @media (min-width:701px) and (min-height:560px){ .ctlbar{position:sticky;top:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)} }
+  .chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+  /* guided mode: the prediction card, the controls and the plots share one screen, so the section title steps aside */
+  body.guided #evoTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  body.guided #evo{padding-top:6px}
+  body.guided .gd-panel{margin-bottom:8px}
+  .rmnote{font-size:12px;color:var(--muted);margin:0 0 4px}
+  .rmnote[hidden]{display:none}
+  .tnow{float:right;font-size:12.5px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+  .tnow b{font-weight:700}
+  .tipwrap{position:relative;display:inline-flex;align-items:center;gap:4px}
+  .tipbtn{width:20px;height:20px;padding:0;border-radius:50%;font-size:12px;line-height:18px;font-weight:700;color:var(--green)}
+  .tipbox{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:min(380px,calc(100vw - 32px));
+    background:#fff;color:var(--ink);border:1px solid var(--green2);border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.45;
+    box-shadow:0 6px 20px rgba(0,0,0,.14)}
+  .tipwrap:hover .tipbox,.tipwrap:focus-within .tipbox,.tipwrap.open .tipbox{display:block}
+  .grp{display:inline-flex;align-items:center;gap:8px}
+  /* phones: the note opens in place under the label (a blurred card would trap a fixed box) */
+  @media(max-width:700px){ .tipwrap{flex-wrap:wrap;position:static} .tipbox{position:static;flex:1 0 100%;width:auto;box-shadow:none} }
+  input[type=range]:disabled{opacity:.4}
+  input.num{font:inherit;font-size:12.5px;width:76px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}
 </style>
 
 <script src="../../shared/sitebar.js"></script>
 <script src="../../shared/outreach-config.js"></script>
 <script src="../../learning/manifest.js"></script>
 <script src="../../shared/outreach.js"></script>
+<script src="../../shared/fx.js"></script>
 <script src="../../learning/trio.js"></script>
 <main>
 <a class="back" id="back" href="../../index.html#engs23">&larr; All demos</a>
 <h1>Three Equations, One Eigenbasis</h1>
-<p class="sub" id="intro">Heat, wave, and Schr&ouml;dinger all live on the same interval with the same walls, so they share one spatial
+<p class="sub" id="intro">Heat, wave and Schr&ouml;dinger share one set of modes sin(n&pi;x/L), so give them the <i>same</i> starting shape and watch only the time factor differ.</p>
+<details class="more"><summary>Learn more</summary>
+<p class="note">Heat, wave, and Schr&ouml;dinger all live on the same interval with the same walls, so they share one spatial
 operator and therefore one set of modes sin(n&pi;x/L). Give all three the <i>same</i> starting shape and release them. What
 differs is only how each equation turns a spatial eigenvalue &lambda;<sub>n</sub> into motion in time. The three equations have
 their own constants (&alpha;, <i>v</i>, &hbar;/2<i>m</i>), so the page picks one time unit for all of them: at t = 1 the heat
 fundamental has decayed to 1/e, the wave fundamental has made one full period, and (at Schr&ouml;dinger rate 1) the Schr&ouml;dinger
 fundamental has turned its phase once. With that fixed, the contrast between the panels is the real content.</p>
+</details>
 <div id="qlPanel"></div>
 
 <div class="card">
   <h2>The one idea</h2>
+  <p class="lead">One spatial problem, three time factors.</p>
   <div class="eqbox"><span class="lab">shared spatial eigenproblem</span>
     &minus;<span class="fr"><span><i>d</i><sup>2</sup>&phi;</span><span><i>dx</i><sup>2</sup></span></span> = &lambda;&thinsp;&phi;,&emsp;&phi;(0) = &phi;(<i>L</i>) = 0&ensp;&rArr;&ensp;&phi;<sub><i>n</i></sub> = <span class="sq">&radic;<span><span class="fr"><span>2</span><span><i>L</i></span></span></span></span>&thinsp;sin&thinsp;<span class="fr"><span><i>n</i>&pi;<i>x</i></span><span><i>L</i></span></span>,&emsp;&lambda;<sub><i>n</i></sub> = (<span class="fr"><span><i>n</i>&pi;</span><span><i>L</i></span></span>)<sup>2</sup></div>
   <div class="eqbox"><span class="lab">heat &mdash; first order in t, real</span>
@@ -87,23 +121,25 @@ fundamental has turned its phase once. With that fixed, the contrast between the
     &part;<sub><i>tt</i></sub><i>u</i> = <i>v</i><sup>2</sup>&thinsp;&part;<sub><i>xx</i></sub><i>u</i>&ensp;&rArr;&ensp;<i>T</i><sub><i>n</i></sub>(<i>t</i>) = cos(<i>v</i><span class="sq">&radic;<span>&lambda;<sub><i>n</i></sub></span></span>&thinsp;<i>t</i>)&emsp;(&omega; &prop; <span class="sq">&radic;<span>&lambda;<sub><i>n</i></sub></span></span> &prop; <i>n</i>)</div>
   <div class="eqbox"><span class="lab">Schr&ouml;dinger &mdash; first order in t, the factor i</span>
     <i>i</i>&hbar;&thinsp;&part;<sub><i>t</i></sub>&Psi; = &minus;<span class="fr"><span>&hbar;<sup>2</sup></span><span>2<i>m</i></span></span>&thinsp;&part;<sub><i>xx</i></sub>&Psi;&ensp;&rArr;&ensp;<i>T</i><sub><i>n</i></sub>(<i>t</i>) = <i>e</i><sup>&minus;<i>i</i>(&hbar;&lambda;<sub><i>n</i></sub>/2<i>m</i>)<i>t</i></sup>&emsp;(&omega; &prop; &lambda;<sub><i>n</i></sub> &prop; <i>n</i><sup>2</sup>)</div>
-  <p class="note" style="margin-top:10px">Read the three right-hand sides together. Heat and Schr&ouml;dinger carry the
+  <details class="more"><summary>Learn more</summary>
+  <p class="note">Read the three right-hand sides together. Heat and Schr&ouml;dinger carry the
   <i>same</i> n&sup2; spectrum because both are first order in time against the same operator, yet one is a real exponential
   that decays and the other is a complex exponential that only rotates. The single factor of i is the whole difference
   between irreversible smoothing and reversible unitary flow. The wave equation is second order in time, so it takes the
   square root of the eigenvalue and lands on &omega; &prop; n, the plain harmonic series of the guitar string.</p>
+  </details>
 </div>
 
-<div class="card">
-  <h2>Controls</h2>
+<section class="card" id="evo" aria-labelledby="evoTitle">
+  <h2 id="evoTitle">Watch the three equations</h2>
+  <div class="ctlbar" id="ctlbar">
   <div class="row">
-    <label class="lbl">Initial shape u(x,0)</label>
-    <select id="preset" aria-label="Initial shape u(x,0)">
+    <label class="lbl" for="preset">Initial shape u(x,0)</label>
+    <select id="preset">
       <option value="gauss" selected>Localized bump (Gaussian)</option>
       <option value="pluck">Plucked triangle</option>
       <option value="step">Box / top hat</option>
-      <option value="mode1">Single mode n = 1</option>
-      <option value="mode3">Single mode n = 3</option>
+      <option value="mode">Single mode</option>
       <option value="two">Two modes, &phi;&#8321;+&phi;&#8322;</option>
       <option value="moving">Moving packet, bump &times; e<sup>ikx</sup></option>
       <option value="draw">Draw your own shape</option>
@@ -112,35 +148,75 @@ fundamental has turned its phase once. With that fixed, the contrast between the
     <label class="lbl" id="x0Wrap">Bump center
       <input id="x0" type="range" min="0.1" max="0.9" step="0.01" value="0.35" style="width:110px">
       <span class="val" id="x0Lbl" style="min-width:34px">0.35</span></label>
-    <label class="lbl">Modes N</label>
-    <input id="nmodes" aria-label="Modes N" type="range" min="2" max="48" step="1" value="30">
-    <span class="val" id="nmodesLbl">30</span>
+    <span class="grp"><label class="lbl" id="nmodesName" for="nmodes" title="How many modes sin(nπx) are kept in the sum">Modes N</label>
+    <input id="nmodes" type="range" min="2" max="48" step="1" value="30" style="width:130px">
+    <span class="val" id="nmodesLbl" style="min-width:28px">30</span></span>
     <span class="spacer"></span>
     <button id="play" class="primary">&#9658; Play</button>
     <button id="reset">t = 0</button>
     <button id="copyLink" title="Copy a link that reopens the page with these settings">Copy link</button>
   </div>
   <div class="row">
-    <label class="lbl">Time&nbsp; (units of the n = 1 rate)</label>
-    <input id="time" aria-label="Time (units of the n = 1 rate)" type="range" min="0" max="1.25" step="0.0005" value="0" style="width:360px">
-    <span class="val" id="timeLbl" style="min-width:70px">0.000</span>
-    <label class="lbl">Speed</label>
-    <input id="speed" aria-label="Speed" type="range" min="0.05" max="2" step="0.05" value="0.5">
-    <span class="val" id="speedLbl">0.50</span>
-    <label class="lbl">Schr&ouml;dinger rate</label>
-    <input id="schrate" aria-label="Schrödinger rate" type="range" min="0.1" max="1" step="0.05" value="0.3">
-    <span class="val" id="schrateLbl">0.30</span>
+    <label class="lbl" for="time">Time&nbsp; (units of the n = 1 rate)</label>
+    <input id="time" type="range" min="0" max="1.25" step="0.0005" value="0" style="width:300px">
+    <input type="number" class="num" id="timeLbl" min="0" step="0.001" value="0.000" aria-label="Time, typed value" title="Type a time and press Enter">
+    <label class="lbl" for="speed">Speed</label>
+    <input id="speed" type="range" min="0.05" max="2" step="0.05" value="0.5" style="width:100px">
+    <span class="val" id="speedLbl" style="min-width:34px">0.50</span>
+    <span class="tipwrap">
+      <label class="lbl" for="schrate">Schr&ouml;dinger rate</label>
+      <button type="button" class="tipbtn" aria-label="About the Schrödinger rate" aria-describedby="schTip" aria-expanded="false">?</button>
+      <span class="tipbox" id="schTip" role="tooltip">Schr&ouml;dinger phases spin as n&sup2;, far faster than the wave&rsquo;s n, so at the
+      same clock the picture would just blur. This control slows only the Schr&ouml;dinger clock (default 0.3) to make the motion
+      watchable. The time axis is arbitrary anyway. At rate r the packet reassembles as a mirror image at t = 1/(2r) and revives
+      exactly at t = 1/r (3.33 at 0.3), so the Time slider always runs that far. At rate 1 the revival comes exactly when the wave
+      reforms at t = 1, where the heat profile has also faded to e<sup>&minus;1</sup> of its fundamental with the high modes nearly
+      gone (n = 2 is down to e<sup>&minus;4</sup> &asymp; 2 %). Rates above 0.5 flicker, so they need &ldquo;Allow up to 1&rdquo;.</span>
+    </span>
+    <input id="schrate" type="range" min="0.1" max="0.5" step="0.05" value="0.3" style="width:100px" aria-describedby="schTip">
+    <span class="val" id="schrateLbl" style="min-width:34px">0.30</span>
+    <label class="lbl chk"><input type="checkbox" id="fastRate"> Allow up to 1</label>
   </div>
-  <p class="note">The clock is shared, with one deliberate twist. Schr&ouml;dinger phases spin as n&sup2;, far faster than the
-  wave&rsquo;s n, so run at the same rate it would just blur. The <b>Schr&ouml;dinger rate</b> control scales its clock down (default 0.3)
-  to make the motion watchable; the time axis is arbitrary anyway. At rate r the packet reassembles as a mirror image at
-  t = 1/(2r) and revives exactly at t = 1/r, so the time slider runs at least that far. At rate 1 the revival comes exactly
-  when the wave reforms at t = 1, where the heat profile has also faded to e<sup>&minus;1</sup> of its fundamental with the high modes
-  nearly gone (n = 2 is down to e<sup>&minus;4</sup> &asymp; 2 %).</p>
+  <p class="rmnote" id="rmNote" hidden>Reduced motion is on, so playback runs slower at higher Schr&ouml;dinger rates.</p>
+  </div>
+
+  <div class="trip">
+    <div class="pan heat">
+      <h3>Heat <span class="tnow" aria-hidden="true">t = <b class="tval">0.000</b></span></h3>
+      <div class="tag"><i>T</i><sub><i>n</i></sub> = <i>e</i><sup>&minus;<i>n</i><sup>2</sup><i>t</i></sup> &nbsp; diffusion, decay</div>
+      <div class="mini" id="mHeat"></div>
+      <canvas id="cHeat" role="img" aria-label="Heat: u(x,t) and the initial shape" data-retro-ink></canvas>
+      <div class="legend"><span><i class="sw" style="background:var(--heat)"></i>u(x,t)</span><span><i class="sw" style="background:var(--muted)"></i>initial</span></div>
+    </div>
+    <div class="pan wave">
+      <h3>Wave <span class="tnow" aria-hidden="true">t = <b class="tval">0.000</b></span></h3>
+      <div class="tag"><i>T</i><sub><i>n</i></sub> = cos(2&pi;<i>n</i>&thinsp;<i>t</i>) &nbsp; vibration, reforms</div>
+      <div class="mini" id="mWave"></div>
+      <canvas id="cWave" role="img" aria-label="Wave: y(x,t) and the initial shape" data-retro-ink></canvas>
+      <div class="legend"><span><i class="sw" style="background:var(--wave)"></i>y(x,t)</span><span><i class="sw" style="background:var(--muted)"></i>initial</span></div>
+    </div>
+    <div class="pan sch">
+      <h3>Schr&ouml;dinger <span class="tnow" aria-hidden="true">t = <b class="tval">0.000</b>, r&thinsp;t = <b id="rtVal">0.000</b></span></h3>
+      <div class="tag"><i>T</i><sub><i>n</i></sub> = <i>e</i><sup>&minus;<i>i</i>&thinsp;2&pi;<i>n</i><sup>2</sup><i>rt</i></sup> &nbsp; disperse, revive</div>
+      <div class="mini" id="mSch"></div>
+      <canvas id="cSch" role="img" aria-label="Schrödinger: Re Ψ, Im Ψ and |Ψ|²" data-retro-ink></canvas>
+      <div class="legend"><span><i class="sw" style="background:var(--wave)"></i>Re&Psi;</span><span><i class="sw" style="background:var(--heat)"></i>Im&Psi;</span><span><i class="sw" style="background:var(--sch)"></i>|&Psi;|&sup2;</span></div>
+    </div>
+  </div>
+  <p class="note" id="tLive" aria-live="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0"></p>
+  <details class="more"><summary>Learn more: beats and qubits</summary>
+    <p class="note">Two modes beat at their energy <i>difference</i>. A qubit is the two-level version:
+      its |0&rang;, |1&rang; phase turns at (E<sub>1</sub> &minus; E<sub>0</sub>)/&hbar;.
+      <a id="qlLab" href="../../qublitz/qubit-simulator.html" style="color:var(--green)">Drive one in the Virtual Qubit Lab &rsaquo;</a></p>
+  </details>
+</section>
+
+<div class="card">
+  <h2>Draw u(x,0)</h2>
   <div class="row">
-    <label class="lbl">Draw u(x,0)</label>
-    <button id="clearDraw">Clear</button>
     <span class="note" style="margin:0">Drag on the strip to sketch the shared starting shape. Ends pin to the walls.</span>
+    <span class="spacer"></span>
+    <button id="clearDraw">Clear</button>
   </div>
   <canvas id="draw" role="img" aria-label="Draw u(x,0): the shared starting shape. Without a mouse, pick a shape from the Initial shape menu above or edit the Fourier bars below." data-retro-ink style="height:260px"></canvas>
 </div>
@@ -160,6 +236,7 @@ fundamental has turned its phase once. With that fixed, the contrast between the
   <p class="note" id="barsKeys" style="margin-top:8px">Drag a bar up or down to set that mode (keyboard: focus a chart, Left/Right pick the bar,
   Up/Down set it, Shift for bigger steps, 0 zeroes it).</p>
   <p id="barsLive" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0"></p>
+  <details class="more"><summary>Learn more: real and imaginary parts</summary>
   <p class="note" style="margin-top:4px">Heat and wave are real equations, so they
   use only Re&thinsp;c<sub>n</sub>, the real shape &Sigma; Re&thinsp;c<sub>n</sub>&phi;<sub>n</sub>(x). Schr&ouml;dinger carries the full complex
   amplitude c<sub>n</sub> = Re + i&thinsp;Im; its size |c<sub>n</sub>| is how much of mode n there is, and its phase matters only relative to
@@ -168,33 +245,7 @@ fundamental has turned its phase once. With that fixed, the contrast between the
   t = 0 and hold still while the clock runs: each equation only multiplies mode n by its own T<sub>n</sub>(t), so the modes
   never mix. Heat shrinks every |c<sub>n</sub>| (high n first), the wave swings each one between ±c<sub>n</sub>, and
   Schr&ouml;dinger only turns its phase, so it alone keeps every |c<sub>n</sub>| fixed.</p>
-</div>
-
-<div class="trip">
-  <div class="pan heat">
-    <h3>Heat</h3>
-    <div class="tag"><i>T</i><sub><i>n</i></sub> = <i>e</i><sup>&minus;<i>n</i><sup>2</sup><i>t</i></sup> &nbsp; diffusion, decay</div>
-    <canvas id="cHeat" role="img" aria-label="Heat: u(x,t) and the initial shape" data-retro-ink></canvas>
-    <div class="legend"><span><i class="sw" style="background:var(--heat)"></i>u(x,t)</span><span><i class="sw" style="background:var(--muted)"></i>initial</span></div>
-    <div class="mini" id="mHeat"></div>
-  </div>
-  <div class="pan wave">
-    <h3>Wave</h3>
-    <div class="tag"><i>T</i><sub><i>n</i></sub> = cos(2&pi;<i>n</i>&thinsp;<i>t</i>) &nbsp; vibration, reforms</div>
-    <canvas id="cWave" role="img" aria-label="Wave: y(x,t) and the initial shape" data-retro-ink></canvas>
-    <div class="legend"><span><i class="sw" style="background:var(--wave)"></i>y(x,t)</span><span><i class="sw" style="background:var(--muted)"></i>initial</span></div>
-    <div class="mini" id="mWave"></div>
-  </div>
-  <div class="pan sch">
-    <h3>Schr&ouml;dinger</h3>
-    <div class="tag"><i>T</i><sub><i>n</i></sub> = <i>e</i><sup>&minus;<i>i</i>&thinsp;2&pi;<i>n</i><sup>2</sup><i>rt</i></sup> &nbsp; disperse, revive</div>
-    <canvas id="cSch" role="img" aria-label="Schrödinger: Re Ψ, Im Ψ and |Ψ|²" data-retro-ink></canvas>
-    <div class="legend"><span><i class="sw" style="background:var(--wave)"></i>Re&Psi;</span><span><i class="sw" style="background:var(--heat)"></i>Im&Psi;</span><span><i class="sw" style="background:var(--sch)"></i>|&Psi;|&sup2;</span></div>
-    <div class="mini" id="mSch"></div>
-    <p class="mini" style="margin-top:4px">Two modes beat at their energy <i>difference</i>. A qubit is the two-level version:
-      its |0&rang;, |1&rang; phase turns at (E<sub>1</sub> &minus; E<sub>0</sub>)/&hbar;.
-      <a id="qlLab" href="../../qublitz/qubit-simulator.html" style="color:var(--green)">Drive one in the Virtual Qubit Lab &rsaquo;</a></p>
-  </div>
+  </details>
 </div>
 
 <p class="note" style="margin-top:6px">Built for ENGS 23. Sources: M. L. Boas, <i>Mathematical Methods in the Physical
@@ -231,6 +282,8 @@ function buildModes(){ PHI=[null];
   for(let n=1;n<=Nmax;n++){ const r=new Float32Array(NX); for(let j=0;j<NX;j++) r[j]=SQRT2*Math.sin(n*PI*Xg[j]); PHI.push(r); } }
 let cRe=new Float64Array(Nmax+1), cIm=new Float64Array(Nmax+1);  // complex coefficients c_n = cRe + i cIm
 let schRate=0.3;  // Schrodinger clock scaled down for visibility (time axis is arbitrary)
+let modeN=1;      // the mode used by the "Single mode" initial shape (the slider reads "n" then)
+let modesKept=30; // the "Modes N" setting, kept while the slider stands for n
 const u0=new Float64Array(NX);             // initial shape (for the dashed guide + scaling)
 let A0=1, R0=1;                            // display scales (amplitude, probability)
 
@@ -256,12 +309,22 @@ function recomputeScales(){
     u0[j]=vr; const a=Math.max(Math.abs(vr),Math.abs(vi)); if(a>amax)amax=a; const r=vr*vr+vi*vi; if(r>rmax)rmax=r; }
   A0=amax; R0=rmax;
 }
+// E1: one slider, two jobs. For "Single mode" it picks the mode and reads "n"; for "Two modes" it does nothing,
+// so it is disabled; otherwise it is "Modes N", how many modes are kept in the sum.
+function syncNSlider(){
+  const p=$("preset").value, sl=$("nmodes"), single=p==="mode", lab=single?"n":"Modes N";
+  $("nmodesName").textContent=lab; sl.setAttribute("aria-label",lab);
+  $("nmodesName").title=single?"Which single mode sin(nπx) is the starting shape":"How many modes sin(nπx) are kept in the sum";
+  if(single){ sl.min=1; sl.max=12; sl.value=modeN; $("nmodesLbl").textContent=modeN; if(Nmax<modeN){ Nmax=Math.max(modesKept,modeN); buildModes(); resizeC(); } }
+  else { sl.min=2; sl.max=48; sl.value=Nmax; $("nmodesLbl").textContent=Nmax; }
+  sl.disabled = p==="two"; sl.title = p==="two" ? "Two modes always uses n = 1 and 2" : "";
+}
 function rebuildState(){
   resizeC();
   const p=$("preset").value;
   $("x0Wrap").style.display = p==="gauss"||p==="moving" ? "" : "none";
-  if(p==="mode1"){ setModes([[1,1]]); normalizeC(); }
-  else if(p==="mode3"){ setModes([[3,1]]); normalizeC(); }
+  syncNSlider();
+  if(p==="mode"){ setModes([[modeN,1]]); normalizeC(); }
   else if(p==="two"){ setModes([[1,1],[2,1]]); normalizeC(); }
   else if(p==="pluck"){ const a=params.pluck; projectReal(x=> x<a? x/a : (1-x)/(1-a)); normalizeC(); }
   else if(p==="step"){ projectReal(x=> (x>0.33&&x<0.66)?1:0); normalizeC(); }
@@ -290,7 +353,9 @@ function schField(t){ for(let j=0;j<NX;j++){ reA[j]=0; imA[j]=0; }
 function fit(cv,cssH){ const dpr=Math.min(window.devicePixelRatio||1,2); const cssW=cv.clientWidth||300;
   cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr);
   const ctx=cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,W:cssW,H:cssH}; }
-const PANH=230;
+// plot height: 230 px on tall screens, less on a 768 px laptop so the control bar, the plots and their readouts fit together (G1)
+// (a little lower in guided mode, where the prediction card sits above them too)
+let PANH=230; const panH=()=>{ const f=document.body.classList.contains("guided")?0.19:0.25; PANH=Math.round(Math.max(140,Math.min(230,(window.innerHeight||800)*f))); }; panH();
 function axes(ctx,m,pw,ph){ ctx.strokeStyle="#e4ede8"; ctx.lineWidth=1;
   ctx.fillStyle="#fbfdfc"; ctx.fillRect(m.l,m.t,pw,ph);
   ctx.fillStyle="rgba(27,42,36,0.08)"; ctx.fillRect(m.l-5,m.t,5,ph); ctx.fillRect(m.l+pw,m.t,5,ph);
@@ -311,7 +376,8 @@ function drawHeat(t){
   ctx.fillStyle="rgba(200,75,49,0.12)"; ctx.fill();
   ctx.strokeStyle="#c84b31"; ctx.lineWidth=2; curve(ctx,m,pw,ph,xpix,ypix,u);
   let e=0; const dx=1/(NX-1); for(let j=0;j<NX;j++){ const w=(j===0||j===NX-1)?0.5:1; e+=w*u[j]*u[j]; } e*=dx;
-  $("mHeat").textContent="∫u² dx = "+e.toFixed(3)+"  (decays to 0)";
+  let pk=0, pk0=1e-12; for(let j=0;j<NX;j++){ pk=Math.max(pk,Math.abs(u[j])); pk0=Math.max(pk0,Math.abs(u0[j])); }
+  $("mHeat").textContent="peak = "+(100*pk/pk0).toFixed(1)+" % of start · ∫u² dx = "+e.toFixed(3);
 }
 function drawWave(t){
   const {ctx,W,H}=fit($("cWave"),PANH); const m={l:26,r:10,t:12,b:24}, pw=W-m.l-m.r, ph=H-m.t-m.b;
@@ -341,24 +407,58 @@ function drawSch(t){
   $("mSch").textContent="∫|Ψ|² dx = "+nrm.toFixed(3)+"  (conserved) · mirror at t = "+(0.5/schRate).toFixed(2)+", revival at t = "+(1/schRate).toFixed(2);
 }
 
-let t=0, playing=false, last=0, speed=0.5;
-function drawAll(){ drawHeat(t); drawWave(t); drawSch(t); $("timeLbl").textContent=t.toFixed(3); }
-function frame(ts){ if(!playing) return; if(!last) last=ts; const dt=(ts-last)/1000; last=ts;
-  t+=dt*speed*0.15; if(t>+$("time").max) t=0; $("time").value=t; drawAll(); requestAnimationFrame(frame); }
-function setPlay(on){ playing=on; $("play").innerHTML=on?"&#10073;&#10073; Pause":"&#9658; Play"; if(on){ last=0; requestAnimationFrame(frame); } }
+let t=0, playing=false, speed=0.5;
+// E2: the clock is shown on every panel, next to the curves it sets.
+function drawAll(){ drawHeat(t); drawWave(t); drawSch(t);
+  const ts=t.toFixed(3); if(document.activeElement!==$("timeLbl")) $("timeLbl").value=ts;
+  document.querySelectorAll(".tval").forEach(b=>{ b.textContent=ts; }); $("rtVal").textContent=(t*schRate).toFixed(3);
+  urlSoon(); }
+// G8: reduced motion keeps the Schrödinger phases turning no faster than at rate 0.3 and Speed 0.25.
+const RM_LIMIT=0.075;
+const reduced=()=>!!(window.QFX&&QFX.reducedMotion);
+function playSpeed(){ return reduced() ? Math.min(speed, RM_LIMIT/schRate) : speed; }
+function rmSync(){ $("rmNote").hidden = !reduced(); }
+function clockStep(dt){ if(!playing) return false;
+  t+=dt*playSpeed()*0.15; if(t>+$("time").max) t=0; $("time").value=t; drawAll(); }
+// G8: one shared animation loop (web/shared/fx.js) that pauses while the plots are off screen or the tab is hidden.
+let anim=null;
+function setPlay(on){ playing=on; $("play").innerHTML=on?"&#10073;&#10073; Pause":"&#9658; Play";
+  if(anim){ anim.stop(); anim=null; }
+  if(on){ if(window.QFX&&QFX.animate) anim=QFX.animate($("evo"), dt=>clockStep(dt));
+    else { let last=0; const f=ts=>{ if(!playing) return; const dt=last?Math.min(0.1,(ts-last)/1000):0; last=ts; clockStep(dt); requestAnimationFrame(f); }; requestAnimationFrame(f); } }
+  else urlSoon(); }
+if(window.QFX&&QFX.onReducedMotion) QFX.onReducedMotion(rmSync);
 
 $("play").addEventListener("click",()=>{ setPlay(!playing); if(playing) qlNote("start"); });
 $("reset").addEventListener("click",()=>{ t=0; $("time").value=0; drawAll(); });
 $("time").addEventListener("input",()=>{ t=+$("time").value; drawAll(); });
+// G9: a typed time (Enter or leaving the box) pauses the clock and jumps there
+$("timeLbl").addEventListener("change",()=>{ const v=parseFloat(String($("timeLbl").value).replace(",","."));
+  if(!Number.isFinite(v)){ $("timeLbl").value=t.toFixed(3); return; }
+  setPlay(false); t=Math.max(0,Math.min(+$("time").max,v)); $("time").value=t; $("timeLbl").value=t.toFixed(3); drawAll(); });
 $("speed").addEventListener("input",()=>{ speed=+$("speed").value; $("speedLbl").textContent=speed.toFixed(2); });
 // the time slider reaches the full Schrödinger revival at t = 1/r
 function setTimeMax(){ $("time").max=Math.max(1.25, +(1.05/schRate).toFixed(2)); }
-$("schrate").addEventListener("input",()=>{ schRate=+$("schrate").value; $("schrateLbl").textContent=schRate.toFixed(2); setTimeMax(); drawAll(); });
-$("nmodes").addEventListener("input",()=>{ Nmax=+$("nmodes").value; $("nmodesLbl").textContent=Nmax; buildModes(); rebuildState(); drawAll(); });
+$("schrate").addEventListener("input",()=>{ schRate=+$("schrate").value; $("schrateLbl").textContent=schRate.toFixed(2); setTimeMax(); drawAll(); revTolShow(); });
+// the challenge tracker states the revival window when it draws the step; restate it for the new rate
+function revTolShow(){ const li=document.querySelector(".ql-ch li.now"), n=li&&li.querySelector(".ql-mark .ql-note");
+  if(n&&/0\.0015\/r/.test(li.textContent)) n.textContent="counts within ±"+revTol(); }
+// G8: rates above 0.5 flicker, so the slider stops at 0.5 unless "Allow up to 1" is ticked (a link or guided step with r > 0.5 ticks it)
+function setFast(on){ $("fastRate").checked=on; $("schrate").max=on?1:0.5;
+  if(!on&&schRate>0.5){ schRate=0.5; $("schrate").value=0.5; $("schrateLbl").textContent="0.50"; setTimeMax(); drawAll(); } }
+$("fastRate").addEventListener("change",()=>setFast($("fastRate").checked));
+$("nmodes").addEventListener("input",()=>{ const v=+$("nmodes").value;
+  if($("preset").value==="mode"){ modeN=v; $("nmodesLbl").textContent=v; rebuildState(); drawAll(); return; }
+  Nmax=modesKept=v; $("nmodesLbl").textContent=Nmax; buildModes(); rebuildState(); drawAll(); });
+// the "?" next to Schrödinger rate: hover or focus shows it, a tap toggles it (touch screens), Escape closes it
+(function(){ const w=document.querySelector(".tipwrap"), b=w.querySelector(".tipbtn");
+  b.addEventListener("click",()=>{ const o=!w.classList.contains("open"); w.classList.toggle("open",o); b.setAttribute("aria-expanded",String(o)); });
+  document.addEventListener("click",e=>{ if(!w.contains(e.target)){ w.classList.remove("open"); b.setAttribute("aria-expanded","false"); } });
+  w.addEventListener("keydown",e=>{ if(e.key==="Escape"){ w.classList.remove("open"); b.setAttribute("aria-expanded","false"); b.blur(); } }); })();
 $("preset").addEventListener("change",()=>{ rebuildState(); drawAll(); qlNote("preset",{level:$("preset").value}); });
 $("x0").addEventListener("input",()=>{ params.x0=+$("x0").value; $("x0Lbl").textContent=params.x0.toFixed(2);
   if($("preset").value!=="gauss") $("preset").value="gauss"; rebuildState(); drawAll(); });
-window.addEventListener("resize",()=>{ drawAll(); drawEditor(); drawBars(); });
+window.addEventListener("resize",()=>{ panH(); drawAll(); drawEditor(); drawBars(); });
 
 /* ---------- draw-your-own initial shape ---------- */
 const drawnShape=new Float64Array(NX);
@@ -460,12 +560,13 @@ function barSet(which,n,v){ resizeC();
 })();
 
 /* ---------- shareable state: ?s=preset&N=&t=&r=&x0= (or re=/im= for edited bars) ---------- */
-const PRESETS=["gauss","pluck","step","mode1","mode3","two","moving","custom"];
+const PRESETS=["gauss","pluck","step","mode","mode1","mode3","two","moving","custom"];   // mode1, mode3: older links
 const coefList=a=>{ const v=[]; for(let n=1;n<=Nmax;n++) v.push(+(a[n]||0).toFixed(4)); while(v.length&&!v[v.length-1]) v.pop(); return v.join(","); };
 function shareQuery(){
   let p=$("preset").value; const q=new URLSearchParams();
   if(p==="draw") p="custom";               // a drawn shape is shared as its coefficients
-  q.set("s",p); q.set("N",Nmax); q.set("t",+t.toFixed(4)); q.set("r",schRate);
+  q.set("s",p); q.set("N",modesKept); q.set("t",+t.toFixed(4)); q.set("r",schRate);
+  if(p==="mode") q.set("n",modeN);
   if(p==="gauss"||p==="moving") q.set("x0",params.x0);
   if(p==="custom"){ q.set("re",coefList(cRe)); const im=coefList(cIm); if(im) q.set("im",im); }
   return q.toString();
@@ -473,6 +574,8 @@ function shareQuery(){
 function readQuery(){
   const P=PageKit.params(), st={};
   const s=P.str("s",PRESETS); if(s) st.s=s;
+  if(s==="mode1"||s==="mode3"){ st.s="mode"; st.n=s==="mode1"?1:3; }
+  const nn=P.num("n",1,12); if(nn!=null&&st.s==="mode") st.n=Math.round(nn);
   const N=P.num("N",2,48); if(N!=null) st.N=Math.round(N);
   const tt=P.num("t",0,10.5); if(tt!=null) st.t=tt;
   const r=P.num("r",0.1,1); if(r!=null) st.r=r;
@@ -482,20 +585,26 @@ function readQuery(){
   else if(st.s==="custom") delete st.s;
   return st;
 }
-// Apply any subset of {s, N, t, r, x0, re, im}; omitted fields keep their current value (t resets to 0).
+// Apply any subset of {s, n, N, t, r, x0, re, im}; omitted fields keep their current value (t resets to 0).
 function applyState(st){
   setPlay(false);
-  if(st.N!=null){ Nmax=st.N; $("nmodes").value=Nmax; $("nmodesLbl").textContent=Nmax; buildModes(); }
+  if(st.n!=null) modeN=st.n;
+  if(st.N!=null){ Nmax=modesKept=st.N; $("nmodes").value=Nmax; $("nmodesLbl").textContent=Nmax; buildModes(); }
   if(st.x0!=null){ params.x0=st.x0; $("x0").value=st.x0; $("x0Lbl").textContent=st.x0.toFixed(2); }
-  if(st.r!=null){ schRate=st.r; $("schrate").value=st.r; $("schrateLbl").textContent=st.r.toFixed(2); setTimeMax(); }
-  if(st.re){ if(st.re.length>Nmax){ Nmax=Math.min(48,st.re.length); $("nmodes").value=Nmax; $("nmodesLbl").textContent=Nmax; buildModes(); }
+  if(st.r!=null){ if(st.r>0.5) setFast(true); schRate=st.r; $("schrate").value=st.r; $("schrateLbl").textContent=st.r.toFixed(2); setTimeMax(); }
+  if(st.re){ if(st.re.length>Nmax){ Nmax=modesKept=Math.min(48,st.re.length); $("nmodes").value=Nmax; $("nmodesLbl").textContent=Nmax; buildModes(); }
     clearC(); resizeC(); st.re.forEach((v,i)=>{ if(i<Nmax) cRe[i+1]=v; }); (st.im||[]).forEach((v,i)=>{ if(i<Nmax) cIm[i+1]=v; });
     st.s="custom"; }
   if(st.s) $("preset").value=st.s;
   rebuildState();
   t=st.t||0; $("time").value=t; drawAll();
 }
-$("copyLink").addEventListener("click",e=>PageKit.copyLink(e.target,"courses/engs23/heat-wave-schrodinger.html",shareQuery()));
+$("copyLink").addEventListener("click",e=>PageKit.copyLink(e.target,"courses/engs23/heat-wave-schrodinger.html",shareQuery()+(PageKit.wantsGuided()?"&guided=1":"")));
+// E6: the address bar follows the settings (after a change, never on load), so "Open in new tab" from the site's
+// demo viewer, a reload, or a copied address all open the same state as the preview.
+var urlTimer=0, urlLive=false;   // var: drawAll may call urlSoon before this line runs
+function urlSoon(){ if(!urlLive) return; clearTimeout(urlTimer); urlTimer=setTimeout(()=>{ if(playing) return;
+  try{ history.replaceState(null,"","?"+shareQuery()+(PageKit.wantsGuided()?"&guided=1":"")+location.hash); }catch(e){ /* file:// */ } },400); }
 
 /* ---------- outreach: learning panel, events, end-of-activity debrief (web/learning/<id>.js) ---------- */
 const QLK = (() => { const Q = window.QL || {}, f = k => (...a) => (typeof Q[k] === 'function' ? Q[k](...a) : undefined);   // works with any kit version
@@ -524,31 +633,58 @@ QLK.toLab(document.getElementById('qlLab'));
 
 /* ---------- challenges: the page's goals as a live checklist (QL.challenges, web/shared/outreach.js) ---------- */
 // Checks read the page's own model: heat T_n = e^{-n²t}, wave T_n = cos(2πnt), Schrödinger phase 2πn²·(r t).
-// "Back where it started" is measured as the overlap |<Ψ(0)|Ψ(t)>|² = |Σ|c_n|² e^{-i2πn² r t}|², not by eye.
 let chPlayed = false;
 $("play").addEventListener("click", () => { if (playing) chPlayed = true; });
 const chP = () => $("preset").value;
-function chOverlap() {
-  let S = 0, re = 0, im = 0; const ts = t * schRate;
-  for (let n = 1; n <= Nmax; n++) { const p = cRe[n] * cRe[n] + cIm[n] * cIm[n], th = 2 * PI * n * n * ts; S += p; re += p * Math.cos(th); im -= p * Math.sin(th); }
-  return S > 0 ? (re * re + im * im) / (S * S) : 0;
+// "Find the time" steps (E3): a "Mark this time" button records the current t, with the tolerance stated in the step.
+// A mark only counts once the step's starting shape is set (read() is NaN until then), and the "How close"
+// readout names what is still to set up.
+const FIND_TOL = 0.005;
+// The revival sharpens as the rate grows (mode n is off by 2πn²·r·Δt), so its window is 0.0015/r in t: the same
+// overlap |⟨Ψ(0)|Ψ(t)⟩|² ≥ 0.967 at the edge at any rate, and ±0.005 at the default r = 0.3.
+const revTol = () => +(0.0015 / schRate).toFixed(5);
+function setupNear(parts) {        // parts: [[done, html naming the control still to set]]; null once all are set
+  const left = parts.filter(p => !p[0]);
+  return left.length ? { closeness: (parts.length - left.length) / parts.length, worst: left[0][1], note: 'Set this up, then mark the time.' } : null;
 }
+const isBump = () => chP() === 'gauss' || chP() === 'moving' || chP() === 'pluck';
 if (window.QL && QL.challenges && !PageKit.wantsGuided()) QL.challenges([
-  { id: 'play', text: 'Press <b>▶ Play</b>: one bump, three equations. Watch the heat bump melt while the wave and Schrödinger bumps move.',
-    hint: 'Press ▶ Play in Controls and let it run for a second or two.',
+  { id: 'play', target: '#play',
+    text: 'Press <b>"▶ Play"</b> in "Watch the three equations": one bump, three equations. Watch the heat bump melt while the wave and Schrödinger bumps move.',
+    hint: 'The "▶ Play" button sits at the right of the control bar, just above the three plots. Let it run for a second or two.',
+    takeaway: 'All three panels start from the same c<sub>n</sub> and multiply mode n by their own time factor: heat by e<sup>−n²t</sup>, the wave by cos(2πnt), Schrödinger by e<sup>−i2πn²rt</sup>. Same modes, different T<sub>n</sub>(t), so three different fates.',
     check: () => chPlayed && t >= 0.08 },
-  { id: 'wave-half', text: 'With the <b>Localized bump</b>, pause and set <b>Time</b> to t = 0.5. Where is the wave now?',
-    hint: 'At t = ½ every wave mode picks up cos(πn) = (−1)<sup>n</sup>, and (−1)<sup>n</sup> sin(nπx) = −sin(nπ(1−x)): the string is flipped upside down and mirrored to x = 0.65.',
-    check: () => chP() === 'gauss' && !playing && Math.abs(t - 0.5) < 0.01 },
-  { id: 'heat-n3', text: 'Pick <b>Single mode n = 3</b> and find the time when its heat amplitude has dropped to 1/e (37 %).',
-    hint: 'Heat mode n decays as e<sup>−n²t</sup>, so n = 3 decays 9× faster than n = 1: amplitude 1/e at t = 1/9 ≈ 0.111 (n = 1 would need t = 1).',
-    check: () => chP() === 'mode3' && !playing && Math.abs(t - 1 / 9) < 0.006 },
-  { id: 'revival', text: 'Back to the <b>Localized bump</b>: find a time when the Schrödinger packet is back <i>exactly</i> where it started (not its mirror image), and pause there.',
-    hint: 'Mode n turns by 2πn²·r t. When r t is a whole number every phase is a multiple of 2π, so Ψ revives: t = 1/r (3.33 at the default rate 0.3, or set the rate to 1 and use t = 1). At t = 1/(2r) you get the mirror image instead.',
-    check: () => (chP() === 'gauss' || chP() === 'moving' || chP() === 'pluck') && !playing && t * schRate > 0.05 && chOverlap() > 0.97 },
-  { id: 'beat', text: 'Pick <b>Two modes, φ₁+φ₂</b>. Find the first time |Ψ|² sloshes back to its starting shape: the beat period.',
-    hint: '|Ψ|² holds only the cross term cos(2π(2² − 1²) r t): the beat is set by the energy <i>difference</i>, so the period is 1/(3r) = 1.11 at rate 0.3, not the full revival 1/r.',
-    check: () => chP() === 'two' && !playing && t * schRate > 0.05 && t * schRate < 0.5 && chOverlap() > 0.98 },
+  { id: 'wave-half', target: '#time',
+    text: 'With "Initial shape u(x,0)" on <b>"Localized bump (Gaussian)"</b>, press <b>"❚❚ Pause"</b> and set <b>"Time"</b> to t = 0.5 (counts within ±0.01). Where is the wave now?',
+    hint: 'Drag "Time", or click it and use the arrow keys, until the t readout on the plots says 0.500. You can also type the value in the box next to the slider.',
+    predict: { q: 'Before you look: the bump starts at x = 0.35. What does the <b>Wave</b> panel show at t = 0.5?',
+      choices: ['The same bump', 'The bump upside down, same place', 'The bump upside down, mirrored to x = 0.65', 'A flat string'], answer: 2, reveal: 'pass' },
+    takeaway: 'At t = ½ each wave mode picks up cos(πn) = (−1)<sup>n</sup>, and (−1)<sup>n</sup> sin(nπx) = −sin(nπ(1−x)), so the string is −u(1−x, 0): flipped and mirrored to x = 0.65. At t = 1 every cos(2πn) = 1 and it is back, because the wave frequencies are whole multiples of the fundamental.',
+    check: () => chP() === 'gauss' && !playing && Math.abs(t - 0.5) <= 0.01 },
+  { id: 'heat-n3', target: '#preset',
+    text: 'Set <b>"Initial shape u(x,0)"</b> to <b>"Single mode"</b>, then set <b>"n"</b> to 3. Find the time when its heat amplitude has dropped to 1/e (37 %, the "peak" readout above the Heat plot) and press "📍 Mark this time".',
+    hint: 'Heat mode n decays as e<sup>−n²t</sup>, so n = 3 decays 9 times faster than n = 1 and reaches 1/e at t = 1/9 ≈ 0.111 (n = 1 would need t = 1). Use a low "Speed", or the arrow keys on "Time".',
+    predict: { q: 'How many times faster than n = 1 does mode n = 3 decay in the heat equation?', answer: 9, tol: 0.01, unit: '×', reveal: 'pass',
+      explain: 'The decay rate is αλ<sub>n</sub> ∝ n², so 3² = 9.' },
+    mark: { read: () => (chP() === 'mode' && modeN === 3 ? t : NaN), target: 1 / 9, tol: FIND_TOL },
+    near: () => setupNear([[chP() === 'mode', '"Initial shape u(x,0)" (set it to "Single mode")'], [chP() === 'mode' && modeN === 3, '"n" (set it to 3)']]),
+    takeaway: 'Mode n decays as e<sup>−n²t</sup>, so n = 3 reaches 1/e at t = 1/9 ≈ 0.111, nine times sooner than n = 1. That 1/e time is the mode\'s time constant, 1/(αλ<sub>n</sub>) = L²/(απ²n²): a feature of size L/n smooths out in a time ∝ (L/n)², which is why sharp corners vanish first and why halving a length cools four times faster.' },
+  { id: 'revival', target: '#time',
+    text: 'Set <b>"Initial shape u(x,0)"</b> back to <b>"Localized bump (Gaussian)"</b>. Find the time when the Schrödinger packet is back <i>exactly</i> where it started (not its mirror image) and press "📍 Mark this time". It counts within ±0.0015/r, which is ±0.005 at r = 0.3 (the revival gets sharper as r grows).',
+    hint: 'Mode n turns by 2πn²·r t. When r t is a whole number every phase is a multiple of 2π, so Ψ revives at t = 1/r: 3.333 at the default "Schrödinger rate" 0.3 (watch r t on the Schrödinger plot reach 1.000). At t = 1/(2r) you get the mirror image instead.',
+    predict: { q: 'At "Schrödinger rate" 0.3, when do you expect the packet to be back exactly?',
+      choices: ['t = 0.3', 't = 1, like the wave', 't = 1/0.3 ≈ 3.33', 'Never, it has spread out for good'], answer: 2, reveal: 'pass' },
+    mark: { read: () => (isBump() ? t : NaN), get target() { return 1 / schRate; }, get tol() { return revTol(); } },
+    near: () => setupNear([[isBump(), '"Initial shape u(x,0)" (set it to "Localized bump (Gaussian)")']]),
+    takeaway: 'At t = 1/r every phase 2πn²rt is a whole number of turns, so Ψ(x,t) = Ψ(x,0) exactly. Nothing was lost while the packet looked smeared: Schrödinger evolution is unitary and reversible, while heat never brings the bump back. For a particle in a box the revival time is 2πħ/E<sub>1</sub> = 4mL²/(πħ), and such revivals are seen in experiments, for example with electron wave packets in Rydberg atoms.' },
+  { id: 'beat', target: '#preset',
+    text: 'Set <b>"Initial shape u(x,0)"</b> to <b>"Two modes, φ₁+φ₂"</b>. Find the first time |Ψ|² sloshes back to its starting shape (the beat period) and press "📍 Mark this time".',
+    hint: '|Ψ|² holds only the cross term cos(2π(2² − 1²) r t): the beat is set by the energy <i>difference</i>, so the period is 1/(3r) = 1.111 at rate 0.3, not the full revival 1/r.',
+    predict: { q: 'At "Schrödinger rate" 0.3, what is the beat period of |Ψ|², in the page\'s time units?', answer: 1.111, tol: 0.03, reveal: 'pass',
+      explain: 'The period is 1/((2² − 1²) × 0.3) = 1/0.9 ≈ 1.111.' },
+    mark: { read: () => (chP() === 'two' ? t : NaN), get target() { return 1 / (3 * schRate); }, tol: FIND_TOL },
+    near: () => setupNear([[chP() === 'two', '"Initial shape u(x,0)" (set it to "Two modes, φ₁+φ₂")']]),
+    takeaway: '|Ψ|² sloshes with period 1/(3r), 1.111 at rate 0.3, set by the energy difference E<sub>2</sub> − E<sub>1</sub> ∝ 2² − 1², not by either energy. A transition frequency is always a difference: it is what a spectrometer reads off an atom and what drives a qubit.' },
 ]);
 
 /* ---------- guided predictions (?guided=1) ---------- */
@@ -560,11 +696,11 @@ const GUIDED=[
     explain:"Heat multiplies mode n by e<sup>−n²t</sup>, so by t = 1 everything above n = 1 is nearly gone (n = 2 is at e<sup>−4</sup> ≈ 2 %), and no later time brings it back. The wave has exactly reformed: every cos(2πnt) is 1 at t = 1. Schrödinger at rate 0.3 looks smeared, but nothing was lost: its |c<sub>n</sub>| never change, and the bump revives (step 4).",
     try:"Press Play and watch from t = 0." },
   { title:"Higher modes die faster",
-    setup:{s:"mode3",t:0}, reveal:{t:0.1111}, cover:[".trip"],
-    intro:"The fundamental n = 1 decays in the heat panel as e<sup>−t</sup>. Now the starting shape is the single mode n = 3.",
+    setup:{s:"mode",n:3,t:0}, reveal:{t:0.1111}, cover:[".trip"],
+    intro:"The fundamental n = 1 decays in the heat panel as e<sup>−t</sup>. Now \"Initial shape u(x,0)\" is \"Single mode\" with \"n\" = 3.",
     ask:"How many times faster than n = 1 does mode n = 3 decay?",
     answer:9, tol:0.01, unit:"×",
-    explain:"The decay rate is λ<sub>n</sub> ∝ n², so 3² = 9. The page is now at t = 1/9, where the amplitude is e<sup>−1</sup> and ∫u² (under the heat panel) is e<sup>−2</sup> ≈ 0.135, since the energy goes as the amplitude squared. The shape itself never changes: a single mode only shrinks." },
+    explain:"The decay rate is λ<sub>n</sub> ∝ n², so 3² = 9. The page is now at t = 1/9, where the amplitude is e<sup>−1</sup> (the peak readout above the Heat plot reads 36.8 %) and ∫u² is e<sup>−2</sup> ≈ 0.135, since the energy goes as the amplitude squared. The shape itself never changes: a single mode only shrinks. Why the 1/e time matters: it is the time constant 1/(αλ<sub>n</sub>) = L²/(απ²n²) of mode n, so a feature of size L/n fades in a time ∝ (L/n)². Fine detail goes first, which is why heat smooths corners." },
   { title:"Half a period of the wave",
     setup:{s:"gauss",x0:0.35,r:0.3,t:0}, reveal:{t:0.5}, cover:[".trip"],
     ask:"The bump starts at x = 0.35. What does the <b>wave</b> panel show at t = ½?",
@@ -572,10 +708,10 @@ const GUIDED=[
     explain:"At t = ½ each mode picks up cos(πn) = (−1)<sup>n</sup>. Since (−1)<sup>n</sup> sin(nπx) = −sin(nπ(1−x)), the whole string becomes −u(1−x, 0): flipped and mirrored. On a real string, the released bump splits into two halves running in opposite directions; each reflects once off its end, inverted, and they meet again at x = 1 − 0.35." },
   { title:"A quantum revival",
     setup:{s:"gauss",x0:0.35,r:1,t:0}, reveal:{t:0.5}, cover:[".trip"],
-    intro:"Schrödinger rate is now 1, so its clock matches the other two.",
+    intro:"\"Schrödinger rate\" is now 1 (\"Allow up to 1\" is ticked), so its clock matches the other two.",
     ask:"At t = ½, what does the Schrödinger probability |Ψ|² look like?",
     choices:["Spread evenly across the box","Back where it started","A copy mirrored to x = 0.65","Two half-size copies"], answer:2,
-    explain:"Mode n turns by e<sup>−iπn²</sup> = (−1)<sup>n²</sup> = (−1)<sup>n</sup>, the same sign pattern as the wave at t = ½, so Ψ = −u(1−x): the packet reassembles as a mirror image. At t = 1 every phase is 1 and it is back exactly. This is a <i>revival</i>, and it happens because the energies are integers times n²." },
+    explain:"Mode n turns by e<sup>−iπn²</sup> = (−1)<sup>n²</sup> = (−1)<sup>n</sup>, the same sign pattern as the wave at t = ½, so Ψ = −u(1−x): the packet reassembles as a mirror image. At t = 1 every phase is 1 and it is back exactly. This is a <i>revival</i>, and it happens because the energies are integers times n². Why it matters: nothing was lost while the packet looked smeared, because Schrödinger evolution is reversible, unlike heat. For a particle in a box the revival time is 2πħ/E<sub>1</sub> = 4mL²/(πħ), and revivals like this are seen in experiments with electron wave packets in Rydberg atoms." },
   { title:"A fractional revival",
     setup:{s:"gauss",x0:0.35,r:1,t:0}, reveal:{t:0.25}, cover:[".trip"],
     ask:"Same packet, Schrödinger rate 1. How many copies of the bump does |Ψ|² show at t = ¼?",
@@ -589,10 +725,14 @@ const GUIDED=[
     answer:1.111, tol:0.03, unit:"",
     explain:"|Ψ|² contains the cross term cos(2π(2² − 1²) r t) = cos(2π·3·0.3·t), so the period is 1/(3 × 0.3) = 1.111. The page is now at half that, t = 0.556, with the packet on the opposite side. A transition frequency is an energy <i>difference</i>, not either energy." },
 ];
-function startGuided(){ QLK.event("mode",{level:"guided"});
-  PageKit.guided({ steps:GUIDED, apply:applyState, before:document.querySelector(".trip"), key:"three-equations", ...qlGuided(GUIDED, "three-equations", {1:'heat',3:'wave',4:'sch',5:'sch'}) }); }
+function startGuided(){ QLK.event("mode",{level:"guided"}); document.body.classList.add("guided"); panH(); drawAll();
+  PageKit.guided({ steps:GUIDED, apply:applyState, before:$("evo"), key:"three-equations", ...qlGuided(GUIDED, "three-equations", {1:'heat',3:'wave',4:'sch',5:'sch'}) }); }
 
-buildModes(); setTimeMax(); rebuildState();
+buildModes(); setTimeMax(); rmSync(); if(reduced()){ speed=0.25; $("speed").value=0.25; $("speedLbl").textContent="0.25"; }
+rebuildState();
 { const st=readQuery(); if(Object.keys(st).length) applyState(st); else drawAll(); }
 if(PageKit.wantsGuided()) startGuided(); else PageKit.guidedEntry($("intro"), startGuided);
+// E6: the address follows the settings once the visitor changes something (see urlSoon)
+["input","change"].forEach(ev=>$("evo").addEventListener(ev,()=>{ urlLive=true; urlSoon(); }));
+["pointerup","keyup"].forEach(ev=>document.querySelectorAll("#draw,#barsRe,#barsIm,#clearDraw,#play,#reset").forEach(el=>el.addEventListener(ev,()=>{ urlLive=true; urlSoon(); })));
 </script>

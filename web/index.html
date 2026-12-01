@@ -976,6 +976,11 @@ function openDemo(i){
 function closeDemo(){ dlg.close(); }
 dlg.addEventListener('close',()=>{ $('#vframe').src='about:blank'; history.replaceState(null,'',location.pathname+location.search); render(); renderExplore(); });
 $('#vclose').onclick=closeDemo;
+// "Open in new tab" opens the state the preview shows: a demo that keeps its settings in its address (Three
+// Equations does) is opened at that address, so the full-size page reads the same values (ENGS 23 feedback E6).
+function syncNewTab(){ try{ const w=$('#vframe').contentWindow, l=w&&w.location;
+  if(l && l.origin===location.origin && l.href!=='about:blank') $('#vnew').href=l.href; }catch(e){ /* another origin: keep the plain link */ } }
+['pointerdown','focus','mouseenter','contextmenu'].forEach(ev=>$('#vnew').addEventListener(ev,syncNewTab));
 dlg.addEventListener('click',e=>{ if(e.target===dlg) closeDemo(); });
 
 /* ---------- events ---------- */
