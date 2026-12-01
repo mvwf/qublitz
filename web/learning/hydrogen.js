@@ -20,7 +20,7 @@ if (window.QL) QL.learning({
   howTo: [
     'Click a level in the <b>energy diagram</b> (or use the n, l, m buttons) to see that state: its |ψ|², its radial probability, its lifetime and the photons it can emit.',
     'In the <b>spectroscopy lab</b>, press <b>Survey scan</b>: the peaks are the Lyman lines from 1s. Hover to read their wavelengths.',
-    'Drag the wavelength near a peak (or press <b>Snap to line</b>), then <b>Zoom on nearest line</b> to see its shape and width.',
+    'Click a peak in the survey to zoom on it, or set the wavelength near a peak (type it, or press <b>Snap to line</b>) and press <b>Zoom on nearest line</b> to see its shape and width.',
     'Lower the <b>temperature</b> and the <b>laser linewidth</b> until the natural width shows; raise the <b>intensity</b> to saturate the line and watch the Bloch plot Rabi-flop.',
     'Switch the atoms to start in <b>2s</b> to drive the visible Balmer lines. The cascade plot shows which photons come back out.',
     'In the <b>pulse lab</b>, fire a π pulse on the line you are tuned to and watch the atom go all the way up the Bloch sphere; then try the same pulse on a qubit in the Virtual Qubit Lab.',
@@ -29,7 +29,7 @@ if (window.QL) QL.learning({
     'Pick another <b>atom</b> (D, T, He⁺, Li²⁺) or a <b>mystery atom</b>, and identify it from its lines.',
   ],
   goals: [
-    'Tick all six items in the lab checklist.',
+    'Work through the nine steps in the floating Lab checklist panel, from the survey scan to Drive and decay.',
     'Measure a lifetime from a linewidth and compare it with the value in the state panel.',
     'Then take the 1-minute debrief.',
   ],
