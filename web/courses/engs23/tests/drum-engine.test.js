@@ -188,5 +188,16 @@ const modes = D.buildModes(6, 5);
   check('centre-pickup partials 2.295, 3.598, 4.903 ν10', close(r0[0], 2.295, 5e-4) && close(r0[1], 3.598, 5e-4) && close(r0[2], 4.903, 5e-4), r0.map(x => x.toFixed(4)).join(', '));
 }
 
+// ---- page layout: the round pictures never get a negative radius ----
+// (Drum Head, js_error in the 2026-11-24 digest: a canvas laid out at no width, e.g. a window squeezed to nothing, gave the
+// tiles and the top view a negative circle radius, and canvas arc() throws on that.)
+{
+  const ok = [0, 1, 20, 61, 62, 250, 600].every(w => { const t = D.tileLayout(w, 380, 4, 5), q = D.topSquare(w, 380);
+    return t.S >= 1 && t.S / 2 - 0.5 >= 0 && q.S >= 1 && q.S / 2 >= 0 && isFinite(t.cw) && isFinite(q.x0); });
+  check('tiles and top view keep a radius of at least 0 at any canvas width, down to 0 px', ok);
+  const t = D.tileLayout(560, 380, 4, 5), q = D.topSquare(560, 380);
+  check('at a normal width the layout is unchanged (tiles 38.6 px, top view 352 px)', close(t.S, Math.min((560 - 34 - 24) / 4, (380 - 22 - 30) / 5 - 27), 1e-9) && q.S === 352 && q.x0 === 104, `${t.S.toFixed(1)} ${q.S}`);
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed`); process.exit(1); }
 console.log('\nall drum engine checks passed');

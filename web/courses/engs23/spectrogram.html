@@ -431,8 +431,11 @@ function recompute(){
 
 /* ---------- drawing ---------- */
 const MARG={l:56,r:64,t:10,b:34};
+// At least 200 px of bitmap, so the plot area inside the margins never has a negative width (a window squeezed to a
+// sliver made new Float32Array(pw) throw)
+const MIN_W=200;
 function sizeCanvas(){
-  const cssW=specCv.clientWidth||820;
+  const cssW=Math.max(MIN_W, specCv.clientWidth||820);
   // Tall enough to read, short enough that the controls just above it (Window, Play, the Doppler sliders) stay on the
   // same screen as the plot on a 768 px laptop (ENGS 23 class feedback G1).
   const room=(window.innerHeight||900)-(DOP_MODE()==="flyover"?420:340);
@@ -687,7 +690,7 @@ function raf(){
 /* ---------- instantaneous spectrum (live FFT window) ---------- */
 const LM={l:52,r:14,t:12,b:34};
 function sizeLine(){
-  const cssW=lineCv.clientWidth||820;
+  const cssW=Math.max(MIN_W, lineCv.clientWidth||820);
   const dpr=Math.min(window.devicePixelRatio||1,2);
   lineCv.width=Math.round(cssW*dpr); lineCv.height=Math.round(200*dpr);
   return {W:lineCv.width,H:lineCv.height,dpr};
@@ -906,7 +909,8 @@ function refreshSelect(){
 }
 function addEntry(entry, select){
   entries.push(entry); refreshSelect();
-  if(select){ $("fileSel").value=entries.length-1; loadEntry(entry); }
+  // through selectEntry, like a pick from the list, so a Doppler mode and its display settings are left first
+  if(select){ $("fileSel").value=entries.length-1; selectEntry(entries.length-1); }
 }
 
 $("fileSel").addEventListener("change", e=>{ selectEntry(+e.target.value); const en=entries[+e.target.value]; qlNote("preset",{level:(en&&en.key)||"own-file"}); });
@@ -926,14 +930,15 @@ $("folderInput").addEventListener("change", e=>{
   let first=entries.length;
   files.forEach(f=>entries.push({name:f.name+"  (folder)", src:URL.createObjectURL(f)}));
   refreshSelect();
-  $("fileSel").value=first; loadEntry(entries[first]);
+  $("fileSel").value=first; selectEntry(first);
   status("Added "+files.length+" file(s) from the folder.");
 });
 
 $("btnPlay").addEventListener("click", async ()=>{
   ensureOut();
   if(actx&&actx.state==="suspended") await actx.resume();
-  if(audio.paused){ audio.play(); qlNote("start"); }
+  // play() rejects when the recording cannot be played (a link that failed to load, a format this browser lacks)
+  if(audio.paused){ const pr=audio.play(); if(pr&&pr.catch) pr.catch(e=>{ showPlaying(false); status("Could not play this recording ("+e.message+")."); }); qlNote("start"); }
   else audio.pause();
 });
 // the shared Play button (class ql-play, QFX.setPlaying in fx.js), so it looks the same on every page
@@ -1129,9 +1134,9 @@ function dopY(f, m, ph) {
 }
 function dopOverlay(m, pw, ph, dpr) {
   if (!DOP.mode || !spec || !duration) return;
-  const curves = [];   // [{ fn, col, H, from, to }]
-  if (DOP.mode === 'flyover') { const p = DOP.fit; curves.push({ fn: t => DE.flyoverFreqHeard(t, p.f0, p.v, p.D, p.t0), col: DOP.locked ? '#3fe08a' : '#ffffff', H: 5, from: 0, to: duration }); }
-  else if (DOP.pin) DOP.scene().tracks.forEach((T, k) => { const w = DE.eventWindow(T, DOP.pin); curves.push({ fn: DE.predictedCurve(T, DOP.pin), col: DCOL[k], H: 3, from: Math.max(0, w[0]), to: Math.min(duration, w[1]) }); });
+  // DOP.scene() is null when the selected recording is no longer a Doppler one; overlayCurves then draws nothing
+  const curves = DE.overlayCurves(DOP.mode, { fit: DOP.fit, scene: DOP.scene(), pin: DOP.pin, duration })
+    .map(c => Object.assign(c, { col: c.k < 0 ? (DOP.locked ? '#3fe08a' : '#ffffff') : DCOL[c.k] }));
   octx.save(); octx.lineWidth = 2 * dpr; octx.setLineDash([7 * dpr, 6 * dpr]);
   for (const cv of curves) for (let k = 1; k <= cv.H; k++) {
     octx.strokeStyle = cv.col; octx.globalAlpha = k === 1 ? 0.95 : 0.7; octx.beginPath(); let pen = false;

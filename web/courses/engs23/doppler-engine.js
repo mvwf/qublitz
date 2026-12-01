@@ -162,6 +162,15 @@
   function predictedCurve(T, mic, c) { return t => T.f0 * heard(T.track, mic, t, c).factor; }
   // the time window in which an event is loud enough to score: within ±12 s of its CPA (as heard)
   function eventWindow(T, mic) { const q = cpa(T.track, mic), tc = q.tau + q.D / C_AIR; return [tc - 12, tc + 12]; }
+  // The dashed curves drawn over the spectrogram: [{ fn(t) → f, k: track index (mystery) or -1, H harmonics, from, to }].
+  // 'flyover' needs fit { f0, v, D, t0 }. 'mystery' needs the scene and a pin, and draws nothing without either, e.g.
+  // in the moment after the recording under them was swapped for an uploaded file.
+  function overlayCurves(mode, o) {
+    const dur = o.duration > 0 ? o.duration : 0;
+    if (mode === 'flyover' && o.fit) { const p = o.fit; return [{ fn: t => flyoverFreqHeard(t, p.f0, p.v, p.D, p.t0), k: -1, H: 5, from: 0, to: dur }]; }
+    if (mode !== 'mystery' || !o.pin || !o.scene || !Array.isArray(o.scene.tracks)) return [];
+    return o.scene.tracks.map((T, k) => { const w = eventWindow(T, o.pin); return { fn: predictedCurve(T, o.pin), k, H: 3, from: Math.max(0, w[0]), to: Math.min(dur, w[1]) }; });
+  }
   // score every candidate on an n × n grid over the map; which = 0, 1 or 'both'
   function scoreMap(spec, floor, sc, n, which) {
     const out = new Float32Array(n * n), step = 2 * sc.map / n;
@@ -178,7 +187,7 @@
   function rng(seed) { let x = (seed >>> 0) || 0x9e3779b9; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 
   const api = { C_AIR, posAt, speed, emissionTime, heard, cpa, flyoverFreq, flyoverFreqHeard, fApproach, fRecede, speedFrom, sourceFrom, cpaSlope, render,
-    bandFloor, scoreCurve, flyoverScene, randomFlyover, flyoverSources, mysteryScene, mysterySources, predictedCurve, eventWindow, scoreMap, PLANES, MAP, rng };
+    bandFloor, scoreCurve, flyoverScene, randomFlyover, flyoverSources, mysteryScene, mysterySources, predictedCurve, eventWindow, overlayCurves, scoreMap, PLANES, MAP, rng };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DopplerEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
