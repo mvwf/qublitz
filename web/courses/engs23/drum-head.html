@@ -1,3 +1,4 @@
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -87,6 +88,20 @@
   .dl{font-size:12.5px;color:var(--muted);margin:10px 0 0}
   .dl[hidden]{display:none}
   ol{margin:6px 0 0;padding-left:20px}
+  /* Sand: a large, easy to find toggle (ENGS 23 feedback D7) */
+  label.sandLbl{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;
+    border:2px solid #a8835a;border-radius:8px;padding:4px 12px 4px 8px;background:#fbf4e9}
+  label.sandLbl input{width:20px;height:20px;margin:0;accent-color:#8a6430;cursor:pointer}
+  label.sandLbl:has(input:checked){background:#f1dfc3;border-color:#8a6430}
+  html.retro label.sandLbl{background:#3a3020;color:#f3e6cf}
+  html.retro label.sandLbl:has(input:checked){background:#5a4526}
+  details.more{margin:6px 0 0;font-size:12px;color:var(--muted)}
+  details.more>summary{cursor:pointer;color:var(--green);font-weight:600;font-size:12.5px;width:fit-content}
+  details.more>p,details.more>div{margin:6px 0 0}
+  .lead{font-size:13px;color:var(--ink);margin:6px 0 0}
+  .conv{font-size:12.5px;line-height:1.45;margin:6px 0 4px;padding:6px 10px;border-left:4px solid var(--blue);background:#eef4fb;color:#1d3b5e;border-radius:0 6px 6px 0}
+  html.retro .conv{background:#1d2a44;color:#d6e4ff}
+  .dim{opacity:.5}
   ol li{margin:4px 0}
 </style>
 
@@ -118,22 +133,11 @@
       <label class="lbl">The head shows</label>
       <span class="seg" id="srcSeg"><button data-src="modes" class="on">Your superposition</button><button data-src="strike">Mallet strike</button></span>
       <span class="seg" id="viewSeg"><button data-view="3d" class="on">3D</button><button data-view="top">Top</button></span>
-      <label class="lbl"><input type="checkbox" id="sand"> sand</label>
+      <label class="sandLbl" title="Sprinkle sand on the head: it settles on the lines that do not move (nodal lines)"><input type="checkbox" id="sand"> Sand</label>
     </div>
     <div class="srcBanner sup" id="srcBanner" role="status" aria-live="polite"></div>
     <canvas id="drum" role="group" tabindex="0" aria-label="Drum head: your superposition" aria-describedby="drumKeys" height="380"></canvas>
     <span class="vh" id="drumKeys">Drag, or in the 3D view use the arrow keys, to turn the drum (Shift for bigger steps).</span>
-    <div class="row">
-      <button id="play" class="primary">❚❚ Pause</button>
-      <button id="reset">Reset to t = 0</button>
-      <button id="copyLink" title="Copy a link that reopens the page with these settings">Copy link</button>
-      <button id="listen" class="sound">♪ Listen</button>
-    </div>
-    <div class="row tight">
-      <label class="lbl">Slow motion</label>
-      <input id="speed" aria-label="Slow motion" type="range" min="0.02" max="1" step="0.01" value="0.15" style="flex:1">
-      <span class="val" id="speedv" style="min-width:150px">0.15 T₁₀ per second</span>
-    </div>
     <div class="row tight" id="strikeRow">
       <label class="lbl">Click the head to</label>
       <span class="seg" id="kindSeg"><button data-kind="strike" class="on">strike it</button><button data-kind="press">press &amp; release</button></span>
@@ -144,11 +148,27 @@
     <div class="row tight" id="strikeAim">
       <label class="lbl" for="sr">or strike at <span class="mvar">r</span></label>
       <input id="sr" type="range" min="0" max="0.95" step="0.01" value="0.55" style="width:110px">
-      <span class="val" id="srv" style="min-width:44px">0.55 a</span>
+      <input id="srv" type="number" min="0" max="0.95" step="0.01" value="0.55" aria-label="Strike at r, typed in units of a" title="Type a radius from 0 to 0.95 and press Enter to strike there" style="width:62px;font:inherit;font-size:12.5px"><span class="lbl">a</span>
       <label class="lbl" for="sth">θ</label>
       <input id="sth" type="range" min="0" max="355" step="5" value="30" style="width:110px">
       <span class="val" id="sthv" style="min-width:36px">30°</span>
       <button id="strikeBtn" type="button">Strike here</button>
+    </div>
+    <div class="row">
+      <button id="play" class="primary">❚❚ Pause</button>
+      <button id="reset">Reset to t = 0</button>
+      <button id="copyLink" title="Copy a link that reopens the page with these settings">Copy link</button>
+      <span class="pill" id="ptrRead" title="Point at the head to read where you are">point at the head to read r and θ</span>
+    </div>
+    <div class="row" id="soundRow">
+      <button id="listenDrum" class="sound" title="Play the pickup signal: every mode the pickup hears, at its own frequency and loudness">♪ Drum</button>
+      <button id="listenString" title="The same partials and loudnesses, with the j-th lowest moved to j × ν₁₀ as on a string">♪ Same partials, made harmonic</button>
+      <span class="muted" style="font-size:12px" id="soundNote">hear the pickup, then the same partials retuned to 1, 2, 3, …</span>
+    </div>
+    <div class="row tight">
+      <label class="lbl">Slow motion</label>
+      <input id="speed" aria-label="Slow motion" type="range" min="0.02" max="1" step="0.01" value="0.15" style="flex:1">
+      <span class="val" id="speedv" style="min-width:150px">0.15 T₁₀ per second</span>
     </div>
     <div class="row tight">
       <label class="lbl">Pickup at <span class="mvar">r</span></label>
@@ -160,19 +180,41 @@
       <select id="sense" aria-label="What the pickup senses" style="font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:3px 5px">
         <option value="pos" selected>senses position</option><option value="vel">senses velocity</option></select>
     </div>
-    <p class="legend" id="drumLegend">Height and colour are the displacement (red up, blue down). Drag to turn the drum. The head
+    <p class="lead">Red is up, blue is down. Drag to turn the drum. The green square is the pickup, the point you hear.</p>
+    <details class="more"><summary>Learn more</summary>
+    <p class="legend" id="drumLegend">Height and colour are the displacement (red up, blue down). The head
       shows one of two things, never both: <b>Your superposition</b> is the sum of the modes you pick in the tiles, at the amplitudes
       set by the bars, all starting at a crest at <span class="mvar">t</span> = 0 (nothing struck the drum). <b>Mallet strike</b> simulates a blow
       where you click: the strike's shape is split into every normal mode, and all of them ring at once. The green square is the
       pickup: it reads the head at that one point, and that is what you hear.</p>
+    <p class="legend"><b>♪ Drum</b> plays the pickup signal: every mode the pickup can hear, at its ν<sub><span class="mvar">mn</span></sub> and with
+      the amplitude it has at the pickup. <b>♪ Same partials, made harmonic</b> keeps those loudnesses but moves the <span class="mvar">j</span>-th lowest
+      partial to <span class="mvar">j</span>ν<sub>10</sub>, as a string would have it. The ideal membrane of (6.1) never stops ringing, so the sound alone gets a
+      decay so it can end (higher partials fade sooner).</p>
+    </details>
+    <details class="more" id="whyPitch"><summary>Learn more: why does "Same partials, made harmonic" sound pitched?</summary>
+    <div class="legend">
+      <p>Strike the head and leave the pickup at the centre. The pickup hears only the <span class="mvar">n</span> = 0 modes, and <b>♪ Drum</b> plays them at
+        their Bessel-zero ratios <span class="mvar">k</span><sub>m0</sub>/<span class="mvar">k</span><sub>10</sub> = 1, 2.295, 3.598, 4.903, …
+        (189, 433, 679, 925 Hz for the default tom). <b>♪ Same partials, made harmonic</b> keeps each loudness but moves them to 1, 2, 3, 4, …
+        × ν<sub>10</sub> (189, 377, 566, 754 Hz).</p>
+      <p>Whole-number ratios make every partial finish a whole number of cycles in one period <span class="mvar">T</span><sub>10</sub> = 1/ν<sub>10</sub> = 5.3 ms, so
+        the sum repeats exactly every 5.3 ms. A repeating wave is what the ear hears as one note, at 189 Hz, whatever the mix of partials.
+        The drum's ratios are not whole numbers (2.295 is not 2, and 1.593 for (1,1) is not 1.5 or 2), so the sum never repeats. The ear then
+        hears a cluster of separate tones that do not fuse, a thud with no note you could sing. Tightening the head or changing <span class="mvar">a</span>
+        scales every ν<sub><span class="mvar">mn</span></sub> by the same factor and cannot fix the ratios.</p>
+    </div></details>
   </div>
 
   <div class="card" id="tilesCard">
     <div class="flexcap"><h2 style="margin:0" id="tilesTitle">Normal modes, seen from above: click to build your superposition</h2>
       <span class="pill" id="selPill">4 selected</span></div>
-    <canvas id="tiles" role="group" tabindex="0" aria-label="Normal modes, seen from above: click to build your superposition" aria-describedby="tilesKeys" data-retro-ink height="380"></canvas>
+    <p class="conv" id="convNote"><b>Labels.</b> This page writes (<span class="mvar">m</span>, <span class="mvar">n</span>) as Boas does: <span class="mvar">n</span> nodal diameters,
+      and <span class="mvar">m</span> counts the nodal circles including the rim (so <span class="mvar">m</span> − 1 inside). The ENGS 23 class and the drum project put the
+      diameters first, so each tile also shows its <b>class</b> label: the fundamental is (1,0) here and (0,1) in class.</p>
+    <canvas id="tiles" role="group" tabindex="0" aria-label="Normal modes, seen from above: click to build your superposition" aria-describedby="tilesKeys" data-retro-ink height="430"></canvas>
     <span class="vh" id="tilesKeys">Arrow keys move between the tiles (m across, n down); Enter or Space adds or removes that mode.</span>
-    <div class="row tight">
+    <div class="row tight" id="presetRow">
       <button id="selLowest">Lowest four</button>
       <button id="selFig">Figure 6.1</button>
       <button id="selRadial">n = 0 only</button>
@@ -184,13 +226,16 @@
     <canvas id="amps" role="group" tabindex="0" aria-label="Amplitude of each selected mode: drag the bars" aria-describedby="ampsKeys" data-retro-ink height="120" style="margin-top:6px;cursor:ns-resize"></canvas>
     <span class="vh" id="ampsKeys">Left and Right arrows choose a bar; Up and Down change it by 0.05 (Shift: 0.25); Home sets −1, End +1, 0 sets zero.</span>
     <span class="vh" id="kbLive" aria-live="polite"></span>
+    <p class="lead">Each tile is one normal mode, still at a crest, with ν<sub><span class="mvar">mn</span></sub>/ν<sub>10</sub> under it. After a strike the tiles show each mode's share of the energy.</p>
+    <details class="more"><summary>Learn more</summary>
     <p class="legend" id="tilesLegend">Laid out as Boas's Figure 6.1: <span class="mvar">m</span> across, <span class="mvar">n</span> down. Each tile is
       <span class="mvar">J<sub>n</sub></span>(<span class="mvar">k<sub>mn</sub>r</span>/<span class="mvar">a</span>) cos <span class="mvar">n</span>θ, drawn still at a crest
       (each one would oscillate at its own frequency; the drum and the panel below show that motion). It has <span class="mvar">n</span> nodal diameters and <span class="mvar">m</span> − 1 nodal circles inside the rim. The number is
       ν<sub><span class="mvar">mn</span></sub>/ν<sub>10</sub>. Every mode with <span class="mvar">n</span> ≥ 1 has a twin, sin <span class="mvar">n</span>θ, turned by
       90°/<span class="mvar">n</span>, with the same frequency. After a strike each tile shows its mode's share of the energy
       (the cos and sin twins together). The bars set how much of each selected mode is in the superposition, from −1 to +1
-      (its peak height); the drum, the pickup, the FFT, the sound and the spectrogram all follow.</p>
+      (its peak height). The drum, the pickup, the spectrum, the sound and the spectrogram all follow.</p>
+    </details>
   </div>
 
   <div class="card full" id="raceCard">
@@ -210,6 +255,8 @@
       <button id="listenPairHarm" title="The same two partials moved to the string's 1 : 2">♪ The same two, retuned to 1 : 2</button>
       <span class="val" id="pairv" style="min-width:0;text-align:left"></span>
     </div>
+    <p class="lead">Each dial turns once per oscillation of its mode. Only the fundamental is back at a crest on every grid line.</p>
+    <details class="more"><summary>Learn more</summary>
     <p class="legend">Each drum is one normal mode, started at <span class="mvar">t</span> = 0 at the height set by its amplitude bar. The dial turns once per
       oscillation, so a mode with ν<sub><span class="mvar">mn</span></sub> = 1.59 ν<sub>10</sub> turns 1.59 times while the fundamental turns once. Below, the time
       factor cos(2πν<sub><span class="mvar">mn</span></sub><span class="mvar">t</span>) of each mode over the last few fundamental periods T₁₀ = 1/ν<sub>10</sub>; dots mark each
@@ -219,57 +266,74 @@
       steady two-partial tone at the drum's own ratio, for example 1 : 1.593 for (1,0) and (1,1). The second button plays the same two
       partials retuned to the string's 1 : 2. At 1 : 2 the sum repeats every period of the lower mode and the ear fuses it into one note
       an octave rich. At the drum's ratio it never repeats (the crest dots drift) and you hear two pitches that do not settle, a beating roughness.</p>
+    </details>
   </div>
 
   <div class="card" id="scopeCard">
     <div class="flexcap"><h2 style="margin:0">Pickup signal: this is what you hear<span class="srcTag sup"></span></h2>
       <span class="pill" id="pickPill">pickup at the centre</span></div>
     <canvas id="scope" role="img" aria-label="Pickup signal: this is what you hear" data-retro-ink height="200"></canvas>
+    <p class="lead">The head's motion at the pickup over the last four periods. This is the sound.</p>
+    <details class="more"><summary>Learn more</summary>
     <p class="legend">The head's displacement (or velocity) at the pickup, over the last four fundamental periods of the animation
       clock, with time in milliseconds for the drum set below. The bold curve is the sum; each mode's own
       contribution is drawn faintly in its colour (with <b>Your superposition</b>). Mode (<span class="mvar">m</span>,<span class="mvar">n</span>) reaches the pickup with weight
       <span class="mvar">J<sub>n</sub></span>(<span class="mvar">k<sub>mn</sub>r</span><sub>p</sub>/<span class="mvar">a</span>) cos <span class="mvar">n</span>θ<sub>p</sub>,
       so at the centre, where <span class="mvar">J<sub>n</sub></span>(0) = 0 for every <span class="mvar">n</span> ≥ 1, only the <span class="mvar">n</span> = 0 modes are heard.</p>
+    </details>
   </div>
 
   <div class="card" id="pfftCard">
-    <div class="flexcap"><h2 style="margin:0">FFT of the pickup signal<span class="srcTag sup"></span></h2>
-      <span class="pill">frequency components</span></div>
-    <canvas id="pfft" role="img" aria-label="FFT of the pickup signal" data-retro-ink height="200"></canvas>
+    <div class="flexcap"><h2 style="margin:0">Spectrum of the pickup: which frequencies<span class="srcTag sup"></span></h2>
+      <span class="pill">exact, ideal membrane</span></div>
+    <canvas id="pfft" role="img" aria-label="Spectrum of the pickup: which frequencies" data-retro-ink height="200"></canvas>
+    <p class="lead">Which frequencies the pickup hears and how strong, with no decay. Compare the peaks with the dotted lines at whole multiples of ν<sub>10</sub>.</p>
+    <details class="more"><summary>Learn more</summary>
     <p class="legend">The Fourier transform of the pickup signal (64 fundamental periods, Hann window), in units of the signal.
       Each peak is one normal mode, at ν<sub><span class="mvar">mn</span></sub> = <span class="mvar">k<sub>mn</sub>v</span>/(2π<span class="mvar">a</span>); the
       dotted lines are the string's harmonics <span class="mvar">n</span>ν<sub>10</sub> for comparison. A selected mode the pickup cannot hear is
       marked ✕. Move the pickup off the centre and the <span class="mvar">n</span> ≥ 1 peaks appear. The dashed line is the mean frequency
       ⟨<span class="mvar">f</span>⟩ = Σ ν<sub><span class="mvar">mn</span></sub><span class="mvar">A</span><sub><span class="mvar">mn</span></sub>² / Σ <span class="mvar">A</span><sub><span class="mvar">mn</span></sub>², each mode
-      weighted by its power at the pickup: where the sound's energy sits on average, which sets how bright it sounds.</p>
+      weighted by its power at the pickup: where the sound's energy sits on average, which sets how bright it sounds.
+      The spectrogram below shows the same lines changing in time.</p>
+    </details>
   </div>
 
   <div class="card full" id="liveCard">
-    <div class="flexcap"><h2 style="margin:0">Live spectrogram of the pickup<span class="srcTag sup"></span></h2>
-      <span class="pill">inferno: dark = quiet, yellow = loud</span></div>
-    <canvas id="lspec" role="img" aria-label="Live spectrogram of the pickup" data-retro-ink height="230"></canvas>
+    <div class="flexcap"><h2 style="margin:0">Spectrogram of the pickup: the spectrum over time<span class="srcTag sup"></span></h2>
+      <span class="pill">dark = quiet, yellow = loud</span></div>
+    <p class="lead" id="specHow"><b>How to read it.</b> Time runs left to right (newest on the right), frequency goes up, and colour is loudness.
+      Each mode the pickup hears is a horizontal line at its ν<sub><span class="mvar">mn</span></sub>. Press <b>♪ Drum</b> under the drum and watch the real sound: the higher lines fade first.
+      Uneven spacing between the lines is the drum's inharmonicity. Evenly spaced lines (♪ Same partials, made harmonic) mean a pitch.</p>
+    <canvas id="lspec" role="img" aria-label="Spectrogram of the pickup: the spectrum over time" data-retro-ink height="230"></canvas>
     <canvas id="lline" role="img" aria-label="Instantaneous spectrum of the pickup" data-retro-ink height="170" style="margin-top:8px"></canvas>
     <div class="row tight">
       <label class="lbl" for="fcut">Upper frequency limit</label>
       <input id="fcut" type="range" min="3" max="12" step="0.5" value="10" style="width:180px">
       <span class="val" id="fcutv" style="min-width:150px"></span>
     </div>
+    <details class="more"><summary>Learn more</summary>
     <p class="legend">The same short-time FFT as the Spectrogram Explorer. Without sound it runs silently on the pickup
       signal of the ideal membrane, so every mode the pickup hears is a steady horizontal line: strike the head, pick modes or move
       the pickup and watch the lines change. Press ♪ and it shows the sound instead (the last 8192 samples per column), where the
       lines fade because the sound has a decay added for listening; the ideal membrane rings forever. The ticks on the right and the dashed lines below are the predicted
       ν<sub><span class="mvar">mn</span></sub>. The dashed white line is the mean frequency ⟨<span class="mvar">f</span>⟩. Slide the upper limit up to see
       the high modes a sharp strike or an off-centre pickup brings in (it is set in multiples of ν<sub>10</sub>, so it follows the drum's size
-      and tension; the history clears when you change it). The model includes every mode up to 12 ν<sub>10</sub>, so nothing is missing below the limit. Play <b>♪ Drum</b> and then <b>♪ Same partials, made harmonic</b> and compare the line spacing.</p>
+      and tension, and the history clears when you change it). The model includes every mode up to 12 ν<sub>10</sub>, so nothing is missing below the limit.
+      The silent display runs only while the drum is playing. The spectrum card above is exact and steady. This one shows change in time, such as the decay of each partial in the sound.</p>
+    </details>
   </div>
 
   <div class="card" id="ladderCard">
     <div class="flexcap"><h2 style="margin:0">Frequencies: drum against string</h2>
       <span class="pill">ν / ν<sub>fundamental</sub></span></div>
     <canvas id="ladder" role="img" aria-label="Frequencies: drum against string" data-retro-ink height="190"></canvas>
+    <p class="lead">Drum frequencies against a string's, in multiples of the fundamental.</p>
+    <details class="more"><summary>Learn more</summary>
     <p class="legend">Top: every drum mode up to 6ν<sub>10</sub>; the selected ones in their colours, and after a strike the line height
       is the mode's share of the energy. Bottom: a string of the same fundamental, ν<sub><span class="mvar">n</span></sub> = <span class="mvar">n</span>ν<sub>1</sub>.
       None of the drum's overtones is a whole multiple of ν<sub>10</sub>. "This is why a drum is less musical than a violin" (Boas §6).</p>
+    </details>
     <table class="kt" id="ktab"></table>
     <p class="legend">The zeros <span class="mvar">k<sub>mn</sub></span> of <span class="mvar">J<sub>n</sub></span> (Problem 2), computed on this page, with ν<sub><span class="mvar">mn</span></sub>/ν<sub>10</sub>
       and the frequency in Hz for the drum set below.</p>
@@ -284,16 +348,11 @@
     </div>
     <p style="font-size:13.5px;margin:10px 0 4px">Wave speed <span class="mvar">v</span> = √(<span class="mvar">T</span>/σ) = <b id="vOut">87.7 m/s</b>,
       fundamental ν<sub>10</sub> = <span class="mvar">k</span><sub>10</sub><span class="mvar">v</span>/(2π<span class="mvar">a</span>) = <b id="f10Out">189 Hz</b>.</p>
-    <div class="row">
-      <button id="listenDrum" class="sound">♪ Drum</button>
-      <button id="listenString">♪ Same partials, made harmonic</button>
-    </div>
-    <p class="legend">The defaults are a 14-inch tom with a 0.19 mm Mylar head (σ ≈ 0.26 kg/m²). <b>♪ Drum</b> plays the pickup
-      signal: every mode the pickup can hear, at its ν<sub><span class="mvar">mn</span></sub> and with the amplitude it has at the pickup.
-      <b>♪ Same partials, made harmonic</b> keeps those loudnesses but moves the <span class="mvar">j</span>-th lowest partial to
-      <span class="mvar">j</span>ν<sub>10</sub>, as a string would have it. The ideal membrane of (6.1) never stops ringing; the sound alone gets a
-      decay so it can end. A real drum's air loading and stiff head shift these ratios (timpani are tuned to make a few of them nearly
-      harmonic); (6.1) leaves both out.</p>
+    <p class="lead">These numbers set the pitch of <b>♪ Drum</b> and <b>♪ Same partials, made harmonic</b>, which sit under the drum.</p>
+    <details class="more"><summary>Learn more</summary>
+    <p class="legend">The defaults are a 14-inch tom with a 0.19 mm Mylar head (σ ≈ 0.26 kg/m²). A real drum's air loading and stiff head shift these ratios (timpani are tuned to make a few of them nearly
+      harmonic). (6.1) leaves both out.</p>
+    </details>
   </div>
 </div>
 
@@ -305,11 +364,11 @@
     <li>Press <b>Start them together</b> and watch the traces. Do the four modes ever all reach a crest at the same instant again?
       What would have to be true of the ratios for that to happen? Then press <b>♪ (1,0) + (1,1)</b> and <b>♪ retuned to 1 : 2</b>
       under the traces: which pair sounds like one note, and which never settles?</li>
-    <li>Select (2,0) alone, turn on <b>sand</b> in the <b>Top</b> view, and measure the radius of the nodal circle. Boas predicts
+    <li>Select (2,0) alone, tick <b>Sand</b> in the <b>Top</b> view, and point at the sand to measure the radius of the nodal circle. Boas predicts
       <span class="mvar">r</span> = <span class="mvar">a k</span><sub>10</sub>/<span class="mvar">k</span><sub>20</sub>. Why is that the right radius?</li>
     <li>Switch to <b>Mallet strike</b> and strike the exact centre. Which tiles light up, and why can a centre strike never excite
       a mode with <span class="mvar">n</span> ≥ 1? Then strike near the rim and compare the tiles and the sound.</li>
-    <li>Strike once, then play <b>♪ Drum</b> and <b>♪ Same partials, made harmonic</b>. Same loudnesses, different frequencies:
+    <li>Strike once, then play <b>♪ Drum</b> and <b>♪ Same partials, made harmonic</b> (under the drum). Same loudnesses, different frequencies:
       which one has a pitch you could sing?</li>
   </ol>
 </div>
@@ -337,6 +396,7 @@ if (window.QUBLITZ_STANDALONE) {
 </script>
 <script src="../../shared/pagekit.js"></script>
 <script src="../../shared/livespec.js"></script>
+<script src="../../shared/fx.js"></script>
 <script src="drum-engine.js"></script>
 <script>
 "use strict";
@@ -360,7 +420,8 @@ if (window.QUBLITZ_STANDALONE) {
   let sel=[[1,0],[1,1],[1,2],[2,0]];                 // selected (m,n), in the order picked
   let strikeAt=null;                                  // {rho, theta, kind, w} of the last strike
   let strikeState=D.emptyState(modes);
-  let clock=0, playing=!window.matchMedia('(prefers-reduced-motion: reduce)').matches, lastTS=null, speed=0.15, win=3;
+  const QF=window.QFX||null;
+  let clock=0, playing=!(QF? QF.reducedMotion : window.matchMedia('(prefers-reduced-motion: reduce)').matches), speed=0.15, win=3;
   let cam={az:-0.62, el:0.6};
   let phys={a:0.178, T:2000, s:0.26};
   let pickup={rho:0, theta:0}, senseVel=false;   // pickup position (ρ = r/a, θ in radians) and what it senses
@@ -523,9 +584,14 @@ if (window.QUBLITZ_STANDALONE) {
     let seed=12345; const rnd=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
     for(let q=0;q<N;q++){ const r=Math.sqrt(rnd()), th=2*Math.PI*rnd(), ms=D.meanSquare(modes,st,r,th);
       cand.push([r,th,ms,rnd()]); msMax=Math.max(msMax,ms); }
-    if(!msMax) return;
-    const amp0=0.07;   // grains stay where the rms amplitude is below 7 % of the largest
-    cand.forEach(([r,th,ms,u])=>{ const A=Math.sqrt(ms/msMax); if(A<amp0 && u>A/amp0) grains.push([r*Math.cos(th),r*Math.sin(th)]); });
+    // a still head: the sand stays where it was sprinkled
+    if(!msMax){ cand.forEach(([r,th,,u],q)=>{ if(q%5===0) grains.push([r*Math.cos(th),r*Math.sin(th)]); }); return; }
+    // Grains stay where the rms amplitude is below 7 % of the largest. A mix of several modes can have almost no point
+    // that still, so the threshold is raised to the quietest 6 % of the head: the sand then shows where it moves least
+    // (it would always end up there), instead of vanishing.
+    const As=cand.map(c=>Math.sqrt(c[2]/msMax)), sorted=Float32Array.from(As).sort();
+    const amp0=Math.max(0.07, sorted[Math.floor(0.06*N)]);
+    cand.forEach(([r,th,,u],q)=>{ const A=As[q]; if(A<amp0 && u>A/amp0) grains.push([r*Math.cos(th),r*Math.sin(th)]); });
   }
 
   // ---------- canvases ----------
@@ -537,7 +603,7 @@ if (window.QUBLITZ_STANDALONE) {
     const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return {w,h,g}; }
   let DR, TL, RC, TR, LD, AM;
   function layout(){
-    DR=sizeCanvas($('drum'),380); TL=sizeCanvas($('tiles'),380); RC=sizeCanvas($('race'),230);
+    DR=sizeCanvas($('drum'),380); TL=sizeCanvas($('tiles'),430); RC=sizeCanvas($('race'),230);
     TR=sizeCanvas($('traces'),190); LD=sizeCanvas($('ladder'),190); AM=sizeCanvas($('amps'),120);
     SC=sizeCanvas($('scope'),200); PF=sizeCanvas($('pfft'),200);
   }
@@ -552,8 +618,10 @@ if (window.QUBLITZ_STANDALONE) {
     if(view==='3d'){
       const C=drawDrum3D(g,w,h,mainMesh,st,clock,zMax,{pad:14});
       lastDrumCam=C;
-      if(sand){ g.fillStyle='rgba(120,92,48,0.9)'; const tmp=[0,0,0];
-        grains.forEach(([x,y])=>{ project(C,x,y,D.displacement(modes,st,Math.hypot(x,y),Math.atan2(y,x),clock)*ZH/zMax,tmp); g.fillRect(tmp[0]-0.6,tmp[1]-0.6,1.3,1.3); }); }
+      if(sand){ g.fillStyle='rgba(110,80,36,0.95)'; const tmp=[0,0,0], M=mainMesh, zz=M.z;
+        // the grain's height from the nearest point of the mesh drawn this frame (no extra sum over the modes)
+        grains.forEach(([x,y])=>{ const i=Math.min(M.Nr,Math.round(Math.hypot(x,y)*M.Nr)), j=((Math.round(Math.atan2(y,x)/(2*Math.PI)*M.Nt)%M.Nt)+M.Nt)%M.Nt;
+          project(C,x,y,zz[i*M.Nt+j]*ZH/zMax,tmp); g.fillRect(tmp[0]-0.8,tmp[1]-0.8,1.7,1.7); }); }
       if(strikeAt && src==='strike'){ project(C,strikeAt.rho*Math.cos(strikeAt.theta),strikeAt.rho*Math.sin(strikeAt.theta),0,tmp3);
         g.strokeStyle='#1b2a24'; g.lineWidth=1.2; g.beginPath(); g.arc(tmp3[0],tmp3[1],4,0,7); g.stroke(); }
       { const px=pickup.rho*Math.cos(pickup.theta), py=pickup.rho*Math.sin(pickup.theta);
@@ -563,7 +631,7 @@ if (window.QUBLITZ_STANDALONE) {
       const S=Math.min(w,h)-28, x0=(w-S)/2, y0=(h-S)/2;
       g.imageSmoothingEnabled=true; g.drawImage(top.cv,x0,y0,S,S);
       g.strokeStyle=DKD?'#9aa3cf':'#4a5852'; g.lineWidth=3; g.beginPath(); g.arc(x0+S/2,y0+S/2,S/2,0,7); g.stroke();
-      if(sand){ g.fillStyle='rgba(120,92,48,0.9)'; grains.forEach(([x,y])=>g.fillRect(x0+(x+1)/2*S-0.7,y0+(1-y)/2*S-0.7,1.4,1.4)); }
+      if(sand){ g.fillStyle='rgba(110,80,36,0.95)'; grains.forEach(([x,y])=>g.fillRect(x0+(x+1)/2*S-0.8,y0+(1-y)/2*S-0.8,1.7,1.7)); }
       if(strikeAt && src==='strike'){ g.strokeStyle='#1b2a24'; g.lineWidth=1.2; g.beginPath();
         g.arc(x0+(strikeAt.rho*Math.cos(strikeAt.theta)+1)/2*S, y0+(1-strikeAt.rho*Math.sin(strikeAt.theta))/2*S, 4,0,7); g.stroke(); }
       pickupMarker(g, x0+(pickup.rho*Math.cos(pickup.theta)+1)/2*S, y0+(1-pickup.rho*Math.sin(pickup.theta))/2*S);
@@ -587,6 +655,8 @@ if (window.QUBLITZ_STANDALONE) {
       tileField.set(md.index,F); } return F; }
   const tileCv=document.createElement('canvas'); tileCv.width=tileCv.height=TILEPX;
   const tileImg=tileCv.getContext('2d').createImageData(TILEPX,TILEPX);
+  // share of the strike's energy in the n = 0 modes (the top row of tiles), 0 when nothing was struck
+  function n0Share(){ if(!strikeAt) return 0; const sh=energyShares(); let s=0; modes.forEach((md,i)=>{ if(md.n===0) s+=sh[i]; }); return s; }
   function energyShares(){
     const E=modes.map((md,i)=>D.modeEnergy(md,strikeState[i])), tot=E.reduce((a,b)=>a+b,0);
     return tot? E.map(e=>e/tot) : E;
@@ -594,7 +664,7 @@ if (window.QUBLITZ_STANDALONE) {
   function drawTiles(){
     const {w,h,g}=TL; g.clearRect(0,0,w,h);
     const padL=34, padT=22, gap=6, cw=(w-padL-gap*(TILE_M))/TILE_M, chh=(h-padT-gap*TILE_N)/TILE_N;
-    const S=Math.min(cw,chh-16);
+    const S=Math.min(cw,chh-27);
     tileGeo={padL,padT,gap,cw,chh,S};
     g.font='12px Helvetica,Arial,sans-serif'; g.fillStyle='#5a6b63'; g.textAlign='center';
     for(let m=1;m<=TILE_M;m++) g.fillText('m = '+m, padL+(m-1)*(cw+gap)+cw/2, 14);
@@ -610,21 +680,25 @@ if (window.QUBLITZ_STANDALONE) {
       tileCv.getContext('2d').putImageData(tileImg,0,0);
       const x0=padL+(m-1)*(cw+gap)+(cw-S)/2, y0=padT+n*(chh+gap);
       const si=shares? -1 : sel.findIndex(([a,b])=>a===m&&b===n);
-      if(si>=0){ g.fillStyle=SCOL[si]+'22'; g.fillRect(x0-3,y0-3,S+6,S+20); }
-      g.imageSmoothingEnabled=true; g.drawImage(tileCv,x0,y0,S,S);
+      if(si>=0){ g.fillStyle=SCOL[si]+'22'; g.fillRect(x0-3,y0-3,S+6,S+30); }
+      // after a strike the tiles are not a selection: the pictures are greyed out, the energy shares stay sharp
+      g.imageSmoothingEnabled=true; if(shares) g.globalAlpha=0.4; g.drawImage(tileCv,x0,y0,S,S);
       g.lineWidth=si>=0?3:1.5; g.strokeStyle=si>=0?SCOL[si]:'#7d8c85';
-      g.beginPath(); g.arc(x0+S/2,y0+S/2,S/2-0.5,0,7); g.stroke();
+      g.beginPath(); g.arc(x0+S/2,y0+S/2,S/2-0.5,0,7); g.stroke(); g.globalAlpha=1;
       g.font='11px Helvetica,Arial,sans-serif'; g.textAlign='center'; g.fillStyle=si>=0?SCOL[si]:'#1b2a24';
       if(shares){ const sh=shares[md.index];   // after a strike: the mode's share of the energy, as text and a bar
         g.fillText('('+m+','+n+')  '+(100*sh).toFixed(sh<0.1?1:0)+'%', x0+S/2, y0+S+12);
-        if(sh>0.0005){ g.fillStyle='rgba(27,42,36,0.75)'; g.fillRect(x0, y0+S+15, S*Math.min(1,Math.sqrt(sh)), 3); } }
+        if(sh>0.0005){ g.fillStyle='rgba(27,42,36,0.75)'; g.fillRect(x0, y0+S+25, S*Math.min(1,Math.sqrt(sh)), 3); } }
       else g.fillText('('+m+','+n+')  '+md.ratio.toFixed(3), x0+S/2, y0+S+12);
+      // the ENGS 23 class label: nodal diameters first, (n, m) in this page's letters
+      g.font='10px Helvetica,Arial,sans-serif'; g.fillStyle='#7d8c85'; g.fillText('class ('+n+','+m+')', x0+S/2, y0+S+23);
       if(m===tileCur.m && n===tileCur.n && document.activeElement===$('tiles')){   // keyboard cursor, only while focused
-        g.strokeStyle='#1b2a24'; g.lineWidth=2; g.setLineDash([4,3]); g.strokeRect(x0-5,y0-5,S+10,S+24); g.setLineDash([]); }
+        g.strokeStyle='#1b2a24'; g.lineWidth=2; g.setLineDash([4,3]); g.strokeRect(x0-5,y0-5,S+10,S+34); g.setLineDash([]); }
     }
     if(shares){ let shown=0; for(let n=0;n<TILE_N;n++) for(let m=1;m<=TILE_M;m++) shown+=shares[modeAt(m,n).index];
-      $('selPill').textContent=(100*shown).toFixed(0)+'% of the energy shown';
+      $('selPill').textContent='Mallet strike: '+(100*shown).toFixed(0)+'% of the energy shown. Click a tile to pick modes again';
     } else $('selPill').textContent=sel.length+' selected';
+    $('presetRow').classList.toggle('dim', !!shares); $('tiles').classList.toggle('dim-tiles', !!shares);
   }
 
   // ---------- the race: selected modes side by side ----------
@@ -822,7 +896,7 @@ if (window.QUBLITZ_STANDALONE) {
   let fcut=10;
   const fmaxHz=()=>Math.min(16000,Math.max(200,Math.round(fcut*f10Hz()/50)*50));
   function showFcut(){ const t=fcut+' ν₁₀ = '+(fmaxHz()>=1000?(fmaxHz()/1000).toFixed(2)+' kHz':fmaxHz()+' Hz'); if($('fcutv').textContent!==t) $('fcutv').textContent=t; }
-  const live=LiveSpec.create({spec:$('lspec'), line:$('lline'), signal:pickupSamples, meanDash:[7,5],
+  const live=LiveSpec.create({spec:$('lspec'), line:$('lline'), signal:pickupSamples, meanDash:[7,5], running:()=>playing,
     fmax:()=>{ showFcut(); return fmaxHz(); },
     markers:()=>{ const comps=pickupComps(), mx=Math.max(1e-12,...comps.map(c=>c.amp)), f10=f10Hz();
       return comps.filter(c=>c.amp>0.02*mx).map(c=>{ const si=sel.findIndex(([m,n])=>m===c.md.m&&n===c.md.n);
@@ -859,7 +933,7 @@ if (window.QUBLITZ_STANDALONE) {
   function setAmp(k,v){ if(k<0||k>=sel.length) return; const [m,n]=sel[k];
     amps[''+m+n]=Math.max(-1,Math.min(1,Math.round(v*20)/20)); ampCur=k;
     if(src!=='modes'){ src='modes'; setSeg('srcSeg','src','modes'); }
-    refreshScale(); if(!playing) drawAll(); else drawAmps(); }
+    refreshScale(); redrawState(); }
   function ampEdit(e){ const h=ampAt(e); if(!h) return; setAmp(h.k,h.v); }
   const ampText=k=>'('+sel[k].join(',')+'): '+ampOf(...sel[k]).toFixed(2);
   $('amps').addEventListener('keydown',e=>{
@@ -881,6 +955,8 @@ if (window.QUBLITZ_STANDALONE) {
   ['pointerup','pointercancel'].forEach(t=>$('amps').addEventListener(t,()=>{ ampDrag=false; }));
   $('ampReset').addEventListener('click',()=>{ sel.forEach(([m,n])=>{ amps[''+m+n]=1; }); refreshScale(); drawAll(); });
 
+  // after a change of state: everything when paused; while playing, the loop redraws the timed panels itself
+  function redrawState(){ if(!playing) drawAll(); else { drawTiles(); drawPFFT(); drawLadder(); drawAmps(); } }
   function drawAll(){ drawDrum(); drawTiles(); drawRace(); drawTraces(); drawScope(); drawPFFT(); drawLadder(); drawAmps(); }
 
   // ---------- sound ----------
@@ -938,9 +1014,13 @@ if (window.QUBLITZ_STANDALONE) {
   $('listenPairHarm').addEventListener('click',()=>{ playPair(true); qlNote('sound',{level:'pair-harmonic'}); });
 
   // ---------- animation ----------
-  // While playing, only the panels on screen (or within 120 px of it) are redrawn each frame; a panel that comes back
-  // into view is drawn at once, so it is never stale. Paused redraws still use drawAll().
+  // One loop from the shared helper (web/shared/fx.js): it runs only while the panels are on screen and the tab is
+  // visible, at most 30 frames a second. Each frame redraws only the panels that move with time and are on screen
+  // (the drum, the side-by-side drums, the traces and the pickup signal). Tiles, bars, spectrum and ladder do not
+  // change with t, so they are drawn when the state changes (drawAll), not every frame. A panel that comes back into
+  // view is drawn at once, so it is never stale.
   const PANELS={drum:drawDrum, tiles:drawTiles, race:drawRace, traces:drawTraces, scope:drawScope, pfft:drawPFFT, ladder:drawLadder, amps:drawAmps};
+  const TIMED=['drum','race','traces','scope'];
   const onScreen=new Set(Object.keys(PANELS));
   if('IntersectionObserver' in window){
     const io=new IntersectionObserver(es=>es.forEach(e=>{ const id=e.target.id;
@@ -948,13 +1028,19 @@ if (window.QUBLITZ_STANDALONE) {
       if(!onScreen.has(id)){ onScreen.add(id); if(playing) PANELS[id](); } }), {rootMargin:'120px 0px'});
     Object.keys(PANELS).forEach(id=>io.observe($(id)));
   }
-  function drawVisible(){ for(const id of onScreen) PANELS[id](); }
-  function frame(ts){
-    if(!playing){ lastTS=null; return; }
-    if(lastTS!=null) clock+=Math.min(0.1,(ts-lastTS)/1000)*speed;
-    lastTS=ts; drawVisible(); requestAnimationFrame(frame);
+  function drawVisible(){ for(const id of TIMED) if(onScreen.has(id)) PANELS[id](); }
+  function step(dt){ clock+=dt*speed; drawVisible(); }
+  let anim=null, rafId=0, lastTS=null;
+  if(QF && QF.animate) anim=QF.animate(document.querySelector('.wrap'), dt=>{ if(playing) step(dt); }, {fps:30, paused:true});
+  function frame(ts){   // fallback when fx.js is missing
+    rafId=0; if(!playing){ lastTS=null; return; }
+    if(lastTS!=null) step(Math.min(0.1,(ts-lastTS)/1000));
+    lastTS=ts; rafId=requestAnimationFrame(frame);
   }
-  function setPlaying(p){ playing=p; $('play').textContent=p?'❚❚ Pause':'▶ Play'; if(p){ lastTS=null; requestAnimationFrame(frame); } else drawAll(); live.redraw(); }
+  function setPlaying(p){ playing=p; $('play').textContent=p?'❚❚ Pause':'▶ Play';
+    if(anim) anim.toggle(p); else if(p && !rafId){ lastTS=null; rafId=requestAnimationFrame(frame); }
+    if(!p) drawAll(); live.redraw(); }
+  if(QF && QF.onReducedMotion) QF.onReducedMotion(on=>{ if(on && playing) setPlaying(false); });
 
   // ---------- controls ----------
   function setSeg(id,attr,val){ document.querySelectorAll('#'+id+' button').forEach(b=>{ const on=b.dataset[attr]===val;
@@ -966,7 +1052,8 @@ if (window.QUBLITZ_STANDALONE) {
     if(hit && strikeAt){
       const deg=Math.round(((strikeAt.theta*180/Math.PI)%360+360)%360);
       B.innerHTML='<b>MALLET STRIKE SIMULATION.</b> A '+(strikeAt.kind==='press'?'press-and-release':'strike')+' at <i>r</i> = '+strikeAt.rho.toFixed(2)+' <i>a</i>, θ = '+deg+
-        '°, '+strikeAt.w.toFixed(2)+' <i>a</i> wide. The blow is split into every normal mode and they all ring together; the tiles show each mode\'s share of the energy. Click the head to strike somewhere else.';
+        '°, '+strikeAt.w.toFixed(2)+' <i>a</i> wide. The blow is split into every normal mode and they all ring together. The tiles show each mode\'s share of the energy. '+
+        '<b id="n0Read">Top row (n = 0, no nodal diameters): '+(100*n0Share()).toFixed(1)+' % of the energy.</b> Click the head to strike somewhere else.';
     } else {
       const n=sel.length;
       B.innerHTML='<b>YOUR SUPERPOSITION.</b> '+(n? 'The sum of the '+n+' mode'+(n>1?'s':'')+' you picked in the tiles, at the amplitudes on the bars, all starting at a crest at <i>t</i> = 0. Nothing struck the drum: switch to <b>Mallet strike</b> to hit it.'
@@ -985,7 +1072,7 @@ if (window.QUBLITZ_STANDALONE) {
     strikeAt={rho,theta,kind:k,w};
     // keep the r and θ sliders on the last strike, wherever it came from (a click, the sliders, a reset)
     const deg=((Math.round(theta*180/Math.PI/5)*5)%360+360)%360;
-    $('sr').value=Math.min(0.95,rho).toFixed(2); $('srv').textContent=(+$('sr').value).toFixed(2)+' a'; $('sth').value=deg; $('sthv').textContent=deg+'°';
+    $('sr').value=Math.min(0.95,rho).toFixed(2); $('srv').value=(+$('sr').value).toFixed(2); $('sth').value=deg; $('sthv').textContent=deg+'°';
     strikeState=D.strike(modes,rho,theta,w,k);
     src='strike'; setSeg('srcSeg','src','strike'); clock=0; srcUI(); refreshScale();
     if(!playing) setPlaying(true); else drawAll();
@@ -1005,20 +1092,23 @@ if (window.QUBLITZ_STANDALONE) {
   function setPickup(rho,deg){ pickup={rho, theta:deg*Math.PI/180};
     $('pkr').value=rho; $('pkt').value=deg; $('pkrv').textContent=rho.toFixed(2)+' a'; $('pktv').textContent=Math.round(deg)+'°';
     $('pickPill').textContent= rho? 'pickup at r = '+rho.toFixed(2)+' a, θ = '+Math.round(deg)+'°' : 'pickup at the centre';
-    if(!playing) drawAll(); }
+    redrawState(); }
   $('pkr').addEventListener('input',e=>setPickup(+e.target.value, +$('pkt').value));
   $('pkt').addEventListener('input',e=>setPickup(+$('pkr').value, +e.target.value));
-  $('sense').addEventListener('change',e=>{ senseVel=e.target.value==='vel'; if(!playing) drawAll(); });
+  $('sense').addEventListener('change',e=>{ senseVel=e.target.value==='vel'; redrawState(); });
   $('mw').addEventListener('input',e=>{ malletW=+e.target.value; $('mwv').textContent=malletW.toFixed(2)+' a'; });
   // strike from the sliders (the keyboard path; also handy for an exact spot): same doStrike as a click on the head
   const sliderStrike=()=>{ doStrike(+$('sr').value, +$('sth').value*Math.PI/180, kind, malletW);
     if(Date.now()-qlLastStrike>20000){ qlLastStrike=Date.now(); qlNote('strike',{value:+(+$('sr').value).toFixed(2)}); } };
-  $('sr').addEventListener('input',()=>{ $('srv').textContent=(+$('sr').value).toFixed(2)+' a'; });
+  $('sr').addEventListener('input',()=>{ $('srv').value=(+$('sr').value).toFixed(2); });
+  // a typed radius (G9): clamped to the slider's range, then struck like the slider
+  $('srv').addEventListener('change',()=>{ const v=parseFloat(String($('srv').value).replace(',','.'));
+    if(!(v>=0)) { $('srv').value=(+$('sr').value).toFixed(2); return; }
+    $('sr').value=Math.min(0.95,v).toFixed(2); sliderStrike(); });
   $('sth').addEventListener('input',()=>{ $('sthv').textContent=$('sth').value+'°'; });
   ['sr','sth'].forEach(id=>$(id).addEventListener('change',sliderStrike));
   $('strikeBtn').addEventListener('click',sliderStrike);
   $('mw').addEventListener('change',()=>{ if(strikeAt && src==='strike') doStrike(strikeAt.rho,strikeAt.theta,kind,malletW); });
-  $('listen').addEventListener('click',()=>{ playPartials(drumPartials()); qlNote('sound',{level:'drum'}); });
   $('fcut').addEventListener('input',e=>{ fcut=+e.target.value; showFcut(); live.clear(); });
   $('listenDrum').addEventListener('click',()=>{ playPartials(drumPartials()); qlNote('sound',{level:'drum'}); });
   $('listenString').addEventListener('click',()=>{ playPartials(harmonicPartials()); qlNote('sound',{level:'harmonic'}); });
@@ -1058,6 +1148,15 @@ if (window.QUBLITZ_STANDALONE) {
   // drag to turn (3D), click to strike
   let drag=null;
   $('drum').addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,az:cam.az,el:cam.el,moved:false}; $('drum').setPointerCapture(e.pointerId); });
+  // where on the head is this pointer event? {x, y} in units of a, or null off the drawing (3D: on the flat head's plane)
+  function headXY(e){ if(!lastDrumCam) return null;
+    const r=$('drum').getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, C=lastDrumCam;
+    if(C.top) return {x:(px-C.x0)/C.S*2-1, y:1-(py-C.y0)/C.S*2};
+    const X=(px-C.cx)/C.S, Y=(C.cy-py)/C.S/C.se; return {x:X*C.ca+Y*C.sa, y:-X*C.sa+Y*C.ca}; }
+  // D10: a readout of r and θ under the pointer, to measure a nodal circle in the sand
+  $('drum').addEventListener('pointermove',e=>{ if(drag && drag.moved) return; const p=headXY(e); if(!p) return; const rho=Math.hypot(p.x,p.y);
+    $('ptrRead').textContent= rho<=1 ? 'pointer at r = '+rho.toFixed(2)+' a, θ = '+Math.round(((Math.atan2(p.y,p.x)*180/Math.PI)+360)%360)+'°'+(view==='3d'?' (flat head)':'') : 'pointer off the head'; });
+  $('drum').addEventListener('pointerleave',()=>{ $('ptrRead').textContent='point at the head to read r and θ'; });
   $('drum').addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
     if(Math.abs(dx)+Math.abs(dy)>4) drag.moved=true;
     if(drag.moved && view==='3d') orbit(drag.az-dx*0.01, drag.el+dy*0.01); });
@@ -1069,10 +1168,7 @@ if (window.QUBLITZ_STANDALONE) {
     if(!d) return; e.preventDefault(); orbit(cam.az+d[0], cam.el+d[1]); });
   $('drum').addEventListener('pointerup',e=>{
     const d=drag; drag=null; if(!d || d.moved || !lastDrumCam) return;
-    const r=$('drum').getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, C=lastDrumCam;
-    let x,y;
-    if(C.top){ x=(px-C.x0)/C.S*2-1; y=1-(py-C.y0)/C.S*2; }
-    else { const X=(px-C.cx)/C.S, Y=(C.cy-py)/C.S/C.se; x=X*C.ca+Y*C.sa; y=-X*C.sa+Y*C.ca; }
+    const {x,y}=headXY(e);
     const rho=Math.hypot(x,y); if(rho>=0.97) return;
     if(src!=='strike'){   // the superposition is not a strike: say how to strike instead of switching behind the user's back
       const B=$('srcBanner'); B.classList.add('flash'); setTimeout(()=>B.classList.remove('flash'), 1400);
@@ -1208,11 +1304,12 @@ if (window.QUBLITZ_STANDALONE) {
   { const st=readQuery(); if(Object.keys(st).length) applyState(st); }
   setPlaying(playing);
   /* ---------- challenges: the page's goals as a live checklist (QL.challenges, web/shared/outreach.js) ----------
-     Each check reads the page's own state (drum-engine.js). Nodal circle of (2,0): r = j01/j02 a = 2.4048/5.5201 a = 0.436 a.
-     A centre strike projects only onto n = 0 (100 % at r = 0, 89 % at r = 0.04 a with the 0.08 a mallet); at r ≥ 0.8 a
-     the n = 0 row keeps about 5 to 6 %. Drum partials 1, 1.593, 2.136, 2.295 … ν10 are Bessel-zero ratios, not integers. */
+     Each check reads the page's own state (drum-engine.js). Numbers checked against the engine:
+     nodal circle of (2,0) at r = k10/k20 a = 2.4048/5.5201 a = 0.4357 a. A 0.08 a strike puts 100 % of its energy in
+     n = 0 at r = 0, 88.9 % at r = 0.04 a, 8.3 % at r = 0.55 a, 5.7 % at r = 0.8 a, 5.1 % at r = 0.9 a.
+     Centre-pickup partials after a strike: 1, 2.295, 3.598, 4.903 ν10 = 189, 433, 679, 925 Hz for the default tom. */
   const chSel=(...want)=> src==='modes' && sel.length===want.length && want.every(([m,n],i)=>sel[i][0]===m&&sel[i][1]===n);
-  const chN0=()=>{ if(src!=='strike'||!strikeAt) return 0; const sh=energyShares(); let s=0; modes.forEach((md,i)=>{ if(md.n===0) s+=sh[i]; }); return s; };
+  const chN0=()=> src==='strike' ? n0Share() : 0;
   let chHeardDrum=false, chHeardHarm=false;
   // Challenge 1 passes once the superposition is (1,0) alone at a nonzero amplitude and the clock has run one full
   // fundamental period T10 in that state. Selecting the tile while paused, or with its bar at 0, does not pass it.
@@ -1221,27 +1318,45 @@ if (window.QUBLITZ_STANDALONE) {
     if(chFundT0===null || clock<chFundT0) chFundT0=clock;
     return clock-chFundT0>=1; };
   $('listenDrum').addEventListener('click',()=>{ if(src==='strike') chHeardDrum=true; });
-  $('listen').addEventListener('click',()=>{ if(src==='strike') chHeardDrum=true; });
-  $('listenString').addEventListener('click',()=>{ if(src==='strike') chHeardHarm=true; });
+  $('listenString').addEventListener('click',()=>{ if(src==='strike' && chHeardDrum) chHeardHarm=true; });
+  const f10s=f10Hz().toFixed(1);
   if (window.QL && QL.challenges && !PageKit.wantsGuided()) QL.challenges([
-    { id:'fundamental', text:'Press <b>Clear</b>, then click the <b>(1,0)</b> tile and watch the fundamental on its own for one full oscillation.',
-      hint:'(1,0) is the top-left tile: no nodal lines inside the rim, so the whole head goes up and down together. Press Play if the drum is paused.',
+    { id:'fundamental', target:'#selClear',
+      text:'Under "Normal modes, seen from above", press "Clear", then click the <b>(1,0)</b> tile (class (0,1), top left). Watch the drum for one full oscillation: the "t =" pill above the drum counts it in T₁₀.',
+      hint:'(1,0) is the top-left tile: no nodal lines inside the rim, so the whole head goes up and down together. Press "▶ Play" under the drum if it is paused.',
+      takeaway:'The fundamental is J<sub>0</sub>(2.4048 r/a). It has no nodal line inside the rim, so the whole head moves together. Its frequency ν<sub>10</sub> = 2.4048 v/(2πa) sets the clock for every other mode, '+f10s+' Hz for the default 14-inch tom.',
       check:chFund },
-    { id:'nodal-circle', text:'Show only <b>(2,0)</b> and tick <b>sand</b>. Where does the sand collect?',
-      hint:'Sand gathers where the head never moves. J<sub>0</sub>(k<sub>20</sub>r/a) = 0 at r = 2.4048/5.5201 a ≈ 0.44 a, a circle inside the rim.',
+    { id:'nodal-circle', target:'#sand',
+      text:'In "Drum head: your superposition", show only <b>(2,0)</b> (press "Clear", then click the (2,0) tile) and tick "Sand". Point at the sand: the pill under the drum reads r.',
+      predict:{ q:'Predict first. At what radius r/a is the still circle of (2,0)?', answer:+(modeAt(1,0).k/modeAt(2,0).k).toFixed(3), tol:0.02, unit:'a',
+        explain:'J<sub>0</sub>(k<sub>20</sub>r/a) is zero where k<sub>20</sub>r/a = k<sub>10</sub>, so r = (2.4048/5.5201) a = 0.436 a.' },
+      hint:'Sand gathers where the head never moves. Choose "Top" above the drum to see the circle face on.',
+      takeaway:'J<sub>0</sub>(k<sub>20</sub>r/a) vanishes where k<sub>20</sub>r/a equals the first zero k<sub>10</sub>, so the nodal circle sits at r = (2.4048/5.5201) a = 0.436 a. The sand is shaken off wherever the head moves and piles up on this still circle (Boas §6).',
       check:()=> chSel([2,0]) && sand },
-    { id:'centre', text:'Switch to <b>Mallet strike</b> and hit the dead <b>centre</b>, so that ≥ 85 % of the energy lands in the top row (n = 0).',
-      hint:'A centre blow is the same at every angle, so it cannot excite modes with nodal diameters (n ≥ 1). Use View → top to aim; within about 0.04 a of the centre works.',
+    { id:'centre', target:'#srcSeg',
+      text:'Above the drum, choose "Mallet strike" and click the exact centre of the head (or set "or strike at r" to 0 and press "Strike here"), so that at least 85 % of the energy lands in the top row (n = 0). The banner above the drum shows the share.',
+      predict:{ q:'Predict first. Which modes does a blow at the exact centre ring?', choices:['All of them','Only the n = 0 modes (no nodal diameters)','Only the n = 1 modes','Only (1,0)'], answer:1, reveal:'pass',
+        explain:'A centre blow looks the same at every angle θ, so it has no cos nθ or sin nθ part for n ≥ 1.' },
+      hint:'Choose "Top" above the drum to aim. Within about 0.04 a of the centre works with the 0.08 a mallet.',
+      takeaway:'A centre blow is the same at every θ, so its overlap with cos nθ and sin nθ is zero for every n ≥ 1. All its energy goes into (1,0), (2,0), (3,0), … at 1, 2.295, 3.598 ν<sub>10</sub>, still not whole multiples. At r = 0.04 a the 0.08 a mallet keeps 89 % in that row.',
+      near:()=>{ if(src!=='strike'||!strikeAt) return null; const sh=chN0();
+        return { closeness:Math.min(1,sh/0.85), worst:'top row has '+(100*sh).toFixed(1)+' %, strike at r = '+strikeAt.rho.toFixed(2)+' a' }; },
       check:()=> chN0()>=0.85 },
-    { id:'rim', text:'Now strike <b>near the rim</b> (r ≥ 0.8 a): watch the energy spread into the n ≥ 1 tiles.',
-      hint:'Off centre, the blow has a cos nθ part for every n, so modes with nodal diameters ring too. Near the rim the n = 0 row keeps only about 5 to 6 %.',
+    { id:'rim', target:'#sr',
+      text:'Now strike near the rim, r ≥ 0.8 a: click there, or set "or strike at r" to 0.8 or more and press "Strike here". Watch the energy spread into the n ≥ 1 tiles.',
+      hint:'Off centre, the blow has a cos nθ part for every n, so modes with nodal diameters ring too.',
+      takeaway:'Off centre the blow has a cos nθ part for every n, so modes with nodal diameters ring as well. The n = 0 row keeps only 5.7 % of the energy at r = 0.8 a (8.3 % at 0.55 a), and the sound gets richer and less clean.',
       check:()=> src==='strike' && strikeAt && strikeAt.rho>=0.8 && chN0()<0.15 },
-    { id:'inharmonic', text:'After a strike, press <b>♪ Drum</b> and then <b>♪ Same partials, made harmonic</b>. Which one has a clear pitch?',
-      hint:'The drum rings at 1, 1.59, 2.14, 2.30, … ν<sub>10</sub>: Bessel-zero ratios, not whole numbers, so it sounds like a thud. Re-tuned to 1, 2, 3, … it sounds like a pitched note.',
+    { id:'inharmonic', target:'#listenDrum',
+      text:'After a strike, press "♪ Drum" and then "♪ Same partials, made harmonic", both right under the drum. Which one has a pitch you could sing?',
+      predict:{ q:'Predict first. Which will sound like one clear note?', choices:['♪ Drum','♪ Same partials, made harmonic','Both the same','Neither'], answer:1, reveal:'pass',
+        explain:'Only whole-number frequency ratios make a wave that repeats, and a repeating wave is heard as one pitch.' },
+      hint:'The drum rings at 1, 1.59, 2.14, 2.30, … ν<sub>10</sub>: Bessel-zero ratios, not whole numbers. Open "Learn more: why does Same partials, made harmonic sound pitched?" under the drum.',
+      takeaway:'With the pickup at the centre the drum plays 1, 2.295, 3.598, 4.903 × ν<sub>10</sub> (189, 433, 679, 925 Hz for the default tom). Retuned to 1, 2, 3, 4 × ν<sub>10</sub> every partial fits a whole number of cycles in T<sub>10</sub> = 5.3 ms, so the sum repeats and the ear hears one note at 189 Hz. The Bessel-zero ratios never line up, so the drum stays a cluster with no clear pitch.',
       check:()=> chHeardDrum && chHeardHarm },
   ]);
   if(PageKit.wantsGuided()) startGuided(); else PageKit.guidedEntry($('intro'), startGuided);
-  window.__drum={modes,D,state:()=>({src,sel,clock,zMax,strikeAt})};
+  window.__drum={modes,D,state:()=>({src,sel,clock,zMax,strikeAt,playing,grains:grains.length})};
   console.log('[drum-head] ready. modes='+modes.length);
 })();
 </script>
