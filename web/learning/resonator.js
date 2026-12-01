@@ -24,7 +24,7 @@ if (window.QL) QL.learning({
     'The 🎯 <b>Challenges</b> card (bottom left) walks you through it and ticks off as you go.',
   ],
   goals: [
-    'Finish the five challenges: under-couple, critical and over-coupled in reflection, a readout resonator, and a fit.',
+    'Finish the challenges: under-couple, critical and over-coupled in reflection, a readout resonator, two-level-system loss against temperature, and a fit.',
     'Predict a dip depth from Q<sub>i</sub> and Q<sub>c</sub> before you move a slider, then check.',
     'Do the 1-minute debrief.',
   ],
