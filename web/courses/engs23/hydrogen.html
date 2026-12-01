@@ -77,6 +77,13 @@
   .check li::before{content:"○";position:absolute;left:4px;color:var(--muted)}
   .check li.done::before{content:"✓";color:var(--green);font-weight:700}
   .check li.done{color:var(--muted)}
+  .check li.just{animation:ckFlash 2.4s ease-out}
+  @keyframes ckFlash{0%,35%{background:color-mix(in srgb,var(--green) 22%,transparent)}100%{background:transparent}}
+  .ckToast{position:fixed;right:16px;bottom:16px;z-index:50;max-width:min(360px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;
+    background:var(--green);color:#fff;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(8px);
+    transition:opacity .25s,transform .25s;pointer-events:none}
+  .ckToast.show{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.check li.just{animation:none;background:color-mix(in srgb,var(--green) 14%,transparent)}.ckToast{transition:none}}
   .plot{width:100%;height:300px}
   #scanPlot{height:340px}
   .refs{font-size:12.5px;color:var(--muted);padding-left:20px}
@@ -764,8 +771,9 @@ const survey = lab(function () {
     ${st.start[0] === 1 ? '1s → np' : '2s → np'}; they crowd together towards the series limit at ${(ion).toFixed(2)} nm, past which the photon has enough
     energy to ionize the atom (shaded). Log scale: the lines get weaker as n grows. Only n ≤ 7 is simulated: the real series continues, ever closer together, up to the limit. Lines are only ~${(() => { const h = nearestLine(); return fmtNm(h.resp.fwhm * h.line.lambda * h.line.lambda / K.c); })()} wide here, so zoom in to see their shape.`;
   ev('scan', { level: 'survey', start: H.label(...st.start), atom: st.mystery ? 'mystery' : st.atom });
-  checks.survey = true; updateChecks();
 });
+// The page draws a survey on load and on every atom change. Only a survey the student runs from 1s counts.
+function userSurvey() { survey(); if (st.start[0] === 1 && !st.mystery) { checks.survey = true; updateChecks(); } }
 const zoom = lab(function () {
   const hit = nearestLine(); if (!hit) return;
   const { line } = hit, r0 = H.lineResponse(line, line.nu, intensity(), temperature(), st.lw, st.start), half = Math.max(5 * r0.fwhm, 3 * Math.abs(hit.off));
@@ -787,10 +795,14 @@ const zoom = lab(function () {
     Natural width Γ/2π = ${fmtHz(line.Gamma / 2 / Math.PI)} (τ = ${fmtTime(line.tau)}); with power broadening (×√(1+s), s = ${r0.s.toPrecision(2)}) the Lorentzian is ${fmtHz(r0.fL)}; Doppler ${fmtHz(r0.fD)}; laser ${fmtHz(st.lw)}. Here ${dom}.
     ${r0.fD < 0.3 * r0.fL && st.lw < 0.3 * r0.fL ? `From this width, after removing the Doppler and laser widths (Voigt deconvolution) and the power broadening, τ = 1/(2π·Γ/2π) ≈ ${fmtTime(1 / (2 * Math.PI * deconvolve(r0.fwhm, r0.fG) / Math.sqrt(1 + r0.s)))} (compare the true ${fmtTime(line.tau)}). Removing power broadening.` : ''}`;
   ev('scan', { level: 'zoom', line: H.label(line.n, line.l), t_k: +temperature().toPrecision(2) });
-  checks.lines.add(line.n);
-  if (st.start[0] === 2) checks.balmer = true;
-  if (r0.fD < r0.fL / 2 && st.lw < r0.fL / 2) checks.natural = true;
-  if (r0.s > 10) checks.saturate = true;
+  // Each item has its own state. Lyman lines start in 1s. Balmer lines start in 2s and are visible (380 to 750 nm).
+  // Natural width: Doppler and laser both below Γ/2π, and s < 1 so power broadening does not pass for it.
+  // Saturation: s > 10 with the laser on the line, where the Bloch plot above shows Rabi flopping.
+  const G2pi = line.Gamma / (2 * Math.PI);
+  if (st.start[0] === 1) checks.lines.add(line.n);
+  if (st.start[0] === 2 && line.lambda > 380e-9 && line.lambda < 750e-9) checks.balmer = true;
+  if (r0.s < 1 && r0.fD < G2pi && st.lw < G2pi) checks.natural = true;
+  if (r0.s > 10 && Math.abs(hit.off) < r0.fwhm) checks.saturate = true;
   updateChecks();
 });
 const drawBloch = lab(function () {
@@ -888,7 +900,9 @@ function pulseTimeline(Om) {      // → [{t0, dur, Om, phase}] in seconds, and 
   }
   return { pulses: out, total: t };
 }
+let pulseInverted = false;   // the sequence on screen is a pulse that leaves ρee > 0.9 right after it
 const drawPulses = lab(function () {
+  pulseInverted = false;
   const hit = nearestLine(); if (!hit) return;
   const { line } = hit, Om = H.rabi(st.start[0], st.start[1], line.n, line.l, intensity()), Delta = 2 * Math.PI * hit.off, G = line.Gamma;
   if (!st.seq.length) { if (st.seqCleared) return drawPulsesEmpty(); st.seq = PRESETS.pi(Om); }
@@ -940,8 +954,8 @@ const drawPulses = lab(function () {
   const end = sim.rho[sim.rho.length - 1], endPulse = sim.rho[Math.min(sim.rho.length - 1, Math.round((total / tEnd) * (sim.rho.length - 1)))];
   $('pulseReadout').innerHTML = [['A π pulse takes', fmtTime(Math.PI / Om)], ['Atoms excited after the pulse', `${Math.round(100 * endPulse)}%`], ['Lifetime of the excited state', fmtTime(1 / G)]]
     .map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-  if (endPulse > 0.9 && st.seq.some(it => it.kind === 'pulse')) { checks.pulse = true; updateChecks(); }
   labLinkFor(Om, Delta, G, line.tau, pulses, total);
+  pulseInverted = endPulse > 0.9 && st.seq.some(it => it.kind === 'pulse') && $('toLab').style.pointerEvents !== 'none';
 });
 // The same sequence on a qubit: the Virtual Qubit Lab simulates a 5 GHz qubit. Map time by k = Ω_atom/Ω_lab so every
 // dimensionless number (Ω t, Δ/Ω, Γ/Ω, the pulse areas) is unchanged: Ω_lab/2π = 50 MHz (more if the sequence would
@@ -974,8 +988,14 @@ $('pAdd').addEventListener('click', () => { const v = $('pArea').value; st.seqCl
   st.seq.push(v === 'custom' ? { kind: 'pulse', len: Math.max(1e-12, (+$('pLen').value || 1) * 1e-9), phase: phaseSel } : { kind: 'pulse', area: +v, phase: phaseSel }); drawPulses(); });
 $('pAddWait').addEventListener('click', () => { st.seqCleared = false; st.seq.push({ kind: 'wait', t: Math.max(0, (+$('pWait').value || 0) * 1e-9) }); drawPulses(); });
 $('pClear').addEventListener('click', () => { st.seq = []; st.seqCleared = true; drawPulsesEmpty(); });
-function drawPulsesEmpty() { Plotly.purge('pulsePlot'); Plotly.purge('blochSphere'); $('pulseReadout').innerHTML = ''; $('labMapNote').textContent = 'Add a pulse or pick a preset.'; $('pList').innerHTML = '<span class="lbl">No pulses yet</span>'; }
-$('toLab').addEventListener('click', () => ev('to_lab', { level: 'pulses' }));
+function drawPulsesEmpty() { pulseInverted = false; Plotly.purge('pulsePlot'); Plotly.purge('blochSphere'); $('pulseReadout').innerHTML = ''; $('labMapNote').textContent = 'Add a pulse or pick a preset.'; $('pList').innerHTML = '<span class="lbl">No pulses yet</span>'; }
+function openedLab(e) {
+  if (e.type === 'auxclick' && e.button !== 1) return;
+  ev('to_lab', { level: 'pulses' });
+  if (pulseInverted) { checks.pulse = true; updateChecks(); }
+}
+$('toLab').addEventListener('click', openedLab);
+$('toLab').addEventListener('auxclick', openedLab);
 
 // ───────── checklist ─────────
 const checks = { survey: false, lines: new Set(), natural: false, saturate: false, balmer: false, mystery: false, pulse: false, pump: false, empty: false };
@@ -990,11 +1010,20 @@ const ITEMS = [
   ['mystery', 'Identify a <b>mystery atom</b> (Atom → Mystery) from its lines.'],
   ['pump', 'In <b>Drive and decay</b>, pump atoms into the dark 2s with a leaky cycle, then empty 2s again with the Hα laser.'],
 ];
-let doneBefore = 0;
+let doneBefore = 0, okBefore = null, toastTimer = 0;
+function ckToast(msg) {
+  let t = $('ckToast');
+  if (!t) { t = document.createElement('div'); t.id = 'ckToast'; t.className = 'ckToast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
 function updateChecks() {
   const ok = { survey: checks.survey, lya: checks.lines.has(2), three: checks.lines.has(3) && checks.lines.has(4), natural: checks.natural, saturate: checks.saturate, balmer: checks.balmer, pulse: checks.pulse, mystery: checks.mystery, pump: checks.pump && checks.empty };
-  $('checklist').innerHTML = ITEMS.map(([k, t]) => `<li class="${ok[k] ? 'done' : ''}">${t}</li>`).join('');
+  const fresh = okBefore ? ITEMS.map(([k], i) => ok[k] && !okBefore[k] ? i : -1).filter(i => i >= 0) : [];
+  $('checklist').innerHTML = ITEMS.map(([k, t], i) => `<li class="${ok[k] ? 'done' : ''}${fresh.includes(i) ? ' just' : ''}">${t}</li>`).join('');
   const n = Object.values(ok).filter(Boolean).length; $('ckCount').textContent = `${n} of ${ITEMS.length}`;
+  if (fresh.length) ckToast(`✓ Lab checklist item ${fresh.map(i => i + 1).join(' and ')} done (${n} of ${ITEMS.length})`);
+  okBefore = ok;
   if (n > doneBefore) { ev('level_complete', { value: n }); if (n === ITEMS.length && window.QL) QL.offerQuiz && QL.offerQuiz('Lab checklist done. One-minute debrief?'); }
   doneBefore = n;
 }
@@ -1038,8 +1067,8 @@ $('lw').addEventListener('change', e => { st.lw = +e.target.value; laserUI(); })
 $('snap').addEventListener('click', () => { const h = nearestLine(); if (h) { st.lam = h.line.lambda; st.det = 0; laserUI(); } });
 $('atomSel').addEventListener('change', e => setAtomChoice(e.target.value));
 $('segStart').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  st.start = b.dataset.s.split(',').map(Number); st.lam = inLab(() => H.wavelength(st.start[0], st.start[0] + (st.start[0] === 1 ? 1 : 2))); st.det = 0; laserUI(); survey(); });
-$('survey').addEventListener('click', survey);
+  st.start = b.dataset.s.split(',').map(Number); st.lam = inLab(() => H.wavelength(st.start[0], st.start[0] + (st.start[0] === 1 ? 1 : 2))); st.det = 0; laserUI(); userSurvey(); });
+$('survey').addEventListener('click', userSurvey);
 $('zoom').addEventListener('click', zoom);
 $('logScale').addEventListener('change', drawOrbital);
 $('reset').addEventListener('click', () => { location.href = location.pathname; });
