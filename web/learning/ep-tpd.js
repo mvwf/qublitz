@@ -3,7 +3,9 @@
  * (Δλ = 0) sits at Δκ = ∓2cos(φ/2), Δf = ∓2sin(φ/2) whatever κc is; Petermann K₂ = (Δf² + Δκ² + |Δλ|² + 4)/(2|Δλ|²)
  * is 1 at Δf = Δκ = 0 and diverges at the EP; at φ = 0, κc = 0.68 the primary TPD is at Δκ ≈ −1.03, and at
  * Δκ = −1.5 the transmission shows one peak while Im λ± = ±0.66; the primary EP-TPD distance shrinks with κc and is
- * 0.002 at φ = π, κc = 0.1; instability = Re λ+ · 2 > 0 means a growing mode. */
+ * 0.002 at φ = π, κc = 0.1; instability = Re λ+ · 2 > 0 means a growing mode.
+ * Challenge text (ep-tpd.html): at φ = 0 the closest TPD is 2 − √2 ≈ 0.586 from the EP (κc = 0), K₂ at the TPD 2.0 there
+ * and 1.36 at κc = 0.68; at φ = π the distance √(κc² + 4) − 2 is under 0.05 for κc < 0.45, K₂ at the TPD ≈ 22 at κc = 0.44. */
 if (window.QL) QL.learning({
   id: 'ep-tpd',
   title: 'Exceptional Points & TPDs',
@@ -21,12 +23,12 @@ if (window.QL) QL.learning({
   howTo: [
     'The big map is drawn over two knobs of the dimer: the frequency detuning Δ̃<sub>f</sub> (up) and the damping difference Δ̃<sub>κ</sub> (across), both in units of the coupling J.',
     'Red × is the primary EP and red ○ is the primary TPD. Color is the Petermann factor (1 means two independent, orthogonal modes); gray means unstable, where one mode grows instead of decaying.',
-    'Move the <b>Cavity damping κ̃<sub>c</sub></b> and <b>Coupling phase φ</b> sliders on the right and watch the markers move. The table lists their exact positions and the distance between the primary EP and TPD.',
+    'Move the <b>Cavity damping κ̃<sub>c</sub></b> slider (or type a value in its box) and the <b>Coupling phase φ</b> slider on the right and watch the markers move. The table lists their exact positions, and the distance between the primary EP and TPD is right under the sliders.',
     'The lower plot cuts through the primary EP: purple lines are the transmission peaks, dashed lines are the eigenfrequencies −Im λ±.',
-    'Work through the challenges above the map. Each one ticks itself.',
+    'Follow the 🎯 Challenges panel. Each step asks for a prediction first, has 👉 Show me and a hint on request, ticks itself, and then says what the result means for a sensor.',
   ],
   goals: [
-    'Complete the three challenges: see which marker κ̃<sub>c</sub> moves, put both markers on the Δ̃<sub>f</sub> axis, and bring the TPD within 0.05 of the EP.',
+    'Complete the five challenges: see which marker κ̃<sub>c</sub> moves, find where the transmission peaks merge, find how close the TPD gets at φ = 0, put both markers on the Δ̃<sub>f</sub> axis, and bring the TPD within 0.05 of the EP.',
     'Explain why a sensor that reads transmission peaks is not automatically sitting at the EP.',
   ],
   quiz: [

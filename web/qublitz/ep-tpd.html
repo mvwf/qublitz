@@ -63,22 +63,11 @@
     border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:6px}
   .math p{font-size:13.5px;margin:10px 0 2px}
   details summary{cursor:pointer;font-size:13.5px;color:var(--muted)}
-  .pq{border:1px dashed var(--green2,#12855a);border-radius:9px;background:#f7fbf8;padding:9px 12px;margin:8px 0;font-size:13.5px;line-height:1.45}
-  .pq-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pq-h b{color:var(--green)}.pq-h span{color:var(--muted);font-size:12px}
-  .pq-h .pq-skip{margin-left:auto;font-size:12px;padding:3px 10px}
-  .pq-q{margin:4px 0 6px}
-  .pq-ch{display:flex;flex-wrap:wrap;gap:6px}.pq-ch button{font-size:13px;text-align:left}
-  .pq-ch button[aria-pressed="true"]{border-color:var(--green);background:#e3f3ea;font-weight:600}
-  .pq-ch button.right{border-color:var(--green);background:#e3f3ea}.pq-ch button.wrong{border-color:#c84b31;background:#fdeae4}
-  .pq-ch button:disabled{opacity:1;cursor:default}
-  .pq-fb{margin:8px 0 0}
-  .pq-cover{filter:blur(8px) grayscale(.5);pointer-events:none;user-select:none}
-  .ck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px}
-  .ck li{font-size:13px;line-height:1.45;padding:7px 10px 7px 34px;border:1px solid var(--line);border-radius:8px;position:relative;background:#fff}
-  .ck li::before{content:attr(data-n);position:absolute;left:9px;top:7px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);
-    font:600 11px/16px Helvetica,Arial,sans-serif;text-align:center;color:var(--muted)}
-  .ck li.done{background:#e9f6ef;border-color:#b9dcc8}
-  .ck li.done::before{content:'✓';background:var(--green);border-color:var(--green);color:#fff}
+  .start{margin:0 0 6px;font-size:14px;max-width:900px}
+  details.more{margin:0 0 14px}
+  details.more>summary{cursor:pointer;font-size:12.5px;color:var(--green);width:max-content;max-width:100%}
+  details.more>.note{margin:6px 0 8px;font-size:13.5px;max-width:900px}
+  .field label input.num{font:inherit;font-size:12.5px;width:70px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums;text-align:right}
 </style>
 </head>
 <body>
@@ -90,24 +79,17 @@
 <script src="../learning/ep-tpd.js"></script>
 <a class="back" id="back" href="../index.html#research">&larr; All demos</a>
 <h1>🎯 Exceptional Points &amp; Transmission Peak Degeneracies</h1>
-<p class="sub">Explore where exceptional points (EPs) and transmission-peak degeneracies (TPDs) coincide in a tunable
+<p class="sub" id="intro">Two coupled modes with loss: find where their eigenvalues merge (an exceptional point, EP) and where the transmission peaks you would measure merge (a TPD). Based on Carney, Salcedo-Gallo, Bedkihal &amp; Fitzpatrick,
+  <a href="https://link.aps.org/doi/10.1103/mfq8-gzsj" target="_blank" rel="noopener"><i>Phys. Rev. Applied</i> <b>25</b>, 064031 (2026)</a>.</p>
+<p class="start" id="startHere"><b>Start here.</b> Drag <b>Cavity damping κ̃<sub>c</sub></b> in <b>System parameters</b> and watch the red × and ○ on the map, then follow the 🎯 <b>Challenges</b> panel.</p>
+<details class="more"><summary>Learn more: the model, what you will learn and how to play</summary>
+<p class="note">Explore where exceptional points (EPs) and transmission-peak degeneracies (TPDs) coincide in a tunable
   magnon&ndash;photon dimer. Based on A. S. Carney, J. S. Salcedo-Gallo, S. K. Bedkihal &amp; M. Fitzpatrick,
   <a href="https://link.aps.org/doi/10.1103/mfq8-gzsj" target="_blank" rel="noopener">The Role of Exceptional Points and
-  Transmission Peak Degeneracies in Non-Hermitian Sensing</a>, <i>Phys. Rev. Applied</i> <b>25</b>, 064031 (2026).</p>
-<div id="qlPanel"></div>
-
-<div class="card" id="challenges">
-  <h2>Challenges <span id="ckCount" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
-  <ol class="ck">
-    <li data-step="move_kc" data-n="1"><b>Which marker moves?</b> Keep φ fixed and change the cavity damping κ̃<sub>c</sub> by at least 1. Watch the red × (EP) and the red ○ (TPD).</li>
-    <li data-step="axis" data-n="2"><b>Line them up.</b> Find the coupling phase φ that puts the primary EP and the primary TPD both on the Δ̃<sub>f</sub> axis (Δ̃<sub>κ</sub> = 0).</li>
-    <li data-step="coincide" data-n="3"><b>Make them meet.</b> Bring the primary TPD within 0.05 of the primary EP (the distance is under the table on the right).</li>
-  </ol>
-  <div id="pqEp"></div>
-  <p class="hint" id="ckMsg" style="margin-bottom:0">Each challenge ticks itself when the sliders meet its goal.</p>
-</div>
-
-<div class="card">
+  Transmission Peak Degeneracies in Non-Hermitian Sensing</a>, <i>Phys. Rev. Applied</i> <b>25</b>, 064031 (2026).
+  Near an EP the two modes become parallel, which the Petermann factor measures and which amplifies noise. A TPD can give the
+  same square-root splitting of the measured peaks while the modes stay distinct.</p>
+<div class="card" style="margin-top:8px">
   <h2>Dynamical matrix of the dimer</h2>
   <div class="eq"><i>A&#771;</i> = <span class="mat">
     <span>&minus;<i>i</i>(<i>f&#771;</i><sub>c</sub> &minus; <i>f&#771;</i><sub>d</sub>) &minus; <span class="fr"><span><i>&kappa;&#771;</i><sub>c</sub></span><span>2</span></span></span>
@@ -118,6 +100,9 @@
   <p class="hint">Frequencies and damping rates are in units of the coupling <i>J</i>. The map below is drawn over the
     detuning <i>&Delta;&#771;</i><sub>f</sub> and the damping asymmetry <i>&Delta;&#771;</i><sub>&kappa;</sub>, which is half the difference of the two damping rates (so the exceptional point at <i>&phi;</i> = 0 sits where the damping rates differ by 4<i>J</i>).</p>
 </div>
+
+<div id="qlPanel"></div>
+</details>
 
 <div class="layout">
 <div>
@@ -131,8 +116,7 @@
   </div>
   <div class="card">
     <h2>Primary EP and TPD peak splitting</h2>
-    <div id="pqSplit"></div>
-    <div id="split"></div>
+        <div id="split"></div>
     <p class="hint">Along a cut through the primary EP: the transmission peaks <i>&nu;</i><sub>&plusmn;</sub> (purple) merge at
       the TPD, while the eigenfrequencies &minus;Im <i>&lambda;</i><sub>&plusmn;</sub> (dashed) merge at the EP.
       <span id="cutNote"></span></p>
@@ -142,16 +126,16 @@
 <aside>
   <div class="card">
     <h2>System parameters</h2>
-    <div class="field"><label for="kc"><span>Cavity damping <i>&kappa;&#771;</i><sub>c</sub></span> <b id="kcV"></b></label>
+    <div class="field"><label for="kc"><span>Cavity damping <i>&kappa;&#771;</i><sub>c</sub></span> <input id="kcNum" class="num" type="number" min="0" max="2.5" step="0.01" aria-label="Cavity damping, typed"></label>
       <input id="kc" type="range" min="0" max="2.5" step="0.01" value="0.68"></div>
     <div class="field"><label for="phi"><span>Coupling phase <i>&phi;</i></span> <b id="phiV"></b></label>
       <input id="phi" type="range" min="0" max="16" step="1" value="0"></div>
+    <p class="hint" id="epDist" role="status" style="margin:0 0 10px;color:var(--ink);font-weight:600"></p>
     <div class="row"><button id="copyLink">Copy link</button><button id="reset">Reset</button></div>
   </div>
   <div class="card">
     <h2>Degeneracies at these settings</h2>
     <table id="degTable"></table>
-    <p class="hint" id="epDist" style="margin-bottom:0"></p>
   </div>
   <p class="hint" id="offlineHint"><a href="ep-tpd-offline.html" download="qublitz-ep-tpd-explorer.html">Download this explorer</a>
     as a single HTML file that runs offline in any browser.</p>
@@ -267,7 +251,10 @@ function drawSplit(phi, kc) {
     line(s.nuPlus, 'ν±', 'nu', true, nu), line(s.nuMinus, 'ν±', 'nu', false, nu), line(s.nu0, 'ν±', 'nu', false, nu),
     line(s.lamPlus, '−Im(λ±)', 'lam', true, lam), line(s.lamMinus, '−Im(λ±)', 'lam', false, lam),
   ];
-  if (s.tpd !== null) traces.push(vline(s.tpd, 'TPD', 'cyan'));
+  const shown = tpdFound();
+  if (s.tpd !== null && shown) traces.push(vline(s.tpd, 'TPD', 'cyan'));
+  const st = state(), c = ck.click;
+  if (c && c.phi === st.phi && Math.abs(c.kc - st.kc) < 1e-9) traces.push({ ...vline(c.x, 'Your click', '#8a9a92'), line: { width: 2, color: '#8a9a92', dash: 'dot' } });
   traces.push(vline(s.ep, 'EP', 'red'));
   if (s.instability !== null) traces.push(vline(s.instability, 'Instability', 'chartreuse'));
   Plotly.react('split', traces, {
@@ -276,10 +263,11 @@ function drawSplit(phi, kc) {
     yaxis: { title: { text: 'Frequency [units of J]' }, showgrid: false },
     legend: { font: { size: 13 } }, font: { family: 'Helvetica, Arial, sans-serif' },
   }, CONFIG);
-  $('#cutNote').textContent = s.axis === 'df'
+  $('#cutNote').textContent = (s.axis === 'df'
     ? 'At φ = π the cut runs along Δ̃f with Δ̃κ = 0.'
     : phi === 0 ? 'At φ = 0 the cut runs along Δ̃κ with Δ̃f = 0.'
-      : 'The cut follows Δ̃f = 2 sin φ / Δ̃κ, which passes through the EPs.';
+      : 'The cut follows Δ̃f = 2 sin φ / Δ̃κ, which passes through the EPs.')
+    + (shown ? '' : ' The cyan TPD line is drawn once you find the merge yourself (challenge 2): click where the purple peaks become one.');
 }
 
 function drawTable(phi, kc) {
@@ -292,104 +280,106 @@ function drawTable(phi, kc) {
   }).join('');
 }
 
-/* ---------- challenges, checkpoints and usage events (web/shared/outreach.js) ---------- */
+/* ---------- challenges and usage events (web/shared/outreach.js) ---------- */
 // Events mark slider releases (at most one every 10 s) and finished challenges, never every slider tick.
+// The challenges live in the shared floating panel (QL.challenges): a prediction first, Show me, a hint on request and a
+// takeaway that ties the result to sensing. Numbers in their text come from ep-engine.js (see the PR).
 const ql = (name, data) => { try { if (window.QL) QL.event(name, data); } catch (e) {} };
 if (window.QL) QL.panel('#qlPanel');
-/* Predict-then-run checkpoints: one optional question before an experiment, scored with QL.answer
- * (web/shared/outreach.js) and explained once the run shows the answer. Answered or skipped ones stay away. */
-function predict(host, itemId, opts = {}) {
-  const none = { reveal() {}, get open() { return false; } };
-  const q = window.QL && QL.answer && QL.spec && (QL.spec.quiz || []).find(x => x.id === itemId);
-  const box = typeof host === 'string' ? document.querySelector(host) : host;
-  if (!q || !box) return none;
-  const key = `pq:${QL.game}:${itemId}`;
-  const seen = () => { try { return localStorage.getItem(key); } catch (e) { return null; } };
-  const mark = () => { try { localStorage.setItem(key, '1'); } catch (e) {} };
-  if (seen()) return none;
-  const cover = (opts.cover || []).map(s => document.querySelector(s)).filter(Boolean);
-  cover.forEach(e => e.classList.add('pq-cover'));
-  box.innerHTML = `<div class="pq" role="group" aria-label="Prediction checkpoint"><div class="pq-h"><b>Predict first</b><span>an optional checkpoint</span>
-    <button type="button" class="pq-skip">Skip</button></div><p class="pq-q">${q.q}</p>
-    <div class="pq-ch">${q.choices.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="false">${c}</button>`).join('')}</div>
-    <p class="pq-fb" hidden></p></div>`;
-  const fb = box.querySelector('.pq-fb'), btns = [...box.querySelectorAll('.pq-ch button')];
-  let res = null, pick = -1, over = false;
-  const finish = () => { over = true; cover.forEach(e => e.classList.remove('pq-cover')); };
-  const api = {
-    get open() { return !over; },
-    reveal() {
-      if (over) return;
-      finish();
-      if (!res) { box.innerHTML = ''; return; }     // ran without predicting: just step aside
-      btns.forEach((b, i) => { if (i === res.answer) b.classList.add('right'); else if (i === pick) b.classList.add('wrong'); });
-      fb.innerHTML = `<b>${res.ok ? 'Right.' : 'Not quite.'}</b> ${res.explain}`;
-      if (opts.onDone) opts.onDone(res);
-    },
-  };
-  btns.forEach(b => b.addEventListener('click', () => {
-    if (res) return;
-    pick = +b.dataset.i; res = QL.answer(itemId, pick); mark();
-    btns.forEach(x => { x.disabled = true; x.setAttribute('aria-pressed', String(x === b)); });
-    box.querySelector('.pq-skip').remove();
-    fb.hidden = false; fb.innerHTML = opts.then || 'Locked in. Now run it and see.';
-    if (opts.revealOnPick) api.reveal();
-  }));
-  box.querySelector('.pq-skip').addEventListener('click', () => {
-    mark(); finish(); box.innerHTML = '';
-    try { QL.event('skip', { level: itemId }); } catch (e) {}
-    if (opts.onDone) opts.onDone(null);
-  });
-  return api;
-}
-const pqKc = predict('#pqEp', 'kc_move', { then: 'Locked in. Now drag κ̃<sub>c</sub> and watch the red markers.' });
-// The question is about the default cut, so answering it shows that cut.
-const pqSplit = predict('#pqSplit', 'split', { cover: ['#split'], revealOnPick: true, onDone: res => {
-  const st = state();
-  if (res && (st.phi !== DEFAULTS.phi || st.kc !== DEFAULTS.kc)) {
-    setControls(DEFAULTS); update();
-    $('#pqSplit .pq-fb').insertAdjacentHTML('beforeend', ' (The sliders are back at φ = 0, κ̃<sub>c</sub> = 0.68 to show this cut.)');
-  }
-} });
 const primary = (phi, kc) => {
   const ep = E.epLocation(phi)[0], tpd = E.tpdLocation(phi, kc).find(d => d.type === 'PRIMARY_TPD');
   return { ep, tpd, dist: tpd ? Math.hypot(tpd.dk - ep.dk, tpd.df - ep.df) : Infinity };
 };
-const CK = [
-  { id: 'move_kc', ok: (st, phi, kc, sweep) => sweep >= 1,
-    msg: () => 'The TPD (○) moved and the EP (×) stayed put. κ̃<sub>c</sub> shifts both eigenvalues equally, so it cannot move the point where they merge, but it does change the transmission peaks.' },
-  { id: 'axis', ok: st => st.phi === 8,
-    msg: (st, phi, kc) => `At φ = π the primary EP is at (0, 2) and the primary TPD at (0, ${Math.sqrt(kc * kc + 4).toFixed(3)}): both on the Δ̃<sub>f</sub> axis, and only κ̃<sub>c</sub> keeps them apart.` },
-  { id: 'coincide', ok: (st, phi, kc) => primary(phi, kc).dist < 0.05,
-    msg: (st, phi, kc) => `Distance ${primary(phi, kc).dist.toFixed(3)}. The TPD only lands on the EP when the cavity damping κ̃<sub>c</sub> is small and φ is near π. Elsewhere a peak splitting measured in transmission is not the eigenvalue splitting.` },
-];
-const ck = { done: new Set(), started: false, phi: null, kcLo: 0, kcHi: 0, lastRun: -1e9 };
-function ckRender() {
-  document.querySelectorAll('#challenges li').forEach(li => li.classList.toggle('done', ck.done.has(li.dataset.step)));
-  $('#ckCount').textContent = `· ${ck.done.size} of ${CK.length} done`;
-  try { if (window.QL) QL.context({ level: 'phi' + state().phi, step: (CK.find(c => !ck.done.has(c.id)) || { id: 'done' }).id }); } catch (e) {}
-}
-function ckCheck(st, phi) {
+// ck: κ̃c range swept at the current φ (step 1), and the last click on the splitting plot (step 2).
+const ck = { started: false, phi: null, kcLo: 0, kcHi: 0, lastRun: -1e9, click: null };
+function ckTrack(st) {
   if (ck.phi !== st.phi) { ck.phi = st.phi; ck.kcLo = ck.kcHi = st.kc; }
   ck.kcLo = Math.min(ck.kcLo, st.kc); ck.kcHi = Math.max(ck.kcHi, st.kc);
-  if (!ck.started) { ckRender(); return; }
-  for (const c of CK) if (!ck.done.has(c.id) && c.ok(st, phi, st.kc, ck.kcHi - ck.kcLo)) {
-    ck.done.add(c.id);
-    $('#ckMsg').innerHTML = `<b>Challenge done.</b> ${c.msg(st, phi, st.kc)}`;
-    ql('level_complete', { level: c.id, value: ck.done.size });
-    if (c.id === 'move_kc') pqKc.reveal();
-    if (ck.done.size === CK.length) {
-      ql('win');
-      if (window.QL) QL.offerQuiz('All three challenges done. A 1-minute debrief: a few questions and what you thought.');
-    }
-  }
-  ckRender();
 }
+const now = () => { const st = state(); return { st, phi: E.PHASES[st.phi][1], ...primary(E.PHASES[st.phi][1], st.kc) }; };
+// Step 2 is judged on the cuts that pass through the primary TPD: φ = 0 (along Δ̃κ) and φ = π (along Δ̃f).
+const FIND_TOL = 0.05;
+function clickMiss() {
+  const c = ck.click, st = state();
+  if (!c || c.phi !== st.phi || Math.abs(c.kc - st.kc) > 1e-9 || c.tpd === null) return null;
+  return c.x - c.tpd;
+}
+// The TPD line on the splitting plot stays hidden until step 2 is done, so the merge has to be found from the curves.
+// How many steps are done. Steps 3 and 5 count only once they are the current step, because the path to them (κ̃c down to 0
+// in step 1 or 3, then φ = π) can meet them by accident, and the panel would otherwise tick them straight after the prediction.
+const stepsDone = () => { try { return window.QL && QL.progress ? QL.progress('ep-tpd').done : 99; } catch (e) { return 99; } };
+const tpdFound = () => stepsDone() >= 2;
+const axisName = st => (st.phi === 8 ? 'Δ̃<sub>f</sub>' : 'Δ̃<sub>κ</sub>');
+if (window.QL && QL.challenges) QL.challenges([
+  { id: 'move-kc', target: '#kc',
+    text: 'Keep “Coupling phase φ” fixed and move “Cavity damping κ̃<sub>c</sub>” by at least 1. Watch the red × (primary EP) and red ○ (primary TPD) on the map. Which one moves?',
+    predict: { q: 'You raise κ̃<sub>c</sub> and leave φ alone. What do the red markers do?',
+      choices: ['Both stay put', 'The EP (×) moves and the TPD (○) stays', 'The TPD (○) moves and the EP (×) stays', 'Both move together'], answer: 2,
+      explain: 'κ̃<sub>c</sub> adds the same damping to both eigenvalues (it sits in λ̃<sub>0</sub>), so it cancels from Δλ̃ and cannot move the EP. The transmission peaks do depend on it.' },
+    hint: 'Drag the slider or type into the box beside “Cavity damping κ̃<sub>c</sub>”. The table under “Degeneracies at these settings” lists both positions, so watch which row changes.',
+    takeaway: 'The EP stayed at Δ̃<sub>κ</sub> = ∓2cos(φ/2), Δ̃<sub>f</sub> = ∓2sin(φ/2) while the TPD moved. The EP belongs to the eigenvalues alone, but what a transmission measurement sees also depends on how lossy the cavity is. A sensor that reads peaks works at the TPD, which only coincides with the EP for special settings.',
+    check: () => ck.kcHi - ck.kcLo >= 1 - 1e-9 },
+  { id: 'find-tpd', target: '#split',
+    text: 'With “Coupling phase φ” at 0, click on “Primary EP and TPD peak splitting” where the two purple transmission peaks ν<sub>±</sub> merge into one. Is that at the EP (red line)?',
+    predict: { q: 'At φ = 0 and κ̃<sub>c</sub> = 0.68, coming from Δ̃<sub>κ</sub> = 0 toward the EP at Δ̃<sub>κ</sub> = −2, where do the two transmission peaks merge?',
+      choices: ['Exactly at the EP', 'Before the EP, between Δ̃<sub>κ</sub> = 0 and −2', 'Beyond the EP, below Δ̃<sub>κ</sub> = −2', 'They never merge'], answer: 1,
+      explain: 'They merge at the TPD, Δ̃<sub>κ</sub> ≈ −1.03, about 0.97 short of the EP. In between, the eigenfrequencies are still split (±0.66 at Δ̃<sub>κ</sub> = −1.5), but each peak is wider than the split.' },
+    hint: 'Purple lines are ν<sub>±</sub>, the peaks you would measure. Follow them from the right, where there are two, to where only one remains. The dashed lines are the eigenfrequencies −Im λ<sub>±</sub>, which stay split until the EP. A click counts within ±' + FIND_TOL + ' along the axis.',
+    near: () => { const d = clickMiss();
+      if (d === null) return ck.click && ck.click.phi !== state().phi && state().phi !== 0 && state().phi !== 8 ? { closeness: 0, worst: 'Coupling phase φ', note: 'Clicks count at φ = 0 (or π), where the cut passes through the TPD.' } : null;
+      return { closeness: Math.min(1, FIND_TOL / Math.max(Math.abs(d), 1e-9)), worst: 'your click',
+        note: `It is ${Math.abs(d).toFixed(2)} too far ${d < 0 ? 'left' : 'right'}, counts within ±${FIND_TOL}.` }; },
+    get takeaway() { const n = now(), at = n.st.phi === 8 ? n.tpd && n.tpd.df : n.tpd && n.tpd.dk, ep = n.st.phi === 8 ? n.ep.df : n.ep.dk;
+      return `The peaks merge at ${axisName(n.st)} ≈ ${at == null ? '?' : at.toFixed(2)}, ${at == null ? '?' : Math.abs(at - ep).toFixed(2)} from the EP at ${ep.toFixed(2)} (the cyan TPD line is now drawn). Between the two, the eigenvalues are already split but each peak is wider than the split, so transmission shows one peak. A measured peak splitting starts at the TPD, not at the EP.`; },
+    check: () => { const d = clickMiss(); return d !== null && Math.abs(d) <= FIND_TOL; } },
+  { id: 'phi0-close', target: '#kcNum',
+    text: 'With “Coupling phase φ” at 0, how close can the primary TPD get to the primary EP? Change “Cavity damping κ̃<sub>c</sub>” to make “Primary EP to primary TPD distance” (beside the sliders) as small as it goes.',
+    predict: { q: 'At φ = 0, what is the smallest EP to TPD distance for κ̃<sub>c</sub> between 0 and 2.5?',
+      choices: ['0, they meet', 'About 0.6', 'About 1', 'About 2'], answer: 1,
+      explain: 'At φ = 0 the TPD sits at Δ̃<sub>κ</sub> = (κ̃<sub>c</sub> − √(8 − κ̃<sub>c</sub>²))/2. It is closest to the EP at −2 when κ̃<sub>c</sub> = 0, at a distance of 2 − √2 ≈ 0.59.' },
+    hint: 'The distance shrinks as κ̃<sub>c</sub> gets smaller. Type 0 in the box beside the slider. Counts at a distance of 0.595 or less.',
+    near: () => { const n = now(); if (n.st.phi !== 0) return { closeness: 0, worst: 'Coupling phase φ', note: 'Set it back to 0.' };
+      return { closeness: Math.min(1, 0.5858 / n.dist), worst: 'Cavity damping κ̃<sub>c</sub>', note: `Distance ${n.dist.toFixed(3)}.` }; },
+    takeaway: 'At φ = 0 the TPD never gets closer than 2 − √2 ≈ 0.59 to the EP, reached at κ̃<sub>c</sub> = 0. On the way the Petermann factor at the TPD rises from 1.36 (κ̃<sub>c</sub> = 0.68) to 2.0: the nearer the EP, the more the two modes overlap. To make them meet you need a different coupling phase.',
+    check: () => { const n = now(); return stepsDone() >= 2 && n.st.phi === 0 && n.dist <= 0.595; } },
+  { id: 'axis', target: '#phi',
+    text: 'Set “Cavity damping κ̃<sub>c</sub>” back to 0.68 (anything from 0.5 up counts), then move “Coupling phase φ” until the primary EP and the primary TPD both sit on the map’s vertical line Δ̃<sub>κ</sub> = 0.',
+    predict: { q: 'At which coupling phase do both primary markers sit at Δ̃<sub>κ</sub> = 0?',
+      choices: ['φ = 0', 'φ = π/2', 'φ = π', 'φ = 3π/2'], answer: 2,
+      explain: 'The primary EP is at Δ̃<sub>κ</sub> = ±2cos(φ/2), which is 0 only at φ = π.' },
+    hint: '“Coupling phase φ” moves in steps of π/8. Watch the Δ̃κ column of the table under “Degeneracies at these settings” for both primary rows. κ̃<sub>c</sub> has to be 0.5 or more so the markers do not already sit on top of each other.',
+    get takeaway() { const n = now(), r = Math.sqrt(n.st.kc * n.st.kc + 4);
+      return `At φ = π the primary EP is at (Δ̃<sub>κ</sub>, Δ̃<sub>f</sub>) = (0, 2). It needs no difference in damping at all, only a detuning of 2J. The TPD is at (0, √(κ̃<sub>c</sub>² + 4)) = (0, ${r.toFixed(3)}), so only the cavity damping keeps them apart.`; },
+    near: () => { const st = state(); return st.kc < 0.5 ? { closeness: 0.5, worst: 'Cavity damping κ̃<sub>c</sub>', note: 'Set it to 0.5 or more first, so the two markers start apart.' } : null; },
+    check: () => { const st = state(); return st.phi === 8 && st.kc >= 0.5; } },
+  { id: 'coincide', target: '#kcNum',
+    text: 'Make them meet. Bring the primary TPD within 0.05 of the primary EP (“Primary EP to primary TPD distance”, beside the sliders).',
+    predict: { q: 'At φ = π the distance is √(κ̃<sub>c</sub>² + 4) − 2. Below what κ̃<sub>c</sub> is it under 0.05?', answer: 0.45, tol: 0.02,
+      explain: '√(κ̃<sub>c</sub>² + 4) < 2.05 needs κ̃<sub>c</sub>² < 0.2025, so κ̃<sub>c</sub> < 0.45.' },
+    hint: 'Keep φ = π and lower “Cavity damping κ̃<sub>c</sub>”. Typing a value into the box beside the slider is the quickest way.',
+    near: () => { const n = now(); if (!isFinite(n.dist)) return null;
+      return { closeness: Math.min(1, 0.05 / n.dist), worst: 'EP to TPD distance', note: `Distance ${n.dist.toFixed(3)}, counts below 0.05.` }; },
+    takeaway: 'With small cavity damping at φ = π the TPD sits on the EP, and the measured peak splitting follows the eigenvalue splitting. The price shows in the Petermann factor at the TPD: about 22 at κ̃<sub>c</sub> = 0.44 against 1.36 at the default φ = 0 TPD, and it diverges as they meet. It measures how much the near-parallel modes amplify noise. That is the paper’s case for sensing at a TPD kept away from the EP, with the same square-root peak splitting and two distinct modes.',
+    check: () => stepsDone() >= 4 && now().dist < 0.05 },
+], { corner: 'br', done: () => { ql('win'); if (window.QL) QL.offerQuiz('All five challenges done. A 1-minute debrief: a few questions and what you thought.'); } });
 function slid(which) {
   if (!ck.started) { ck.started = true; ql('start'); }
-  const now = performance.now();
-  if (now - ck.lastRun > 10000) { ck.lastRun = now; ql('run', { level: which }); }
+  const t = performance.now();
+  if (t - ck.lastRun > 10000) { ck.lastRun = t; ql('run', { level: which }); }
 }
+// A click on the splitting plot: where along the cut it landed, for step 2.
+$('#split').addEventListener('click', e => {
+  const gd = $('#split'), fl = gd._fullLayout; if (!fl || !fl.xaxis || !fl.yaxis) return;
+  const xa = fl.xaxis, ya = fl.yaxis, r = gd.getBoundingClientRect(), px = e.clientX - r.left - xa._offset, py = e.clientY - r.top - ya._offset;
+  if (px < 0 || px > xa._length || py < 0 || py > ya._length) return;
+  const st = state(), s = E.splitting(E.PHASES[st.phi][1], st.kc, 200);
+  ck.click = { x: xa.p2d(px), phi: st.phi, kc: st.kc, tpd: st.phi === 0 || st.phi === 8 ? s.tpd : null };
+  slid('split-click');
+  const d = clickMiss();
+  if (d !== null && Math.abs(d) > FIND_TOL && window.QL && QL.challengeMiss) QL.challengeMiss('find-tpd');
+  if (window.QL && QL.challengesRecheck) QL.challengesRecheck();
+  setTimeout(update, 0);
+});
 
 /* ---------- state: sliders and the shareable URL ---------- */
 function state() { return { kc: +$('#kc').value, phi: +$('#phi').value }; }
@@ -406,12 +396,12 @@ function setControls(st) { $('#kc').value = st.kc; $('#phi').value = st.phi; }
 let pending = 0;
 function update() {
   const st = state(), [label, phi] = E.PHASES[st.phi];
-  $('#kcV').textContent = st.kc.toFixed(2);
+  if (document.activeElement !== $('#kcNum')) $('#kcNum').value = st.kc.toFixed(2);
   $('#phiV').textContent = label;
   drawTable(phi, st.kc);
   const pr = primary(phi, st.kc);
   $('#epDist').textContent = pr.tpd ? `Primary EP to primary TPD distance: ${pr.dist.toFixed(3)}` : 'No primary TPD at these settings.';
-  ckCheck(st, phi);
+  ckTrack(st);
   // The map is the slow part (four 500×500 contours), so redraw it at most once per frame.
   cancelAnimationFrame(pending);
   pending = requestAnimationFrame(() => { drawMap(phi, st.kc); drawSplit(phi, st.kc); });
@@ -421,6 +411,10 @@ function update() {
 $('#kc').addEventListener('input', () => { if (!ck.started) { ck.started = true; ql('start'); } update(); });
 $('#phi').addEventListener('input', () => { if (!ck.started) { ck.started = true; ql('start'); } update(); });
 $('#kc').addEventListener('change', () => slid('damping'));
+// typed κ̃c (ENGS 23 feedback G9: precise values without fiddling with the slider)
+$('#kcNum').addEventListener('input', () => { const v = parseFloat($('#kcNum').value); if (!(v >= 0 && v <= 2.5)) return;
+  $('#kc').value = v; if (!ck.started) { ck.started = true; ql('start'); } update(); });
+$('#kcNum').addEventListener('change', () => { slid('damping'); $('#kcNum').value = (+$('#kc').value).toFixed(2); });
 $('#phi').addEventListener('change', () => slid('phase'));
 $('#reset').addEventListener('click', () => { setControls(DEFAULTS); update(); ql('reset'); });
 $('#copyLink').addEventListener('click', async e => {
