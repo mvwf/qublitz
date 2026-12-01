@@ -32,5 +32,17 @@ const md = D.markdown(7, S, [], g, [], specs);
 check('the digest links the issue', md.includes('[#3 Broken slider](u3)'));
 check('the page table shows votes and errors', md.includes('| Fridge Noise Explorer | 40 | 2 / 5 | 3 |'));
 
+// script errors with a place (file, line, kind): one flag each, worded as the place and the loads
+const SP = { games: { spectrogram: { opens: 45, events: { js_error: 7 }, levels: {}, quits: {},
+  jsErrors: [{ file: 'spectrogram.html', line: 812, kind: 'error', n: 5 }, { file: 'other', line: 0, kind: 'error', n: 1 }] },
+  drum: { opens: 30, events: { js_error: 2 }, levels: {}, quits: {}, jsErrors: [{ file: 'drum-engine.js', line: 40, kind: 'rejection', n: 2 }] } }, quiz: {} };
+const fp = D.flagsFromSummary(SP, specs).filter(x => x.kind === 'error');
+const ft = fp.map(x => x.title);
+check('a placed error reads as the file, the line and the loads', ft.includes('Spectrogram Explorer script error: spectrogram.html line 812, 5 loads'), ft.join(' | '));
+check('a rejection says so', ft.some(t => /drum-engine\.js line 40 \(unhandled rejection\), 2 loads$/.test(t)), ft.join(' | '));
+check('an error outside the site is named as such and ranks low', fp.some(x => /not the site's/.test(x.title) && x.impact < 1));
+check('loads from older pages without a place keep the old flag', ft.includes('Spectrogram Explorer: 1 page load hit a script error'), ft.join(' | '));
+check('every load is counted once across the flags', fp.filter(x => x.game === 'spectrogram').reduce((a, x) => a + x.n, 0) === 7);
+
 console.log(fails ? `${fails} FAILED` : 'all feedback digest checks pass');
 process.exit(fails ? 1 : 0);

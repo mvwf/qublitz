@@ -143,11 +143,25 @@ function cleanExtra_(x) {
   });
   return n ? JSON.stringify(out) : '';
 }
+// A js_error event says where the error happened and nothing more: file (a site file's own name, or 'other'), line
+// and kind (error or rejection), the twin of jsErrorWhere in web/shared/outreach.js. Anything else in those three
+// fields is dropped here, whatever a client sends.
+var RE_JSFILE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,39}\.(?:html|js)$/;
+function jsErrorExtra_(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return x;
+  var out = {};
+  Object.keys(x).forEach(function (k) { if (k !== 'file' && k !== 'line' && k !== 'kind') out[k] = x[k]; });
+  if (x.file === 'other' || (typeof x.file === 'string' && RE_JSFILE.test(x.file))) out.file = x.file;
+  if (out.file && out.file !== 'other' && typeof x.line === 'number' && Math.floor(x.line) === x.line && x.line > 0 && x.line <= 1e6) out.line = x.line;
+  if (x.kind === 'error' || x.kind === 'rejection') out.kind = x.kind;
+  return out;
+}
 function cleanEventRow(ev, now) {
   if (!ev || !RE_ID.test(ev.game || '') || !RE_EV.test(ev.ev || '')) return null;
   // `received` is the server's day, not its time: nothing finer than the day is ever stored.
   return [Utilities_formatDay_(now), day_(ev.day, now), ev.game, ev.ev, s_(ev.level, 40), n_(ev.value, -1e6, 1e6), n_(ev.stars, 0, 3),
-          n_(ev.dur_s, 0, 86400), RE_CODE.test(ev.code || '') ? ev.code : '', ev.dev === 'touch' ? 'touch' : 'desktop', RE_GV.test(ev.gv || '') ? ev.gv : '', cleanExtra_(ev.x)];
+          n_(ev.dur_s, 0, 86400), RE_CODE.test(ev.code || '') ? ev.code : '', ev.dev === 'touch' ? 'touch' : 'desktop', RE_GV.test(ev.gv || '') ? ev.gv : '',
+          cleanExtra_(ev.ev === 'js_error' ? jsErrorExtra_(ev.x) : ev.x)];
 }
 function cleanQuizRows(q, now) {
   if (!q || !RE_ID.test(q.game || '')) return null;
@@ -227,7 +241,8 @@ function frontier_(rows, mission, opts) {
 
 /* Aggregate the three tabs for the dashboard. Rows are arrays in TABS order. Returns only counts and averages:
  *   games{id: {opens, starts, completes, wins, losses, quizOpens, leaves, avgMinutes, levels{name: {starts, completes,
- *     starsSum}}, events{name: n}, quits{place: n}, completedPerVisit{k: n}}}, byDay{day: {game: opens}},
+ *     starsSum}}, events{name: n}, quits{place: n}, completedPerVisit{k: n}, jsErrors[{file, line, kind, n}] (only
+ *     when a js_error said where)}}, byDay{day: {game: opens}},
  *   codes{code: opens}, devices{dev: opens}, labFrom{game: arrivals at the lab},
  *   codeGames{code: {game: opens}}, codeQuiz{code: {n, ingame, avgScore, avgFun, avgLearned}},
  *   quiz{game: {n (debriefs), ingame, avgScore, avgFun, avgLearned,
@@ -267,6 +282,13 @@ function summarize(events, quiz, feedback, days, now, opts, designs, maps) {
     if (ev === 'level_complete') Vr.completes++;
     if (ev === 'leave' && dur !== '') { Vr.leaves++; Vr.minutes += Number(dur) / 60; }
     G.events[ev] = (G.events[ev] || 0) + 1;
+    if (ev === 'js_error') {
+      // where it happened, when the page sent it (pages from before 2026-12 did not): file, line and kind only
+      var X = {}; try { X = JSON.parse(r[11] || '{}') || {}; } catch (e) { X = {}; }
+      var file = X.file === 'other' || RE_JSFILE.test(String(X.file || '')) ? X.file : '', line = file && file !== 'other' && Number(X.line) > 0 ? Number(X.line) : 0;
+      var kind = X.kind === 'rejection' ? 'rejection' : 'error', jk = file ? file + ':' + line + ':' + kind : '';
+      if (jk) { var JE = G.jsErrors || (G.jsErrors = {}); (JE[jk] || (JE[jk] = { file: file, line: line, kind: kind, n: 0 })).n++; }
+    }
     if (ev === 'open') {
       G.opens++; month(day, game).opens++;
       var D = out.byDay[day] || (out.byDay[day] = {}); D[game] = (D[game] || 0) + 1;
@@ -302,6 +324,8 @@ function summarize(events, quiz, feedback, days, now, opts, designs, maps) {
   });
   Object.keys(out.games).forEach(function (id) {
     var G = out.games[id]; G.avgMinutes = G.leaves ? Math.round(G.durSum / G.leaves / 6) / 10 : null;
+    // jsErrors: [{ file, line, kind, n }], most loads first (only when some js_error said where)
+    if (G.jsErrors) G.jsErrors = Object.keys(G.jsErrors).map(function (k) { return G.jsErrors[k]; }).sort(function (a, b) { return b.n - a.n || (a.file + a.line < b.file + b.line ? -1 : 1); });
     Object.keys(G.versions).forEach(function (k) { var V = G.versions[k]; V.avgMinutes = V.leaves ? Math.round(V.minutes / V.leaves * 10) / 10 : null; V.minutes = Math.round(V.minutes * 10) / 10; });
     G.totalMinutes = Math.round(G.durSum / 6) / 10; out.totalMinutes += G.durSum / 60; delete G.durSum;
   });
@@ -394,7 +418,8 @@ var DICTIONARY = [
   'events: day (YYYY-MM-DD), game (page id), event (lower_snake name), level (level/step/place, may be "a|b"),',
   '  value (number; meaning depends on the event: score, P at measure, levels completed this visit for "leave"),',
   '  stars (0-3), dur_s (active seconds, on "leave"), code (outreach session label), device (desktop|touch),',
-  '  gv (page version: date its files last changed + site commit), extra (object of game-specific fields).',
+  '  gv (page version: date its files last changed + site commit), extra (object of game-specific fields;',
+  '  for js_error: file (a site file name, or "other"), line and kind (error|rejection), never the message).',
   'quiz: day, game, code, device, score and n (right / answered), fun and learned (1-5 ratings, may be empty),',
   '  answers (list of {q: question id, obj: learning objective id, pick: choice index, ok: right?}),',
   '  source (ingame: answered inside the game; debrief: end card), gv.',
@@ -438,4 +463,4 @@ function exportForAI() {
   return msg;
 }
 
-if (typeof module !== 'undefined') module.exports = { TABS: TABS, cleanEventRow: cleanEventRow, cleanQuizRows: cleanQuizRows, cleanDesignRow_: cleanDesignRow_, frontier_: frontier_, cleanMapRow_: cleanMapRow_, mapBoard_: mapBoard_, CONCEPT_IDS: CONCEPT_IDS, RELATION_IDS: RELATION_IDS, summarize: summarize, redact_: redact_, cleanExtra_: cleanExtra_, rowsToRecords_: rowsToRecords_ };
+if (typeof module !== 'undefined') module.exports = { TABS: TABS, cleanEventRow: cleanEventRow, cleanQuizRows: cleanQuizRows, cleanDesignRow_: cleanDesignRow_, frontier_: frontier_, cleanMapRow_: cleanMapRow_, mapBoard_: mapBoard_, CONCEPT_IDS: CONCEPT_IDS, RELATION_IDS: RELATION_IDS, summarize: summarize, redact_: redact_, cleanExtra_: cleanExtra_, jsErrorExtra_: jsErrorExtra_, rowsToRecords_: rowsToRecords_ };
