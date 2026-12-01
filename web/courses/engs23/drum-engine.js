@@ -191,8 +191,17 @@
   const waveSpeed = (tension, sigma) => Math.sqrt(tension / sigma);
   const frequencyHz = (md, a, tension, sigma) => md.k * waveSpeed(tension, sigma) / (2 * Math.PI * a);
 
+  // Layout of the page's round pictures, in CSS px. A canvas can be laid out at almost no width (a hidden card, a window
+  // squeezed to nothing), and a negative circle radius makes the browser throw, so every size here is at least 1 px.
+  // tileLayout: the grid of mode tiles (cols × rows), each a circle of diameter S. topSquare: the drum seen from above.
+  function tileLayout(w, h, cols, rows) {
+    const padL = 34, padT = 22, gap = 6, cw = (w - padL - gap * cols) / cols, chh = (h - padT - gap * rows) / rows;
+    return { padL, padT, gap, cw, chh, S: Math.max(1, Math.min(cw, chh - 27)) };
+  }
+  function topSquare(w, h) { const S = Math.max(1, Math.min(w, h) - 28); return { S, x0: (w - S) / 2, y0: (h - S) / 2 }; }
+
   const api = { besselJ, besselJp, besselZeros, gaussLegendre, buildModes, radial, emptyState, temporal,
-    displacement, project, mallet, strike, modeEnergy, meanSquare, waveSpeed, frequencyHz, RTAB };
+    displacement, project, mallet, strike, modeEnergy, meanSquare, waveSpeed, frequencyHz, tileLayout, topSquare, RTAB };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.DrumEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -628,7 +628,7 @@ if (window.QUBLITZ_STANDALONE) {
         project(C,px,py,D.displacement(modes,st,pickup.rho,pickup.theta,clock)*ZH/zMax,tmp3); pickupMarker(g,tmp3[0],tmp3[1]); }
     } else {
       renderTop(st,clock,zMax);
-      const S=Math.min(w,h)-28, x0=(w-S)/2, y0=(h-S)/2;
+      const {S,x0,y0}=D.topSquare(w,h);   // S ≥ 1 even on a canvas laid out at no width
       g.imageSmoothingEnabled=true; g.drawImage(top.cv,x0,y0,S,S);
       g.strokeStyle=DKD?'#9aa3cf':'#4a5852'; g.lineWidth=3; g.beginPath(); g.arc(x0+S/2,y0+S/2,S/2,0,7); g.stroke();
       if(sand){ g.fillStyle='rgba(110,80,36,0.95)'; grains.forEach(([x,y])=>g.fillRect(x0+(x+1)/2*S-0.8,y0+(1-y)/2*S-0.8,1.7,1.7)); }
@@ -663,9 +663,8 @@ if (window.QUBLITZ_STANDALONE) {
   }
   function drawTiles(){
     const {w,h,g}=TL; g.clearRect(0,0,w,h);
-    const padL=34, padT=22, gap=6, cw=(w-padL-gap*(TILE_M))/TILE_M, chh=(h-padT-gap*TILE_N)/TILE_N;
-    const S=Math.min(cw,chh-27);
-    tileGeo={padL,padT,gap,cw,chh,S};
+    tileGeo=D.tileLayout(w,h,TILE_M,TILE_N);   // S ≥ 1 even on a canvas laid out at no width
+    const {padL,padT,gap,cw,chh,S}=tileGeo;
     g.font='12px Helvetica,Arial,sans-serif'; g.fillStyle='#5a6b63'; g.textAlign='center';
     for(let m=1;m<=TILE_M;m++) g.fillText('m = '+m, padL+(m-1)*(cw+gap)+cw/2, 14);
     g.textAlign='right';
