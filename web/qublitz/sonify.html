@@ -283,7 +283,10 @@ function update() {
     let k = i; for (let j = i + 1; j < Math.min(nb, i + grp); j++) if (sp.mag[j] > sp.mag[k]) k = j;
     fx.push(sp.freq[k]); fy.push(sp.mag[k]);
   }
-  plot('fft', fx, fy, `Peak @ ~${f.toFixed(1)} Hz (modulation frequency)`, 'Frequency (Hz)', 'Magnitude');
+  // The share of the power in the side peaks is var(e)/⟨e²⟩ (Parseval), the number the last challenge asks about.
+  let em = 0, em2 = 0; for (const v of env) { em += v; em2 += v * v; } em /= env.length; em2 /= env.length;
+  const side = em < 0.05 ? '' : ` · side peaks ${Math.round(100 * (em2 - em * em) / em2)} % of the power`;
+  plot('fft', fx, fy, `Peak @ ~${f.toFixed(1)} Hz (modulation frequency)${side}`, 'Frequency (Hz)', 'Magnitude');
 
   const wav = S.toWav(S.generateAudio(env, t, f, dur), S.DEFAULT_SR);
   if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -305,7 +308,30 @@ $('#flip').addEventListener('click', () => {
 $('#resetImg').addEventListener('click', () => { img.data.set(original.data); drawHeat(); update(); });
 $('#randRow').addEventListener('click', () => setRow(Math.floor(Math.random() * img.rows)));
 
-$('#gallery').innerHTML = GALLERY.map((e, i) => `<option value="${i}">${esc(e.text || e.name)}</option>`).join('');
+// Short names first, in alphabetical order, so an image the challenges name (the limit cycle, a gravitational-wave
+// image) is easy to spot in the list. The full title stays in the caption under the original image. The notes in
+// brackets were measured on every row of each image: the limit cycle rows put 39 to 57 % of their power in side
+// peaks, the gravitational-wave and Bloop rows under 2 % (ENGS 23 class feedback, Sonify P1).
+const SHORT = {
+  limit_cycle: 'Limit cycle, microwave dimer (strong side peaks)',
+  GW150914_H1_whitenbp: 'Gravitational waves, black hole merger (clean peak)',
+  GW150914_template_shifted: 'Gravitational-wave template, GW150914 (clean peak)',
+  bloop: 'Bloop, ocean sound from 1997 (clean peak)',
+  BCTDS_Si: 'Dielectric response of silicon oxide on silicon',
+  logo: 'FitzLab logo', qublitz_sonify: 'Qublitz Sonify logo', Mona_Lisa: 'Mona Lisa',
+};
+const label = e => SHORT[e.name] || e.text || e.name;
+$('#gallery').innerHTML = GALLERY.map((e, i) => [label(e), i]).sort((a, b) => a[0].localeCompare(b[0]))
+  .map(([l, i]) => `<option value="${i}">${esc(l)}</option>`).join('');
+// "Load it" buttons in the challenge text pick an image by name
+function pickImage(name) {
+  const i = GALLERY.findIndex(e => e.name === name); if (i < 0) return;
+  const g = document.querySelector('.seg button[data-mode="gallery"]');
+  $('#gallery').value = i;
+  if (g.getAttribute('aria-pressed') !== 'true') g.click(); else loadGallery(i);   // the Gallery button loads the selected image
+  qlNote('preset', { level: name });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-pick]'); if (b) pickImage(b.dataset.pick); });
 $('#gallery').addEventListener('change', e => { loadGallery(+e.target.value); qlNote('preset', { level: (GALLERY[+e.target.value] || {}).name }); });
 
 /* ---------- outreach: learning panel, events, end-of-activity debrief (web/learning/sonify.js) ---------- */
@@ -357,21 +383,49 @@ setInterval(() => {
   const r = sideShare(); if (r == null) return;
   if (r < 0.1) ch.narrow = true; if (r > 0.4) ch.wide = true;
 }, 300);
+// Exact passing states (each counts a play only once 1.5 s of it has been heard):
+//   listen     any row played. two-rows: two different rows (or rows of two images) played.
+//   octave     a row played with "Modulation frequency [Hz]" within 1.3 Hz of 130.81.
+//   flip       a row played after "Flip horizontally" (an even number of flips, or "Reset image", undoes it).
+//   sidebands  only once the four before it are done: a row the player chose, held for 1 s, with under 10 % of its
+//              power in side peaks, and another with over 40 %.
+// The predictions are asked before the first play of their step and never block it.
+const PICK = (name, text) => `<button type="button" class="ql-btn ql-ghost" style="padding:2px 8px;font-size:12px;margin:4px 2px 0" data-pick="${name}">${text}</button>`;
 if (window.QL && QL.challenges) QL.challenges([
-  { id: 'listen', text: 'Press ▶ on the <b>Audio</b> player and listen. The <i>Row signal</i> plot is the loudness over time.',
+  { id: 'listen', target: '#player',
+    text: 'Press ▶ on the player in the <b>Audio for row …</b> card and listen. The <i>Row … signal</i> plot is the loudness over time.',
+    predict: { q: 'Before you press ▶: where the dashed row on the image is bright, the tone will be…',
+      choices: ['louder', 'higher in pitch', 'lower in pitch', 'shorter'], answer: 0,
+      explain: 'Brightness is the amplitude e(t) of the tone e(t)·cos(2πft). The pitch is f, the same all along the row.' },
     hint: 'The player is in the Audio card on the right. Columns are time, so the tone gets louder where the row is bright.',
+    takeaway: 'The sound is e(t)·cos(2πft). The row\'s brightness e(t) is the loudness and f = 65.41 Hz (the note C2) is the pitch. Columns are time, so a 4 s row plays its pixels from left to right.',
     check: () => ch.heard.length >= 1 },
-  { id: 'two-rows', text: 'Click a different row on the image (or move the <b>Row</b> slider) and play it. Do bright rows sound louder?',
+  { id: 'two-rows', target: '#rowR',
+    text: 'Click a different row on the <b>Grayscale image</b> (or move the <b>Row</b> slider under "Axis controls") and play it. Do bright rows sound louder?',
     hint: 'Brightness is amplitude: a bright row is a loud tone, a dark row a quiet one. The pitch stays the same.',
+    takeaway: 'Only the envelope e(t) changed, so only the loudness pattern changed. The pitch is set by f alone, which is why every row of an image plays the same note.',
     check: () => new Set(ch.heard.map(h => chImg(h.img) + ':' + h.row)).size >= 2 },
-  { id: 'octave', text: 'Set <b>Modulation frequency</b> to 130.81 Hz, double the 65.41 Hz default, and play again.',
+  { id: 'octave', target: '#freq',
+    text: 'Type 130.81 into <b>Modulation frequency [Hz]</b> (under "Axis controls"), double the 65.41 Hz default, and play again.',
+    predict: { q: 'You double the modulation frequency from 65.41 Hz to 130.81 Hz. What will you hear?',
+      choices: ['The same loudness pattern, one octave higher', 'The row played twice as fast', 'The same pitch, twice as loud', 'No change'], answer: 0,
+      explain: 'f is the pitch, and doubling a frequency is one octave. The duration and the brightness pattern are set separately, so the timing and loudness stay the same.' },
     hint: 'The sound is e(t)·cos(2πft), so f is the pitch you hear. Doubling it raises the note one octave (C2 → C3); the loudness pattern is unchanged.',
+    takeaway: 'Doubling f from 65.41 Hz to 130.81 Hz raises the note one octave, from C2 to C3, and the spectrum peak moves with it to 130.81 Hz. The envelope, and so the loudness pattern, did not change.',
     check: () => ch.heard.some(h => Math.abs(h.f - 130.81) <= 1.3) },
-  { id: 'flip', text: 'Press <b>Flip horizontally</b> and play a row. What changed, and what stayed the same?',
+  { id: 'flip', target: '#flip',
+    text: 'Press <b>Flip horizontally</b> (under "Axis controls") and play a row. What changed, and what stayed the same?',
+    predict: { q: 'Before you play the flipped row: what will change?',
+      choices: ['The loud and quiet parts swap ends in time, and the pitch stays', 'The pitch goes down', 'Loud parts become quiet and quiet parts loud', 'Nothing'], answer: 0,
+      explain: 'Flipping left to right reverses the columns, which are time. Brightness, and so loudness, is not inverted, and f is untouched.' },
     hint: 'Columns are time, so flipping plays the loudness pattern backwards. The carrier, and so the pitch, is unchanged.',
+    takeaway: 'Flipping reverses the columns, so the envelope becomes e(T − t), the same loudness pattern played backwards over the T = 4 s row. f is unchanged, so the pitch and the spectrum peak stay where they were.',
     check: () => ch.heard.some(h => h.flipped) },
-  { id: 'sidebands', text: 'Find a row whose spectrum is almost one clean peak, and a row with strong side peaks. Switch images if you need to.',
-    hint: 'A nearly uniform row keeps over 90 % of its power in the carrier peak; big light–dark changes move power into side peaks at f ± their rate. Try a gravitational-wave image for a clean peak and the limit cycle for side peaks.',
+  { id: 'sidebands', target: '#gallery',
+    text: 'Find a row whose spectrum is almost one clean peak (under 10 % of its power in side peaks), and a row with strong side peaks (over 40 %). Stay on each row for a second. The spectrum title shows the share. '
+      + PICK('limit_cycle', 'Load the limit cycle') + ' ' + PICK('GW150914_H1_whitenbp', 'Load a gravitational-wave image'),
+    hint: 'A nearly uniform row keeps over 90 % of its power in the carrier peak; big light–dark changes move power into side peaks at f ± their rate. In the <b>Image</b> list, the gravitational-wave images give a clean peak and the limit cycle strong side peaks.',
+    takeaway: 'Multiplying by cos(2πft) moves the envelope\'s spectrum to f. The row\'s mean brightness becomes the peak at f, and its changes become side peaks at f ± their rate. By Parseval the side peaks hold var(e)/⟨e²⟩ of the power, under 2 % on the gravitational-wave rows and 39 to 57 % on the limit cycle rows.',
     check: () => ch.narrow && ch.wide },
 ]);
 const start = Math.floor(Math.random() * GALLERY.length);
