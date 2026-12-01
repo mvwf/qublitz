@@ -83,10 +83,7 @@ function flagsFromSummary(S, specs) {
   const name = id => specs.TITLES[id] || id;
   Object.keys(S.games).forEach(g => {
     const ev = S.games[g].events || {};
-    if (ev.js_error) flags.push({ kind: 'error', game: g, ref: 'js_error', n: ev.js_error, impact: ev.js_error * 2,
-      title: `${name(g)}: ${ev.js_error} page load${ev.js_error === 1 ? '' : 's'} hit a script error`,
-      evidence: `${ev.js_error} js_error events (the message is never sent).`,
-      fix: 'Open the page with the browser console, reproduce, fix, and add a check to the page\'s engine test.' });
+    jsErrorFlags(g, name(g), ev.js_error || 0, S.games[g].jsErrors).forEach(f => flags.push(f));
     const yes = ev.helpful_yes || 0, no = ev.helpful_no || 0, n = yes + no;
     if (n >= RULES.UNHELPFUL_MIN_VOTES && no / n >= RULES.UNHELPFUL) flags.push({ kind: 'page', game: g, ref: 'helpful', n,
       impact: Math.round(n * gapAbove(no / n, RULES.UNHELPFUL) * 100) / 100,
@@ -95,6 +92,33 @@ function flagsFromSummary(S, specs) {
       fix: 'Read the feedback issues for this page, then watch one new player. Usually the first screen does not say what to do or why.' });
   });
   return flags;
+}
+// Script errors: one flag per place the pages reported (file, line and kind, never the message), e.g.
+// "Spectrogram Explorer script error: spectrogram.html line 812, 5 loads", plus one for loads from page versions that
+// did not say where (before 2026-12).
+const loads = n => `${n} load${n === 1 ? '' : 's'}`;
+function jsErrorWhere(e) {
+  if (e.file === 'other') return 'a script that is not the site\'s (a browser extension or another site)';
+  return `${e.file}${e.line ? ' line ' + e.line : ''}${e.kind === 'rejection' ? ' (unhandled rejection)' : ''}`;
+}
+function jsErrorFlags(g, title, total, places) {
+  const out = [], list = Array.isArray(places) ? places.filter(e => e && e.n > 0 && e.file) : [];
+  let placed = 0;
+  list.forEach(e => {
+    placed += e.n;
+    const own = e.file !== 'other';
+    out.push({ kind: 'error', game: g, ref: 'js_error:' + e.file + ':' + (e.line || 0) + ':' + e.kind, n: e.n, impact: e.n * (own ? 2 : 0.5),
+      title: `${title} script error: ${jsErrorWhere(e)}, ${loads(e.n)}`,
+      evidence: `${e.n} js_error event${e.n === 1 ? '' : 's'} at this place (the message is never sent).`,
+      fix: own ? `Open ${e.file}${e.line ? ' at line ' + e.line : ''} in the version that was live, reproduce, fix, and add a check to the page's engine test.`
+        : 'Usually not ours. Check only if it keeps coming back.' });
+  });
+  const rest = total - placed;
+  if (rest > 0) out.push({ kind: 'error', game: g, ref: 'js_error', n: rest, impact: rest * 2,
+    title: `${title}: ${rest} page load${rest === 1 ? '' : 's'} hit a script error`,
+    evidence: `${rest} js_error events without a place (sent by a page version from before file and line were added; the message is never sent).`,
+    fix: 'Open the page with the browser console, reproduce, fix, and add a check to the page\'s engine test.' });
+  return out;
 }
 function flagsFromIssues(rows) {
   return rows.map(r => {

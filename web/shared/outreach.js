@@ -368,9 +368,30 @@
   const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
     typeof a.x === 'number' && isFinite(a.x) && typeof a.y === 'number' && isFinite(a.y);
 
+  // Where a script error happened, as much as it takes to find it in the repository and nothing more: the file's own
+  // name (no folder, query or hash) when it is one of this site's files, else 'other' (a browser extension, another
+  // site), the line number for a site file, and kind 'error' or 'rejection' (a promise nobody caught). url is the
+  // script's address (ErrorEvent.filename, or the top of a rejection's stack) and base the site's root address.
+  // The message, the stack and the address itself never leave the browser.
+  const JS_FILE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,39}\.(?:html|js)$/;
+  function jsErrorWhere(url, line, kind, base) {
+    const out = { file: 'other', kind: kind === 'rejection' ? 'rejection' : 'error' };
+    if (typeof url !== 'string' || typeof base !== 'string' || !base || !url.startsWith(base)) return out;
+    const name = url.slice(base.length).replace(/[?#].*$/, '').split('/').pop() || 'index.html';
+    if (!JS_FILE.test(name)) return out;
+    out.file = name;
+    if (Number.isInteger(line) && line > 0 && line <= 1e6) out.line = line;
+    return out;
+  }
+  // The script address and line at the top of an error's stack (Chrome "at f (url:12:5)", Firefox and Safari "f@url:12:5").
+  function stackTop(stack) {
+    const m = /((?:https?|file):\/\/[^\s()@]+?):(\d+)(?::\d+)?\)?(?:\s|$)/m.exec(typeof stack === 'string' ? stack : '');
+    return m ? { url: m[1], line: +m[2] } : { url: '', line: 0 };
+  }
+
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
     if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
-      panelAnchor, panelPlace, panelAnchorOk, panelCorner, hintShown, rectsOverlap, withinTol, predictCheck, parseNum, nearMiss, fmtTol };
+      panelAnchor, panelPlace, panelAnchorOk, panelCorner, hintShown, rectsOverlap, withinTol, predictCheck, parseNum, nearMiss, fmtTol, jsErrorWhere, stackTop };
     return;
   }
 
@@ -401,7 +422,7 @@
   const dev = () => (root.matchMedia && root.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'desktop';
   // Page version, stamped into outreach-config.js by the Pages build (scripts/stamp_build.py): the date and
   // commit of the last change to this page's own files, e.g. '2026-11-05+1a2b3c4'. Falls back to the site commit.
-  let pagePath = '';
+  let pagePath = '', siteBase = '';   // siteBase: the site's root address, from this script's own (detectGame)
   const gv = () => {
     const B = root.QUBLITZ_BUILD; if (!B) return '';
     return (B.pages && B.pages[pagePath]) || B.sha || '';
@@ -478,8 +499,10 @@
   function detectGame() {
     const me = doc.currentScript, list = root.QL_GAMES || [];
     let path = root.QUBLITZ_PATH;
-    if (path == null && me && me.src) {
-      const base = me.src.replace(/shared\/outreach\.js(?:[?#].*)?$/, '');
+    const at = me && me.src ? /^(.*\/)shared\/outreach\.js(?:[?#].*)?$/.exec(me.src) : null;
+    if (at) siteBase = at[1];
+    if (path == null && siteBase) {
+      const base = siteBase;
       path = location.href.startsWith(base) ? location.href.slice(base.length).replace(/[?#].*$/, '') : '';
     }
     path = (path || '').replace(/^index\.html$/, '');
@@ -841,9 +864,16 @@ button.ql-play:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
     const foot = doc.querySelector('footer.qfund') || Array.from(doc.querySelectorAll('body > footer')).pop();
     if (foot) foot.prepend(box); else doc.body.append(el('footer', {}, box));
   }
-  // A script error counts once per page load as js_error. The message never leaves the browser.
+  // A script error, or a promise rejection nobody caught, counts once per page load as js_error, with only the site
+  // file's name, the line and the kind (jsErrorWhere). The message, the stack and the address never leave the browser.
   let jsErrorSent = false;
-  root.addEventListener('error', () => { if (!jsErrorSent) { jsErrorSent = true; event('js_error'); } });
+  const jsError = (url, line, kind) => {
+    if (jsErrorSent) return;
+    jsErrorSent = true;
+    event('js_error', jsErrorWhere(url, line, kind, siteBase));
+  };
+  root.addEventListener('error', e => jsError(e && e.filename, e && e.lineno, 'error'));
+  root.addEventListener('unhandledrejection', e => { const t = stackTop(e && e.reason && e.reason.stack); jsError(t.url, t.line, 'rejection'); });
 
   // ── Challenges: live goals that tick off from the page's own state ───────────────────────────────────
   let chAll = [], chList = [], chBox = null, chDone = new Set(), chEarly = new Set(), chTimer = 0, chOpts = {}, chSince = 0, chCur = null, chStarted = new Set();

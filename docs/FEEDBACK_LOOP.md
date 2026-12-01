@@ -14,7 +14,10 @@ The outreach kit (`web/shared/outreach.js`) adds "Was this page useful?" to the 
   listed on the [privacy page](https://mvwf.github.io/qublitz/privacy.html). Nothing typed is sent.
 * **Suggest a change** opens the public Feedback issue form (`.github/ISSUE_TEMPLATE/feedback.yml`) with the page's
   link, including its settings, and the page version filled in. Email is offered beside it.
-* **Script errors** count once per page load as `js_error`. The message never leaves the browser.
+* **Script errors** count once per page load as `js_error`, uncaught errors and unhandled promise rejections alike. The event says
+  where and nothing more: the site file's own name (or `other` for anything that is not the site's), the line, and `error` or
+  `rejection`. The message, the stack and the address never leave the browser. The digest then reads like
+  "Spectrogram Explorer script error: spectrogram.html line 812, 5 loads".
 
 Questions, levels, ratings and stops keep flowing to the [outreach dashboard](https://mvwf.github.io/qublitz/outreach/dashboard.html) as before.
 

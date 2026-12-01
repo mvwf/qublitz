@@ -408,5 +408,37 @@ check('the published site is not a test host', !kit.isTestHost('mvwf.github.io',
   check('fx: dominantColor reports the colour and samples with a step', fx.dominantColor(black).rgba.join() === '0,0,0,255' && fx.dominantColor(black, 10).n === 600);
 }
 
+// script errors: where, never what (js_error carries a site file name, a line and a kind, and nothing else)
+{
+  const B = 'https://mvwf.github.io/qublitz/', W = kit.jsErrorWhere;
+  const w1 = W(B + 'courses/engs23/spectrogram.html?rec=gong&N=4096#top', 812, 'error', B);
+  check('js_error: a site file keeps only its own name, the line and the kind', JSON.stringify(w1) === JSON.stringify({ file: 'spectrogram.html', kind: 'error', line: 812 }), JSON.stringify(w1));
+  check('js_error: the query, hash and folders never travel', !/rec=|gong|#|courses|engs23|https/.test(JSON.stringify(w1)));
+  check('js_error: a file that is not the site\'s is "other", with no line', JSON.stringify(W('chrome-extension://abcdef/inject.js', 3, 'error', B)) === JSON.stringify({ file: 'other', kind: 'error' }) &&
+    W('https://evil.example/qublitz/x.js', 3, 'error', B).file === 'other' && W('', 0, 'error', B).file === 'other' && W(B + 'x.js', 3, 'error', '').file === 'other');
+  check('js_error: odd names and lines are dropped', W(B + 'shared/' + 'a'.repeat(60) + '.js', 2, 'error', B).file === 'other' && W(B + 'shared/a b.js', 2, 'error', B).file === 'other' &&
+    W(B + 'data.json', 2, 'error', B).file === 'other' && !('line' in W(B + 'x.js', -4, 'error', B)) && !('line' in W(B + 'x.js', 2.5, 'error', B)) && !('line' in W(B + 'x.js', 1e7, 'error', B)));
+  check('js_error: the kind is error or rejection, nothing else', W(B + 'x.js', 1, 'rejection', B).kind === 'rejection' && W(B + 'x.js', 1, 'Uncaught TypeError: name Jo', B).kind === 'error');
+  check('js_error: the site root reads as index.html', W(B, 9, 'error', B).file === 'index.html');
+  const st = kit.stackTop('TypeError: Cannot read properties of undefined (reading \'0\')\n    at inferno (' + B + 'courses/engs23/spectrogram.html:260:14)\n    at draw (' + B + 'courses/engs23/spectrogram.html:470:9)');
+  check('js_error: a rejection is placed by the top of its stack (Chrome)', st.url === B + 'courses/engs23/spectrogram.html' && st.line === 260, JSON.stringify(st));
+  const sf = kit.stackTop('draw@' + B + 'courses/engs23/drum-engine.js:40:3\n@' + B + 'x.js:1:1');
+  check('js_error: and the same in Firefox and Safari', sf.url === B + 'courses/engs23/drum-engine.js' && sf.line === 40 && kit.stackTop(undefined).url === '' && kit.stackTop('no frames').line === 0);
+  const ce = kit.cleanEvent('spectrogram', 'js_error', Object.assign({ depth: 'student' }, w1), ctx);
+  check('js_error: the event sends file, line and kind as one-word fields', ce.x.file === 'spectrogram.html' && ce.x.line === 812 && ce.x.kind === 'error' && Object.keys(ce.x).sort().join() === 'depth,file,kind,line', JSON.stringify(ce.x));
+  const jr = gs.cleanEventRow({ game: 'spectrogram', ev: 'js_error', day: '2026-12-02', gv: 'v1', x: { file: 'spectrogram.html', line: 812, kind: 'error' } }, now);
+  const jx = gs.cleanEventRow({ game: 'spectrogram', ev: 'js_error', day: '2026-12-02', gv: 'v1', x: { file: '../../a b.html', line: 1.5, kind: 'Cannot read x', depth: 'student' } }, now);
+  const jo = gs.cleanEventRow({ game: 'spectrogram', ev: 'js_error', day: '2026-12-02', gv: 'v1', x: { file: 'other', line: 77, kind: 'rejection' } }, now);
+  check('js_error: the collector stores file, line and kind', JSON.stringify(JSON.parse(jr[11])) === JSON.stringify({ file: 'spectrogram.html', line: 812, kind: 'error' }), jr[11]);
+  check('js_error: the collector drops a bad file, line or kind, and the line of "other"', jx[11] === JSON.stringify({ depth: 'student' }) && jo[11] === JSON.stringify({ file: 'other', kind: 'rejection' }), jx[11] + ' ' + jo[11]);
+  const old = gs.cleanEventRow({ game: 'spectrogram', ev: 'js_error', day: '2026-12-02', gv: 'v1' }, now);
+  const SJ = gs.summarize([jr, jr, jo, old, gs.cleanEventRow({ game: 'drum', ev: 'js_error', day: '2026-12-02', gv: 'v1', x: { file: 'drum-head.html', line: 5, kind: 'rejection' } }, now)], [], [], 30, now, { from: '2026-12-01' });
+  const JS = SJ.games.spectrogram.jsErrors;
+  check('js_error: the summary counts loads per file, line and kind, most first', SJ.games.spectrogram.events.js_error === 4 && JS.length === 2 &&
+    JS[0].file === 'spectrogram.html' && JS[0].line === 812 && JS[0].kind === 'error' && JS[0].n === 2 && JS[1].file === 'other' && JS[1].line === 0 && JS[1].n === 1 &&
+    SJ.games.drum.jsErrors[0].kind === 'rejection', JSON.stringify(JS));
+  check('js_error: games with no placed errors have no jsErrors', !('jsErrors' in (SJ.games.spectrogram && summ([gs.cleanEventRow({ game: 'rider', ev: 'open' }, now)], [], [], 30, now).games.rider)));
+}
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');
 process.exit(fails ? 1 : 0);
