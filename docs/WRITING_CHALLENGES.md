@@ -22,7 +22,7 @@ A challenge is one entry in the list a page passes to `QL.challenges` (in `web/s
 |---|---|
 | `id` | Lowercase letters, digits and hyphens, at most 32 characters. Never rename it later, because usage counts are grouped by it. |
 | `text` | The goal, ending in a question that makes the player look at the result. One or two sentences. Basic HTML (`<b>`, `<sub>`) is fine. |
-| `hint` | Shown after 40 seconds stuck. It says how to do it **and why the result comes out as it does**, with the equation that explains it. |
+| `hint` | Shown when the player presses **Show hint** under the step (or, if the page reports a failed attempt with `QL.challengeMiss(id)`, after that attempt). It never pops up on a timer. It says how to do it **and why the result comes out as it does**, with the equation that explains it. |
 | `check()` | Returns `true` once the goal is met. It reads the page's own state (variables, sliders, results), never the screen. |
 | `depth` | Optional: who sees it. `'curious'`, `'student+'`, `'engineer+'`, `'-student'` and so on (see the Depth section of `outreach.js`). Leave it out for everyone. |
 
@@ -44,7 +44,7 @@ Challenges tick off in order, and the page remembers finished ones in the player
 1. Fork <https://github.com/mvwf/qublitz> and find the page's `QL.challenges([...])` list (search the page's `.html` file).
 2. Add your challenge where it fits the order, from easiest to hardest.
 3. Run the page locally (`cd web && python3 -m http.server`), load it fresh, and check that your challenge starts unticked, ticks when it
-   should, and shows its hint.
+   should, and that Show hint opens its hint.
 4. Run the tests (`node web/shared/tests/outreach.test.js`, plus the page's engine test if it has one).
 5. Open a pull request against `main`. Include: what the challenge teaches, the depth it is for, and how you checked every number.
 

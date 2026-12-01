@@ -174,7 +174,7 @@ html.retro .ql-ch{background:${p.bg2};color:${p.ink};border-color:${p.accent};fo
 html.retro .ql-ch>button.ql-ch-head{color:${p.gold}} html.retro .ql-ch-bar{background:${p.line}} html.retro .ql-ch-bar i{background:${p.accent}}
 html.retro .ql-ch li{border-color:${p.line}} html.retro .ql-ch li .ql-ck{border-color:${p.dim};color:${p.onAccent}}
 html.retro .ql-ch li.done .ql-ck{background:${p.green};border-color:${p.green}} html.retro .ql-ch li.done .ql-ct{color:${p.dim}}
-html.retro .ql-ch .ql-hint{background:${p.gold}22;color:${p.ink}} html.retro .ql-ch .ql-ch-foot{color:${p.dim}} html.retro .ql-ch .ql-ch-foot button{color:${p.accent}}
+html.retro .ql-ch .ql-hint{background:${p.gold}22;color:${p.ink}} html.retro .ql-ch .ql-ch-foot{color:${p.dim}} html.retro .ql-ch .ql-ch-foot button{color:${p.accent}} html.retro .ql-ch .ql-ch-acts button{color:${p.accent}}
 /* PageKit guided tours */
 html.retro .gd-panel{background:${p.panel};border-color:${p.accent};box-shadow:0 0 22px ${p.accent}22}
 html.retro .gd-head b{font-family:${BODY};font-weight:700;font-size:14px;color:${p.accent}}

@@ -43,6 +43,17 @@ const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
     !kit.panelAnchorOk({ h: 'l', x: '1', v: 't', y: 1 }) && !kit.panelAnchorOk({ h: 'l', x: NaN, v: 'b', y: 1 }));
 }
 
+// hints open on request, never on a timer unless the page asks
+{
+  const H = kit.hintShown, base = { hasHint: true, opened: undefined, misses: 0, missHint: 1, hintAfter: null, secs: 600 };
+  check('hint: closed by default, even after 10 minutes on the step', !H(base));
+  check('hint: the Show hint button opens it and Hide hint closes it', H({ ...base, opened: true }) && !H({ ...base, opened: false, misses: 5 }));
+  check('hint: opens by itself after a reported failed attempt', !H({ ...base, misses: 0 }) && H({ ...base, misses: 1 }) && !H({ ...base, misses: 1, missHint: 2 }) && H({ ...base, misses: 2, missHint: 2 }));
+  check('hint: hintAfterMisses 0 turns the miss rule off', !H({ ...base, misses: 9, missHint: 0 }));
+  check('hint: a page that sets hintAfter keeps its timer', !H({ ...base, hintAfter: 60, secs: 59 }) && H({ ...base, hintAfter: 60, secs: 61 }));
+  check('hint: a step without a hint shows none', !H({ ...base, hasHint: false, opened: true }) && !H(null));
+}
+
 // concept maps: only vocabulary ids and relations survive, in the browser and on the server, and the two lists match
 {
   const V = require(path.join(root, 'web/learning/concepts.js'));

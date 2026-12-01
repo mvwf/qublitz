@@ -52,9 +52,15 @@
  *                               call QL.challengeDone(id) instead). Done ones are remembered in this browser only.
  *                               The current one sends level_start and each completion a level_complete, both
  *                               with level 'c:<id>' (value = how many are done), so the dashboard's level table shows how far people get. The hint
- *                               appears after opts.hintAfter seconds (default 40) on the current challenge.
- *                               opts: { title, hintAfter, done(message) } — the final one offers the debrief.
+ *                               is shown when the player presses "Show hint" under the current challenge (logged as a
+ *                               'hint' event with level 'c:<id>'). It never pops up on a timer unless the page asks:
+ *                               opts.hintAfter = seconds on the step before it opens by itself (off by default), and
+ *                               opts.hintAfterMisses = failed attempts (reported with QL.challengeMiss) before it opens
+ *                               by itself (default 1; 0 turns that off).
+ *                               opts: { title, hintAfter, hintAfterMisses, done(message) } — the final one offers the debrief.
  *   QL.challengeDone(id)        mark a challenge done from page code (for things a check() cannot see, e.g. a sound played)
+ *   QL.challengeMiss(id)        the player tried challenge id and got it wrong (a wrong answer, a fit that does not lock).
+ *                               Counted per step for this page load. Returns the count. Ignored unless id is the current step.
  *   The tracker can be dragged by its header (mouse, pen or touch; arrow keys move it while the header has focus,
  *   Home puts it back). A click without a drag still folds it. Where it was left is remembered per page in this
  *   browser ('ql_ch:<id>:pos', by its nearest corner, so it grows away from the edge it sits against) and it is
@@ -227,12 +233,20 @@
     left = Math.max(g, Math.min(left, vw - w - g)); top = Math.max(g, Math.min(top, vh - h - g));
     return { left: Math.round(left), top: Math.round(top) };
   }
+  // Is the current step's hint open? Only on request, unless the page opted into opening it after a failed attempt
+  // (s.misses ≥ s.missHint > 0) or after s.hintAfter seconds on the step (s.secs, the time so far).
+  function hintShown(s) {
+    if (!s || !s.hasHint) return false;
+    if (s.opened != null) return !!s.opened;              // the player's own choice (Show hint / Hide hint) wins
+    if (s.missHint > 0 && s.misses >= s.missHint) return true;
+    return typeof s.hintAfter === 'number' && s.hintAfter >= 0 && s.secs >= s.hintAfter;
+  }
   const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
     typeof a.x === 'number' && isFinite(a.x) && typeof a.y === 'number' && isFinite(a.y);
 
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
     if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
-      panelAnchor, panelPlace, panelAnchorOk };
+      panelAnchor, panelPlace, panelAnchorOk, hintShown };
     return;
   }
 
@@ -434,6 +448,9 @@
 .ql-ch li .ql-ck{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid #9fb3a9;box-sizing:border-box;margin-top:1px;text-align:center;font:700 11px/14px Helvetica,Arial,sans-serif;color:#fff}
 .ql-ch li.done .ql-ck{background:#00693e;border-color:#00693e}.ql-ch li.done .ql-ct{color:#5a6b63;text-decoration:line-through;text-decoration-color:#9fb3a9}
 .ql-ch li.now .ql-ct{font-weight:600}.ql-ch li.later{opacity:.75}
+.ql-ch .ql-ch-acts{display:flex;flex-wrap:wrap;gap:4px 12px;margin:3px 0 0;font-size:12.5px;font-weight:400}
+.ql-ch .ql-ch-acts button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:24px}
+.ql-ch .ql-ch-acts button:focus-visible{outline:3px solid #ffd166;outline-offset:2px;border-radius:3px}
 .ql-ch .ql-hint{margin:3px 0 0;padding:4px 8px;border-radius:6px;background:#fff6d6;font-size:12.5px;font-weight:400;text-decoration:none}
 .ql-ch .ql-ch-foot{display:flex;justify-content:space-between;gap:8px;padding:2px 12px 8px;font-size:12px;color:#5a6b63}
 .ql-ch .ql-ch-foot button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
@@ -676,6 +693,28 @@
   // Dragging the tracker by its header. chPos is null until the visitor moves it; the stylesheet's bottom-left spot
   // applies until then.
   let chPos = null, chNoClick = false, chRO = null;
+  // Hints: opened or closed by the player (id → true/false) and failed attempts reported by the page, this page load only.
+  const chHintOpen = new Map(), chMisses = new Map();
+  function chHintState(c) {
+    return { hasHint: !!(c && c.hint), opened: c ? chHintOpen.get(c.id) : null, misses: c ? chMisses.get(c.id) || 0 : 0,
+      missHint: chOpts.hintAfterMisses != null ? +chOpts.hintAfterMisses : 1,
+      hintAfter: typeof chOpts.hintAfter === 'number' ? chOpts.hintAfter : null, secs: (performance.now() - chSince) / 1000 };
+  }
+  function chToggleHint(c) {
+    const open = !hintShown(chHintState(c));
+    chHintOpen.set(c.id, open);
+    if (open) event('hint', { level: 'c:' + c.id, value: chDone.size });
+    chDraw();
+    const b = chBox && chBox.querySelector('.ql-hint-btn'); if (b) b.focus();
+  }
+  function challengeMiss(id) {
+    const c = chNext();
+    if (!c || c.id !== id) return 0;
+    const was = hintShown(chHintState(c)), n = (chMisses.get(id) || 0) + 1;
+    chMisses.set(id, n);
+    if (!was && hintShown(chHintState(c))) { event('hint', { level: 'c:' + id, value: chDone.size, auto: true }); chDraw(); }
+    return n;
+  }
   // the viewport without scrollbars (in quirks mode, which some pages are in, the body reports it, not <html>)
   const vwh = () => { const v = (doc.compatMode === 'BackCompat' && doc.body) || doc.documentElement; return [v.clientWidth || root.innerWidth, v.clientHeight || root.innerHeight]; };
   function chSetXY(p) { const s = chBox.style; s.left = p.left + 'px'; s.top = p.top + 'px'; s.right = 'auto'; s.bottom = 'auto'; }
@@ -764,8 +803,7 @@
       // shows which challenge people stop on.
       if (cur && !chStarted.has(cur.id)) { chStarted.add(cur.id); event('level_start', { level: 'c:' + cur.id, value: chDone.size }); }
     }
-    const hintAfter = (chOpts.hintAfter != null ? chOpts.hintAfter : 40) * 1000;
-    const showHint = cur && cur.hint && performance.now() - chSince > hintAfter;
+    const showHint = hintShown(chHintState(cur));
     const min = chBox.classList.contains('ql-min');
     const head = el('button', { class: 'ql-ch-head', type: 'button', 'aria-expanded': String(!min), title: 'Click to fold or unfold. Drag to move (or use the arrow keys, Home puts it back).',
       onkeydown: chHeadKey, onclick: () => {
@@ -780,6 +818,8 @@
       ol.append(el('li', { class: done ? 'done' : now ? 'now' : 'later' },
         el('span', { class: 'ql-ck', 'aria-hidden': 'true' }, done ? '✓' : ''),
         el('span', { class: 'ql-ct' }, el('span', { html: c.text }), done ? el('span', { class: 'ql-sr', style: 'position:absolute;left:-9999px' }, ' (done)') : null,
+          now && c.hint ? el('div', { class: 'ql-ch-acts' },
+            el('button', { type: 'button', class: 'ql-hint-btn', 'aria-expanded': String(showHint), onclick: () => chToggleHint(c) }, showHint ? 'Hide hint' : '💡 Show hint')) : null,
           now && showHint ? el('div', { class: 'ql-hint', html: '💡 ' + c.hint }) : null)));
     });
     if (n === N) chBox.classList.add('ql-all');
@@ -801,8 +841,8 @@
       // In order only: a later challenge can be met by accident, but it ticks once the earlier ones are done.
       if (ok && c === chNext()) { chMark(c.id); changed = true; } else if (ok) chEarly.add(c.id);
     }
-    const cur = chNext(), hintAfter = (chOpts.hintAfter != null ? chOpts.hintAfter : 40) * 1000;
-    const sig = `${chDone.size}|${cur && cur.id}|${!!(cur && cur.hint && performance.now() - chSince > hintAfter)}|${chBox.classList.contains('ql-min')}`;
+    const cur = chNext();
+    const sig = `${chDone.size}|${cur && cur.id}|${hintShown(chHintState(cur))}|${chBox.classList.contains('ql-min')}`;
     if (changed || sig !== chBox._sig) chDraw();
   }
   function chMark(id) {
@@ -824,7 +864,7 @@
     if (chList.some(x => x.id === id)) chEarly.add(id);
     return false;
   }
-  function chReset() { chDone = new Set(); store.set(chKey(), '[]'); chEarly = new Set(); if (chBox) chBox.classList.remove('ql-all'); chDraw(); }
+  function chReset() { chHintOpen.clear(); chMisses.clear(); chDone = new Set(); store.set(chKey(), '[]'); chEarly = new Set(); if (chBox) chBox.classList.remove('ql-all'); chDraw(); }
 
   // ── The frontier board (ErrorSweeper's code designs) ─────────────────────────────────────────────────────
   // submitDesign sends a design (blocked on test hosts, opt-out, DNT and offline like everything else);
@@ -852,7 +892,7 @@
       .then(j => (j && Array.isArray(j.designs) ? j.designs : [])).catch(() => []);
   }
 
-  root.QL = { depth, setDepth, onDepth, atDepth, progress, DEPTHS, challenges, challengeDone, submitDesign, frontier, submitMap, mapBoard, explored, event, context, answer, answered: id => answered.has(id), addItems, labLink, toLab, learning, panel, showQuiz, offerQuiz, enabled, optOut, code,
+  root.QL = { depth, setDepth, onDepth, atDepth, progress, DEPTHS, challenges, challengeDone, challengeMiss, submitDesign, frontier, submitMap, mapBoard, explored, event, context, answer, answered: id => answered.has(id), addItems, labLink, toLab, learning, panel, showQuiz, offerQuiz, enabled, optOut, code,
               get game() { return game; }, get spec() { return spec; },
               _clean: { redact, cleanEvent, cleanQuiz } };
 
