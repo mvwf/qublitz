@@ -47,7 +47,7 @@
  *   QL.labLink(query)           URL of the Virtual Qubit Lab with ?from=<this page> (plus your query)
  *   QL.toLab(anchor, query)     the same, set on a link, counting the click as a to_lab event
  *   QL.challenges(list, opts)   live goals for an explore page: a small tracker ("Challenges 1/3") that ticks each
- *                               one off from the page's own state. list = [{ id, text, hint?, check?() }], where
+ *                               one off from the page's own state. list = [{ id, text, hint?, target?, check?() }], where
  *                               check() returns true once done (polled ~3×/s, errors count as not done; omit it and
  *                               call QL.challengeDone(id) instead). Done ones are remembered in this browser only.
  *                               The current one sends level_start and each completion a level_complete, both
@@ -58,6 +58,12 @@
  *                               opts.hintAfterMisses = failed attempts (reported with QL.challengeMiss) before it opens
  *                               by itself (default 1; 0 turns that off).
  *                               opts: { title, hintAfter, hintAfterMisses, done(message) } — the final one offers the debrief.
+ *                               target: a CSS selector for the control the step names (e.g. '#fileSel'). The current
+ *                               step then shows a "Show me" link that opens any closed <details> around it, scrolls
+ *                               it to the middle of the screen, focuses it and outlines it for 2.5 s (no animation
+ *                               and no smooth scroll under prefers-reduced-motion). The link is left out while the
+ *                               selector matches nothing. If the tracker would cover the control it folds. Logged as
+ *                               a 'show_me' event with level 'c:<id>'.
  *   QL.challengeDone(id)        mark a challenge done from page code (for things a check() cannot see, e.g. a sound played)
  *   QL.challengeMiss(id)        the player tried challenge id and got it wrong (a wrong answer, a fit that does not lock).
  *                               Counted per step for this page load. Returns the count. Ignored unless id is the current step.
@@ -241,12 +247,14 @@
     if (s.missHint > 0 && s.misses >= s.missHint) return true;
     return typeof s.hintAfter === 'number' && s.hintAfter >= 0 && s.secs >= s.hintAfter;
   }
+  // Do two rects ({ left, top, right, bottom }) overlap? (Show me folds the tracker if it would cover the control.)
+  const rectsOverlap = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const panelAnchorOk = a => !!a && (a.h === 'l' || a.h === 'r') && (a.v === 't' || a.v === 'b') &&
     typeof a.x === 'number' && isFinite(a.x) && typeof a.y === 'number' && isFinite(a.y);
 
   if (typeof root.document === 'undefined') {           // Node: export the pure parts for the tests
     if (typeof module !== 'undefined') module.exports = { redact, cleanEvent, cleanQuiz, cleanExtra, cleanDesign, cleanMap, isTestHost, pickQuiz, depthMatch, DEPTHS,
-      panelAnchor, panelPlace, panelAnchorOk, hintShown };
+      panelAnchor, panelPlace, panelAnchorOk, hintShown, rectsOverlap };
     return;
   }
 
@@ -451,6 +459,9 @@
 .ql-ch .ql-ch-acts{display:flex;flex-wrap:wrap;gap:4px 12px;margin:3px 0 0;font-size:12.5px;font-weight:400}
 .ql-ch .ql-ch-acts button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:24px}
 .ql-ch .ql-ch-acts button:focus-visible{outline:3px solid #ffd166;outline-offset:2px;border-radius:3px}
+.ql-showme{outline:3px solid #ffd166 !important;outline-offset:3px !important;border-radius:4px;animation:qlshow 1.2s ease-in-out 2}
+@keyframes qlshow{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,0)}50%{box-shadow:0 0 0 8px rgba(255,209,102,.55)}}
+@media (prefers-reduced-motion: reduce){.ql-showme{animation:none}}
 .ql-ch .ql-hint{margin:3px 0 0;padding:4px 8px;border-radius:6px;background:#fff6d6;font-size:12.5px;font-weight:400;text-decoration:none}
 .ql-ch .ql-ch-foot{display:flex;justify-content:space-between;gap:8px;padding:2px 12px 8px;font-size:12px;color:#5a6b63}
 .ql-ch .ql-ch-foot button{font:inherit;color:#00693e;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
@@ -707,6 +718,24 @@
     chDraw();
     const b = chBox && chBox.querySelector('.ql-hint-btn'); if (b) b.focus();
   }
+  // "Show me": bring the control a step names into view and outline it for a moment.
+  const reducedMotion = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function chFind(sel) { if (!sel) return null; try { return doc.querySelector(sel); } catch (e) { return null; } }
+  function showMe(c) {
+    const t = chFind(c && c.target); if (!t) return false;
+    for (let d = t.parentElement && t.parentElement.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) d.open = true;
+    const calm = reducedMotion();
+    t.scrollIntoView({ block: 'center', inline: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    t.classList.remove('ql-showme'); void t.offsetWidth; t.classList.add('ql-showme');
+    clearTimeout(t._qlShow); t._qlShow = setTimeout(() => t.classList.remove('ql-showme'), 2500);
+    if (t.matches('a[href],button,input,select,textarea,[tabindex]') && !t.disabled) { try { t.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
+    // once the scroll settles, fold the tracker if it sits on top of the control (it stays folded until unfolded)
+    setTimeout(() => {
+      if (chBox && !chBox.classList.contains('ql-min') && rectsOverlap(chBox.getBoundingClientRect(), t.getBoundingClientRect())) { chBox.classList.add('ql-min'); chDraw(); }
+    }, calm ? 60 : 700);
+    event('show_me', { level: 'c:' + c.id, value: chDone.size });
+    return true;
+  }
   function challengeMiss(id) {
     const c = chNext();
     if (!c || c.id !== id) return 0;
@@ -818,8 +847,9 @@
       ol.append(el('li', { class: done ? 'done' : now ? 'now' : 'later' },
         el('span', { class: 'ql-ck', 'aria-hidden': 'true' }, done ? '✓' : ''),
         el('span', { class: 'ql-ct' }, el('span', { html: c.text }), done ? el('span', { class: 'ql-sr', style: 'position:absolute;left:-9999px' }, ' (done)') : null,
-          now && c.hint ? el('div', { class: 'ql-ch-acts' },
-            el('button', { type: 'button', class: 'ql-hint-btn', 'aria-expanded': String(showHint), onclick: () => chToggleHint(c) }, showHint ? 'Hide hint' : '💡 Show hint')) : null,
+          now && (c.hint || chFind(c.target)) ? el('div', { class: 'ql-ch-acts' },
+            chFind(c.target) ? el('button', { type: 'button', class: 'ql-showme-btn', onclick: () => showMe(c) }, '👉 Show me') : null,
+            c.hint ? el('button', { type: 'button', class: 'ql-hint-btn', 'aria-expanded': String(showHint), onclick: () => chToggleHint(c) }, showHint ? 'Hide hint' : '💡 Show hint') : null) : null,
           now && showHint ? el('div', { class: 'ql-hint', html: '💡 ' + c.hint }) : null)));
     });
     if (n === N) chBox.classList.add('ql-all');
@@ -830,7 +860,12 @@
       n ? el('button', { type: 'button', onclick: chReset }, 'Start over') : el('span', {}, 'Ticks off as you explore'));
     chBox.replaceChildren(head, ol, foot);
     chPlace();
-    chBox._sig = `${n}|${cur && cur.id}|${showHint}|${min}`;
+    chBox._sig = chSig();
+  }
+  // what the tracker shows; it is redrawn whenever this changes
+  function chSig() {
+    const cur = chNext();
+    return `${chDone.size}|${cur && cur.id}|${hintShown(chHintState(cur))}|${chBox.classList.contains('ql-min')}|${!!(cur && chFind(cur.target))}`;
   }
   function chPoll() {
     if (!chBox || !chBox.isConnected) return;
@@ -841,9 +876,7 @@
       // In order only: a later challenge can be met by accident, but it ticks once the earlier ones are done.
       if (ok && c === chNext()) { chMark(c.id); changed = true; } else if (ok) chEarly.add(c.id);
     }
-    const cur = chNext();
-    const sig = `${chDone.size}|${cur && cur.id}|${hintShown(chHintState(cur))}|${chBox.classList.contains('ql-min')}`;
-    if (changed || sig !== chBox._sig) chDraw();
+    if (changed || chSig() !== chBox._sig) chDraw();
   }
   function chMark(id) {
     if (chDone.has(id) || !chList.some(c => c.id === id)) return false;
