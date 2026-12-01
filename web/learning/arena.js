@@ -202,3 +202,139 @@ if (window.QL) QL.learning({
     return context.apply(this, arguments);
   };
 })();
+
+// "Predict first" card for the training missions (ENGS 23 class feedback, lessons G5 and G1). When a mission's brief
+// comes up, a card beside the board asks one prediction about what the mission is about to show, with four choices.
+// Any answer counts and none blocks the mission (SPACE or a click on the board still starts it). The answer is
+// revealed with its reason as soon as it is picked, and when the mission is cleared the same card turns into a
+// "Why it works" takeaway that ties the result to the equation behind it. Every number below was checked against the
+// game's own DuelCore (see the PR that added it). Like the cards above, it only listens to QL.context and never
+// touches the game's state or timing. Predictions are recorded through QL.answer as items 'predict-m1' … 'predict-m7'.
+(function () {
+  const Q = window.QL;
+  if (!Q || typeof Q.context !== 'function' || typeof Q.answer !== 'function' || !Q.spec || typeof document === 'undefined') return;
+  const wrap = document.getElementById('canvas-wrap'); if (!wrap) return;
+  const P = [
+    { objective: 'born',
+      q: 'Sage starts at |0⟩. If you press MEASURE right now, what is your chance of winning?',
+      choices: ['0%', '50%', '100%', 'It depends on where Sage is in the arena'], answer: 0,
+      explain: 'P(1) = (1 − z)/2, and |0⟩ sits at the top of the sphere, z = +1, so P(1) = 0. The X-beam has to turn Sage first.',
+      take: 'A full charge is a π pulse, and from |0⟩ P(1) = sin²(θ/2) = 1 at θ = π. Even with a ±11° aim error it is about 99%. MEASURE then gave |1⟩ with exactly the probability on the HUD. That is the Born rule, and a miss would have reset Sage to |0⟩.' },
+    { objective: 'decohere',
+      q: 'Sage starts at |1⟩, 100%. Outside the red hotspots T₁ = 90 s. What will Sage read after 20 s if it stays out of the hotspots?',
+      choices: ['About 80%', 'About 0%', 'About 50%', 'Still 100% until it enters a hotspot'], answer: 0,
+      explain: 'T₁ relaxation gives P(1) = e^(−t/T₁) = e^(−20/90) ≈ 0.80. The charge leaks away the whole time, but slowly out here.',
+      take: 'P(1) fell as e^(−t/T₁). Out here T₁ = 90 s, so 20 s cost about 20%. Inside a hotspot T₁ = 4 s, and 4 s there leaves only e^(−1) ≈ 37%. An excited qubit is always running down, which is why real experiments measure in a time short compared with T₁.' },
+    { objective: 'entangle',
+      q: 'You are at |+⟩ and fire the coupler (E) at Sage, which is at |0⟩. Sage now reads 50%. If a MEASURE finds Sage in |1⟩, what does your own qubit hold?',
+      choices: ['|1⟩ as well, the pair collapses together', '|0⟩, entangled qubits always come out opposite', 'Still 50%, your qubit was not measured', '|+⟩, where it was before'], answer: 0,
+      explain: 'The CNOT turns |+⟩|0⟩ into (|00⟩ + |11⟩)/√2. Only |00⟩ and |11⟩ are left, so finding Sage in |1⟩ leaves you in |1⟩ too.',
+      take: 'From |+⟩|0⟩ the CNOT made (|00⟩ + |11⟩)/√2. Each half alone reads 50%, yet the two results always match, so one MEASURE settled both. Pulsing your half cannot change Sage’s 50% (no signalling), it only swaps MATCH and OPPOSITE.' },
+    { objective: 'rotate',
+      q: 'You self-pulse from |0⟩ with a half charge (θ = π/2). What will your own P(1) read?',
+      choices: ['50%', '25%', '71%', '100%'], answer: 0,
+      explain: 'P(1) = sin²(θ/2) = sin²(π/4) = 0.5. 71% is sin(π/4), the amplitude, and the probability is its square.',
+      take: 'A half charge put your qubit on the equator, P(1) = sin²(π/4) = 50%. That is a definite state with a direction on the sphere, not a coin that already landed. A second π/2 about the same axis takes it to |1⟩ every time. The armour that needed it is a game rule.' },
+    { objective: 'eigen',
+      q: 'Sage camps at |+⟩, where your X-beam does nothing. A T-phase turns it by π/4 about z. What is Sage’s P(1) right after the T lands?',
+      choices: ['Still 50%', '100%', '0%', '85%'], answer: 0,
+      explain: 'A turn about z never changes z, and P(1) = (1 − z)/2 depends only on z. T moves Sage 45° around the equator, off the x axis, so the X-beam works again.',
+      take: 'T left P(1) at 50% but moved Sage 45° off the x axis, far outside the 10° zone where an X turn does nothing. A Z flip (π about z) would only send |+⟩ to |−⟩, still on the x axis. Clifford gates map axes to axes and T does not, which is why T gates are the scarce resource in a quantum computer.' },
+    { objective: 'zeno',
+      q: 'Sage is driven from |0⟩ and climbs as sin²(Ωt/2), reaching 100% after 6 s. What does it read 1.5 s after a reset?',
+      choices: ['About 15%', '25%, a quarter of the way up', 'About 50%', 'About 4%'], answer: 0,
+      explain: 'Here Ω = π/6 per second, so Ωt/2 = π/8 at 1.5 s and sin²(π/8) ≈ 0.15. The climb starts slowly, like (Ωt/2)², not in a straight line.',
+      take: 'The climb starts as (Ωt/2)², so 1.5 s after each reset Sage reads only 15%, not the 25% a straight line would give. Check N times in a fixed time and the chance of ever finding |1⟩ falls about as 1/N. That is the Zeno effect, and the 2.5 s freeze is the game’s stand in for checking nonstop.' },
+    { objective: 'rotate',
+      q: 'At 15% fidelity your aim is about ±20°. A full π pulse at Sage, at |0⟩, lands 20° short. What does Sage read?',
+      choices: ['About 97%', 'About 80%', 'About 89%', 'About 50%'], answer: 0,
+      explain: 'P(1) = sin²(θ/2) = sin²(80°) ≈ 0.97. Near θ = π the curve is flat, so a small error costs little there.',
+      take: 'A π pulse from |0⟩ forgives a small error, cos²(δ/2) ≈ 97% at δ = 20°. A π/2 pulse does not, it lands anywhere from 33% to 67%. At 90% fidelity the error is about ±2°. θ = Ωt only gives the angle you asked for if Ω is known, so real qubits are calibrated before every experiment.' },
+  ];
+  const id = i => 'predict-m' + (i + 1);
+  const css = document.createElement('style');
+  css.textContent = '.ql-pred{position:absolute;z-index:5;box-sizing:border-box;font:14px/1.45 Helvetica,Arial,sans-serif;color:#e8ecff;'
+    + 'background:rgba(8,10,24,.95);border:1px solid #2fe0d0;border-radius:8px;padding:10px 32px 10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.5)}'
+    + '.ql-pred.side{right:calc(100% + 14px);top:18%}.ql-pred.below{left:0;right:0;top:calc(100% + 8px)}'
+    + '.ql-pred h4{margin:0 0 4px;font:700 12px Helvetica,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#2fe0d0}'
+    + '.ql-pred p{margin:4px 0 0}.ql-pred .ch{display:flex;flex-direction:column;gap:5px;margin-top:8px}'
+    + '.ql-pred .ch button{text-align:left;font:13.5px Helvetica,Arial,sans-serif;color:#e8ecff;background:#141a38;border:1px solid #4a56a0;border-radius:6px;padding:6px 9px;cursor:pointer}'
+    + '.ql-pred .ch button:hover:not(:disabled){border-color:#2fe0d0}.ql-pred .ch button:disabled{cursor:default;opacity:.65}'
+    + '.ql-pred .ch button.right{border-color:#3fe08a;opacity:1}.ql-pred .ch button.picked:not(.right){border-color:#ff5a72;opacity:1}'
+    + '.ql-pred b.ok{color:#3fe08a}.ql-pred b.no{color:#ffb0bd}.ql-pred .note{color:#8f9ac4;font-size:12.5px}'
+    + '.ql-pred .x{position:absolute;top:6px;right:6px;font:14px Helvetica,Arial,sans-serif;background:none;color:#aeb8e6;border:1px solid rgba(174,184,230,.4);border-radius:5px;padding:0 7px;cursor:pointer}';
+  document.head.appendChild(css);
+  let card = null, mi = -1, closed = false;
+  const picks = {};
+  const hide = () => { if (card) { card.remove(); card = null; } };
+  function place() {
+    if (!card) return;
+    const r = wrap.getBoundingClientRect(), room = r.left - 28;   // room to the left of the board
+    const side = room >= 230;
+    card.className = 'ql-pred ' + (side ? 'side' : 'below');
+    card.style.width = side ? Math.min(330, room) + 'px' : '';
+  }
+  addEventListener('resize', place);
+  function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function shell(title) {
+    hide();
+    card = el('div', 'ql-pred'); card.setAttribute('role', 'region'); card.setAttribute('aria-label', title);
+    card.appendChild(el('h4', null, title));
+    const x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', e => { e.stopPropagation(); closed = true; hide(); }); card.appendChild(x);
+    wrap.appendChild(card); place();
+    return card;
+  }
+  function verdict(i) {
+    const it = P[i], k = picks[i];
+    return (k === it.answer ? '<b class="ok">✓ Right.</b> ' : '<b class="no">Not quite.</b> The answer is "' + it.choices[it.answer] + '". ') + it.explain;
+  }
+  function showPredict(i) {
+    const it = P[i], c = shell('Mission ' + (i + 1) + ' · predict first');
+    c.appendChild(el('p', null, it.q));
+    const ch = el('div', 'ch'), res = el('p', null, '');
+    res.setAttribute('aria-live', 'polite');
+    it.choices.forEach((t, k) => {
+      const b = el('button', null, t); b.type = 'button';
+      b.addEventListener('mousedown', e => e.stopPropagation());
+      b.addEventListener('click', e => {
+        e.stopPropagation(); if (picks[i] != null) return;
+        picks[i] = k;
+        try { Q.answer(id(i), k); } catch (err) { /* recording is optional */ }
+        try { Q.event && Q.event('predict', { level: 'p:m' + (i + 1), ok: k === it.answer, value: k }); } catch (err) { /* optional */ }
+        mark(); b.blur();
+      });
+      ch.appendChild(b);
+    });
+    function mark() {
+      [...ch.children].forEach((b, k) => { b.disabled = picks[i] != null; b.classList.toggle('right', picks[i] != null && k === it.answer); b.classList.toggle('picked', picks[i] === k); });
+      if (picks[i] != null) res.innerHTML = verdict(i) + ' <span class="note">Now play it and watch the readout.</span>';
+    }
+    c.appendChild(ch); c.appendChild(res);
+    c.appendChild(el('p', 'note', 'Any answer is fine, and the mission starts with SPACE or a click on the board either way.'));
+    mark();
+  }
+  function showTake(i) {
+    const it = P[i], c = shell('Mission ' + (i + 1) + ' cleared · why it works');
+    if (picks[i] != null) c.appendChild(el('p', 'note', 'You predicted "' + it.choices[picks[i]] + '"' + (picks[i] === it.answer ? ', which was right.' : '. The answer was "' + it.choices[it.answer] + '".')));
+    c.appendChild(el('p', null, it.take));
+  }
+  const context = Q.context;
+  Q.context = function (cx) {
+    try {
+      const m = /^mission (\d+)$/.exec((cx && cx.level) || ''), step = (cx && cx.step) || '';
+      const i = m ? +m[1] - 1 : -1;
+      if (i < 0 || !P[i]) { mi = -1; hide(); }
+      else {
+        if (i !== mi) { mi = i; closed = false; hide(); }
+        if (step === 'brief') {
+          closed = false;
+          if (Q.addItems) Q.addItems([{ id: id(i), objective: P[i].objective, q: P[i].q, choices: P[i].choices, answer: P[i].answer, explain: P[i].explain }]);
+          showPredict(i);
+        } else if (step === 'debrief won') { if (!closed) showTake(i); }
+        else if (step === 'debrief lost') { /* keep what is shown */ }
+      }
+    } catch (e) { /* the card must never break the game */ }
+    return context.apply(this, arguments);
+  };
+})();
