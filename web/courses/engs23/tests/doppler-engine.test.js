@@ -116,5 +116,19 @@ const FS = 11025;
   check('one flyover cannot tell the microphone from its mirror image across the track', mirror === trials, `${mirror}/${trials}`);
 }
 
+// ---- the overlay curves: nothing to draw, rather than an error, when the scene under a pin is gone ----
+// (Spectrogram Explorer, js_error in the 2026-11-24 digest: pin the mystery map, then upload a file, and the redraw read
+// .tracks of a null scene.)
+{
+  const sc = D.mysteryScene(D.rng(2026)), pin = [100, -200, 0];
+  const two = D.overlayCurves('mystery', { scene: sc, pin, duration: 40 });
+  check('mystery overlay: one curve per plane, inside the recording', two.length === sc.tracks.length && two.every((c, k) => c.k === k && c.H === 3 && c.from >= 0 && c.to <= 40 && c.fn(c.from + 1) > 0));
+  let threw = false, none = [];
+  try { none = [D.overlayCurves('mystery', { scene: null, pin, duration: 40 }), D.overlayCurves('mystery', { scene: sc, pin: null, duration: 40 }), D.overlayCurves(null, { duration: 40 })]; } catch (e) { threw = true; }
+  check('mystery overlay with no scene, or no pin, draws nothing instead of throwing', !threw && none.every(a => Array.isArray(a) && a.length === 0));
+  const fly = D.overlayCurves('flyover', { fit: { f0: 92, v: 30, D: 800, t0: 11 }, duration: 20 });
+  check('flyover overlay: one curve, five harmonics, the heard Doppler curve', fly.length === 1 && fly[0].H === 5 && fly[0].k === -1 && Math.abs(fly[0].fn(5) - D.flyoverFreqHeard(5, 92, 30, 800, 11)) < 1e-12);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
