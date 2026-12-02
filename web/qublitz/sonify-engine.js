@@ -135,15 +135,19 @@
   // columns, as generateAudio() does, onto a grid fast enough for the top of the upper sideband, f + cols/(2·duration).
   // The grid has a power-of-two length, the bins stay 1/duration apart, and the magnitudes are scaled by cols/N so
   // they match an rfft over the columns. With f = 0 it is exactly that rfft. Returns { freq, mag, n }.
-  function rowSpectrum(env, duration, f) {
-    const cols = env.length, fsCol = cols / duration, fsNeed = 2 * Math.abs(f) + fsCol;
+  // opts.window = 'hann' tapers the sound first (times 2, so a steady tone keeps its height). Without it a carrier
+  // that does not fit a whole number of cycles in the duration (65.41 Hz × 4 s = 261.64) leaks into a skirt of
+  // neighbouring bins (36 % of the plotted power for a uniform row) that looks like side peaks but is not in the sound.
+  function rowSpectrum(env, duration, f, opts) {
+    const cols = env.length, fsCol = cols / duration, fsNeed = 2 * Math.abs(f) + fsCol, hann = opts && opts.window === 'hann';
+    const taper = x => { if (hann) { const m = x.length; for (let i = 0; i < m; i++) x[i] *= 1 - Math.cos(2 * Math.PI * i / m); } return x; };
     if (!(Math.abs(f) > 0)) {
       const t = timeAxis(cols, 0, duration);
-      return { freq: rfftFreq(cols, duration / cols), mag: rfftMag(modulate(env, t, f)), n: cols };
+      return { freq: rfftFreq(cols, duration / cols), mag: rfftMag(taper(modulate(env, t, f))), n: cols };
     }
     let n = 1; while (n < cols || n < fsNeed * duration) n <<= 1;
     const tEnv = timeAxis(cols, 0, duration), t = timeAxis(n, 0, duration);
-    const mag = rfftMag(modulate(interp(t, tEnv, env), t, f)), s = cols / n;
+    const mag = rfftMag(taper(modulate(interp(t, tEnv, env), t, f))), s = cols / n;
     for (let k = 0; k < mag.length; k++) mag[k] *= s;
     return { freq: rfftFreq(n, duration / n), mag, n };
   }

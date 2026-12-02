@@ -288,7 +288,8 @@ function update() {
   if (!img) return;
   // Clamp to what the page can play: up to 30 s of audio, and carriers below the 11 kHz Nyquist limit of 22.05 kHz audio.
   const clampIn = (sel, lo, hi, dflt) => { let v = parseFloat($(sel).value); v = isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt; if (+$(sel).value !== v) $(sel).value = v; return v; };
-  const dur = clampIn('#dur', 0.1, 30, 4), f = clampIn('#freq', 0, 10000, 65.41);
+  // the upper sideband reaches f + cols/(2·dur), so f stays below the WAV's Nyquist frequency minus that, or it would alias
+  const dur = clampIn('#dur', 0.1, 30, 4), f = clampIn('#freq', 0, Math.max(0, Math.min(10000, S.DEFAULT_SR / 2 - img.cols / (2 * dur))), 65.41);
   $('#rowV').textContent = row;
   Plotly.relayout('heat', { shapes: rowLine() });
   const env = img.data.subarray(row * img.cols, (row + 1) * img.cols);
@@ -305,7 +306,8 @@ function update() {
   // never folds (one sample per column would put 130.81 Hz at 69 Hz on an 800-column, 4 s image). The row's content
   // sits within cols/(2·dur) of the carrier, so the plot stops a little past f + cols/(2·dur), and long spectra are
   // thinned to at most 8192 points by keeping the largest bin of each group, so no peak is lost.
-  const sp = S.rowSpectrum(env, dur, f), fTop = f + img.cols / (2 * dur) + 20 / dur;
+  // A Hann window keeps a carrier that is not a whole number of cycles from leaking into a skirt that looks like side peaks.
+  const sp = S.rowSpectrum(env, dur, f, { window: 'hann' }), fTop = f + img.cols / (2 * dur) + 20 / dur;
   let nb = sp.freq.length; while (nb > 1 && sp.freq[nb - 1] > fTop) nb--;
   const grp = Math.ceil(nb / 8192), fx = [], fy = [];
   for (let i = 0; i < nb; i += grp) {
@@ -468,7 +470,7 @@ if (window.QL && QL.challenges) QL.challenges([
       return { closeness: ch.narrow || ch.wide ? 0.5 : 0, note: `This row has ${Math.round(100 * r)} % of its power in side peaks. Still to find: ${need.join(' and ')}.` };
     },
     hint: 'A nearly uniform row keeps over 90 % of its power in the carrier peak; big light–dark changes move power into side peaks at f ± their rate. In the <b>Image</b> list, the gravitational-wave images give a clean peak and the limit cycle strong side peaks.',
-    takeaway: 'Multiplying by cos(2πft) moves the envelope\'s spectrum to f. The row\'s mean brightness becomes the peak at f, and its changes become side peaks at f ± their rate. By Parseval the side peaks hold var(e)/⟨e²⟩ of the power, under 2 % on the gravitational-wave rows and 39 to 57 % on the limit cycle rows.',
+    takeaway: 'Multiplying by cos(2πft) moves the envelope\'s spectrum to f. The row\'s mean brightness becomes the peak at f, and its changes become side peaks at f ± their rate (folded about 0 Hz when the rate is above f). By Parseval the side peaks hold var(e)/⟨e²⟩ of the power, under 2 % on the gravitational-wave rows and 39 to 57 % on the limit cycle rows.',
     check: () => ch.narrow && ch.wide },
 ]);
 const start = Math.floor(Math.random() * GALLERY.length);

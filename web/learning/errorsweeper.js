@@ -33,9 +33,9 @@ if (window.QL) QL.learning({
   goals: [
     'Work through the four chapters of Learn, and step a small rotation error through the parity-measurement circuit until you see it collapse to “no error” or “one flip”.',
     'Finish the eleven lessons.',
-    'In Sweep, keep your logical failure rate below the bare-qubit rate p on a distance-5 surface code.',
+    'In Sweep, keep your logical failure rate below the bare-qubit rate shown on a distance-5 surface code.',
     'Design a code in the lab that corrects any single error (d ≥ 3), then try to beat the surface code’s k·d²/n = 1.',
-    'Carve Steane’s [[7,1,3]] out of three hexagons on the honeycomb, and get the 🔮 forecast to 7× safer than a bare qubit.',
+    'Carve Steane’s [[7,1,3]] out of three hexagons on the honeycomb and read its 🔮 forecast: about 3× safer than a bare qubit at p = 2%. Then get a code to 7× (the d = 5 surface code reaches about 16×).',
   ],
   quiz: [
     { id: 'zcheck', objective: 'syndrome',

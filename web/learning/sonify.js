@@ -40,7 +40,7 @@ if (window.QL) QL.learning({
       q: 'Compared with a row of uniform grey, a row of sharp black and white stripes has a spectrum that is…',
       choices: ['still centred on the carrier, but with side peaks above and below it', 'moved to a higher centre frequency', 'a single narrower peak', 'empty at the carrier frequency'],
       answer: 0,
-      explain: 'Multiplying by cos(2πft) shifts the envelope\'s spectrum to ±f. A uniform row has only a constant part, so one peak at f. Stripes add the stripe frequency F and its harmonics, which appear as sidebands at f ± F, f ± 3F, …; the stripes\' average brightness keeps the peak at f.' },
+      explain: 'Multiplying by cos(2πft) shifts the envelope\'s spectrum to ±f. A uniform row has only a constant part, so one peak at f. Stripes add the stripe frequency F and its harmonics, which appear as sidebands at f ± F, f ± 3F, … (folded about 0 Hz when F > f); the stripes\' average brightness keeps the peak at f.' },
     { id: 'spectro', objective: 'spectro',
       q: 'You record one sonified row and put it into the Spectrogram Explorer. What do you see?',
       choices: ['One horizontal line at the carrier, bright where the row is bright and dark where it is dark', 'The whole image, drawn in frequency', 'A diagonal line rising in frequency', 'Vertical stripes at every column'],

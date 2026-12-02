@@ -21,7 +21,7 @@ if (window.QL) QL.learning({
     { id: 'petermann', text: 'Relate the Petermann factor to how close the system is to an EP, and read the stable and unstable regions.' },
   ],
   howTo: [
-    'The big map is drawn over two knobs of the dimer: the frequency detuning Δ̃<sub>f</sub> (up) and the damping difference Δ̃<sub>κ</sub> (across), both in units of the coupling J.',
+    'The big map is drawn over two knobs of the dimer: the frequency detuning Δ̃<sub>f</sub> (up) and Δ̃<sub>κ</sub>, half the difference of the two damping rates (across), both in units of the coupling J.',
     'Red × is the primary EP and red ○ is the primary TPD. Color is the Petermann factor (1 means two independent, orthogonal modes); gray means unstable, where one mode grows instead of decaying.',
     'Move the <b>Cavity damping κ̃<sub>c</sub></b> slider (or type a value in its box) and the <b>Coupling phase φ</b> slider on the right and watch the markers move. The table lists their exact positions, and the distance between the primary EP and TPD is right under the sliders.',
     'The lower plot cuts through the primary EP: purple lines are the transmission peaks, dashed lines are the eigenfrequencies −Im λ±.',

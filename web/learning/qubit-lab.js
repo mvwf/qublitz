@@ -1,7 +1,8 @@
 /* qubit-lab.js: learning material for the Qublitz Virtual Qubit Lab (qublitz/qubit-simulator.html).
  * Every answer below was checked against qubit-engine.js: drive term 2π·Ω_R·σx·cos(2π·ω_d·t), so the
  * on-resonance Rabi frequency is Ω_R/2π and t_π = 1/(2·Ω_R/2π); P(|1⟩) after a π pulse decays as e^(−t/T₁);
- * Ramsey fringes oscillate at |ω_d − ω_q| with envelope e^(−τ/T₂); mystery qubits have T₂ = 2T₁. */
+ * Ramsey fringes oscillate at |ω_d − ω_q| with envelope e^(−τ/T₂); practice qubits have T₂ = 2T₁, while mystery and
+ * assigned codes load a real Coherence Vault transmon in chip units (µs, kHz) with the paper's own T₂. */
 if (window.QL) QL.learning({
   id: 'qubit-lab',
   title: 'Qublitz Virtual Qubit Lab',
@@ -50,7 +51,7 @@ if (window.QL) QL.learning({
       answer: 2,
       explain: 'During the idle time the qubit phase drifts at |ω<sub>d</sub> − ω<sub>q</sub>|, and cos is the same for ±Δ. The page lists both candidates. The chevron settles it: its center (no fringes) sits at the true ω<sub>q</sub>.' },
     { id: 't2', objective: 'ramsey',
-      q: 'A mystery qubit has T₁ = 150 ns and no extra (pure) dephasing. What envelope decay time T₂ should the Ramsey fit give?',
+      q: 'A practice qubit has T₁ = 150 ns and no extra (pure) dephasing. What envelope decay time T₂ should the Ramsey fit give?',
       choices: ['75 ns', '150 ns', '300 ns', 'Any value: T₂ is unrelated to T₁'],
       answer: 2,
       explain: 'Energy relaxation alone destroys the coherence at half its rate, so T₂ ≤ 2T₁, with T₂ = 2T₁ = 300 ns when there is no pure dephasing (the model the practice qubits use; a real qubit loaded from Coherence Vault keeps the paper\'s own T₂). In Free play you can set T₂ lower to add pure dephasing.' },

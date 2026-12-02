@@ -131,16 +131,28 @@
     };
   }
 
-  // The threshold position (in noise widths from the midpoint) that maximizes F, by a golden-section search bracketed
-  // on [lo, hi]; F(thrSigma) is unimodal for two Gaussian blobs plus the decay tail. Returns { thrSigma, F }.
+  // The threshold position (in noise widths from the midpoint) that maximizes F, by a golden-section search on
+  // [lo, hi]; F(thrSigma) is unimodal for two Gaussian blobs plus the decay tail. With strong T₁ decay during a long
+  // readout the optimum can lie far out (−8σ at T₁ = 10 µs, τ = 5 µs), so while it lands at an end of the bracket the
+  // bracket doubles that way (at most 8 times). Returns { thrSigma, F }.
   function bestThreshold(p, lo = -4, hi = 4) {
     const F = s => analyze(Object.assign({}, p, { thrSigma: s })).F, g = (Math.sqrt(5) - 1) / 2;
-    let a = lo, b = hi, c = b - g * (b - a), d = a + g * (b - a), fc = F(c), fd = F(d);
-    for (let i = 0; i < 40; i++) {
-      if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = F(c); }
-      else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = F(d); }
+    const golden = (lo, hi) => {
+      let a = lo, b = hi, c = b - g * (b - a), d = a + g * (b - a), fc = F(c), fd = F(d);
+      for (let i = 0; i < 60; i++) {
+        if (fc > fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = F(c); }
+        else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = F(d); }
+      }
+      return (a + b) / 2;
+    };
+    let s = golden(lo, hi);
+    for (let i = 0; i < 8; i++) {
+      const edge = 0.02 * (hi - lo);
+      if (s - lo < edge) lo -= hi - lo;
+      else if (hi - s < edge) hi += hi - lo;
+      else break;
+      s = golden(lo, hi);
     }
-    const s = (a + b) / 2;
     return { thrSigma: s, F: F(s) };
   }
 

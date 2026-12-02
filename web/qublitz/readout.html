@@ -545,7 +545,7 @@
   const q = K.params(), sp = q.raw;
   const set = (k, key, lo, hi) => { const v = q.num(k, lo, hi); if (v != null) p[key] = v; };
   set('chi', 'chi', 0.02, 10); set('kappa', 'kappa', 0.05, 50); set('n', 'nbar', 0.1, 100); set('tau', 'tau', 0.02, 20);
-  set('eta', 'eta', 0.01, 1); set('t1', 'T1', 0.1, 3000); set('pexc', 'pexc', 0, 15); set('d', 'delta', -30, 30); set('ncrit', 'ncrit', 0, 1e6); set('thr', 'thrSigma', -3, 3);
+  set('eta', 'eta', 0.01, 1); set('t1', 'T1', 0.1, 3000); set('pexc', 'pexc', 0, 15); set('d', 'delta', -30, 30); set('ncrit', 'ncrit', 0, 1e6); set('thr', 'thrSigma', -50, 50);
   if (window.QL && QL.toLab) QL.toLab($('#labLink'));
   toSliders(); circDraw(); draw();
   if (window.QL && QL.onDepth) QL.onDepth(() => { draw(); setTimeout(() => window.dispatchEvent(new Event('resize')), 30); });

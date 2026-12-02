@@ -124,5 +124,15 @@ for (const c of [Q.rotatedSurface(3), Q.rotatedSurface(5), Q.toric(3), Q.steane(
   check('mixed monomials x^a y^b still give commuting checks', cm.commuteOK);
 }
 
+// ---- the rng and the forecast's confidence bounds ----
+{
+  const near = (a, b, tol) => Math.abs(a - b) <= tol;
+  const first = [1, 2, 3, 11].map(sd => Q.rng(sd)());
+  check('hashed seeds: small seeds do not start with tiny draws', first.every(v => v > 0.01 && v < 0.99), first.map(v => v.toFixed(3)).join(', '));
+  const b0 = Q.poissonBounds(0, 0.001), b4 = Q.poissonBounds(4, 0.05);
+  check('Poisson bounds: k = 0 gives [0, −ln α]', b0.lo === 0 && near(b0.hi, -Math.log(0.001), 1e-9));
+  check('Poisson bounds: k = 4 at 95% one-sided is [1.366, 9.154]', near(b4.lo, 1.3663, 1e-3) && near(b4.hi, 9.1535, 1e-3), `${b4.lo}, ${b4.hi}`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
